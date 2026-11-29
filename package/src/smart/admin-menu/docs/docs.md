@@ -34,7 +34,7 @@ Smart-компонент административного меню над по
 |:---|:---|:---|
 | `sf-admin-menu-refresh` | `navigation.load`, `notifications.load` | `navigation` `{reason, site}`, `notifications` |
 | `sf-admin-menu-open` | `item.open`, `site.switch`, `view.profile`, `search.choose` | `item` `{id, href}`, `site` `{id}`, `view` `{id}`, `search` `{id, group}` |
-| `sf-admin-menu-toggle` | `favourite.toggle` | `favourite` `{id, on}` |
+| `sf-admin-menu-toggle` | `favourite.toggle` | `favourite` `{id, on}`; с 1.18.0 ещё `layer` `{layer, open, source, id}` — открылся или закрылся слой вида: `overlay`, `drawer`, `flyout`, `inline` |
 | `sf-admin-menu-save` | `preference.*`, `view.save` | `preference` `{values}`, `view` `{id, revision}` |
 | `sf-admin-menu-query` | `sites.search`, `search.query` | `site`, `search` `{query}` |
 | `sf-admin-menu-create` | `view.create` | `view` |
@@ -45,6 +45,7 @@ Smart-компонент административного меню над по
 | `sf-admin-menu-sign-out` | `session.sign-out` | `session` |
 | `sf-admin-menu-navigate` | — | хост ответил `applied` на открытие: `{id, key, href, region}`; отменяемое — `preventDefault()` оставляет текущий пункт и фокус, меню никуда не переходит |
 | `sf-admin-menu-column-change` | — | колонка раздела показана или скрыта: `{open}` |
+| `sf-admin-menu-layout` | — | вид меню сменился (1.18.0): `{firstLevel, branches, panels, side, collapsed, resolved, source}`; не для первой отрисовки |
 
 Старое имя `sf-admin-menu-intent` `{intent, payload}` следует за каждым событием,
 у которого есть `intent`, до 2026-12-01; каждое использование записывается в
@@ -66,7 +67,7 @@ Smart-компонент административного меню над по
 
 `search-shortcut` (по умолчанию `mod+k`) открывает поиск с любого места страницы;
 пустое значение выключает. `current` — ключ строки, на которой страница; `open` —
-показано ли меню там, где страница его складывает (уже 44rem). Колонку раздела
+показано ли меню на телефоне, когда страница открывает его своей кнопкой (см. «Вид меню»). Колонку раздела
 открывают и скрывают `showColumn()`, `hideColumn()`, `toggleColumn()` и Ctrl/Cmd+B;
 у хоста — `data-column` `open | hidden | none`.
 
@@ -247,6 +248,48 @@ menu.addEventListener('sf-admin-menu-navigate', (event) => {
 
 Пункт «Уведомления» (колокол) меню рисует, только когда порт объявляет
 возможность `notifications` (`capabilities`); так с 1.15.0.
+
+### Вид меню (1.18.0, решение C436)
+
+Меню берёт общий вид `sf-menu` из базы SIMAI Framework (`core/js/menu-view`) и
+не повторяет его. Атрибуты:
+
+| Атрибут | Значения | По умолчанию | Что делает |
+|:---|:---|:---|:---|
+| `first-level` | `overlay`, `expanded`, `rail` | `overlay` | первый уровень на компьютере: `overlay` — рейка значков; после покоя мыши 300 мс или при фокусе с клавиатуры поверх содержимого раскрываются названия, через 150 мс после ухода мыши закрываются; `expanded` — названия всегда в потоке; `rail` — только значки, имя с числом в подсказке |
+| `panels` | `two`, `one` | `two` | `two` — первый уровень и колонка раздела; `one` — уровни 1 и 2 в одной колонке, внизу кнопка-булавка «Закрепить меню» / «Свернуть меню» |
+| `branches` | `inline`, `flyout`, `drill` | `inline` | только для `panels="one"`: как раскрывается корень — на месте, панелью сбоку (только с рейкой) или внутрь с «Назад» |
+| `side` | `start`, `end` | `start` | край страницы, у которого стоит меню; `sf-admin-shell` ставит меню с `side="end"` в конец строки; в RTL зеркально |
+| `adapt` | `auto`, `none` | `auto` | `auto`: на планшете (44–72rem) `expanded` рисуется как `overlay`; `none`: вид держится до телефона |
+
+Человек меняет первый уровень сам: меню человека → «Вид меню» → «Всегда
+развёрнуто», «Раскрывать при наведении» или «Узкая полоса». Выбор хранится в
+`SF.Preferences` под ключом `sf-admin-menu/main` (поле `firstLevel`) и важнее
+атрибута продукта. Сервер, который хранит настройки человека, печатает их в
+странице (`<script type="application/json" data-sf-preferences>`), и первый
+кадр сразу в выбранном виде; `sf-admin-shell` до отрисовки меню держит под него
+место (рейка 56 или развёрнутый первый уровень 256, плюс колонка 256).
+
+Ctrl/Cmd+B: с двумя панелями — скрыть или показать колонку раздела, как
+раньше (событие `sf-admin-menu-column-change`); с одной — переключить
+развёрнутую панель и её свёрнутую форму (событие `sf-admin-menu-layout`).
+
+На телефоне (уже 44rem) меню всегда выдвижная панель. Внутри `sf-admin-shell`
+это экран оболочки за её кнопкой меню. Вне оболочки меню само рисует кнопку
+«Меню» и модальную панель: фокус внутри, Escape и затемнение закрывают её,
+фокус возвращается на кнопку. Страница, которая открывает меню своей кнопкой,
+пишет `open`: тогда своей кнопки нет, `open = true` открывает панель, а закрытие
+пишет `open = false`.
+
+С сенсорным вводом раскрытие по покою не работает: `overlay` ведёт себя как
+`rail` (правило R14). В узкой рейке подсказка говорит то же, что имя пункта,
+вместе с числом: «История, 12 непрочитанных». На долгом нажатии пальцем
+подсказка видна, пока палец держит пункт, и уходит через 1,5 с после отпускания
+(правило подсказок SIMAI Framework C59).
+
+У хоста отражается то, что нарисовано: `data-first-level` (`expanded`,
+`overlay`, `rail` или `drawer`), `data-panels`, `data-branches`, `data-side`,
+`data-collapsed` и `data-resolved` — номера правил, изменивших заданный вид.
 
 ### CSS variables
 

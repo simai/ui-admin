@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.admin-menu",
-  "version": "1.17.2",
+  "version": "1.18.0",
   "title": "Admin menu",
   "summary": "Admin navigation over the host's navigation port: the rail, the section column, search, favourites, notifications and the setting mode.",
   "kind": "composite",
@@ -59,6 +59,11 @@
         "current",
         "expected-columns",
         "open",
+        "first-level",
+        "panels",
+        "branches",
+        "side",
+        "adapt",
         "aria-label"
       ],
       "presentation": {
@@ -90,7 +95,8 @@
         "sf-admin-menu-delete",
         "sf-admin-menu-read",
         "sf-admin-menu-sign-out",
-        "sf-admin-menu-column-change"
+        "sf-admin-menu-column-change",
+        "sf-admin-menu-layout"
       ],
       "persistence": {
         "settings_key_prop": null,
@@ -151,7 +157,54 @@
       "open": {
         "type": "boolean",
         "default": false,
-        "description": "Written by a page that opens the menu from its own button: on a narrow screen the menu is folded away while false (data-open). Not written: no change."
+        "description": "Written by a page that opens the menu from its own button: on a phone the menu is folded away while false (data-open). Not written: a menu outside sf-admin-shell draws its own «Меню» button and drawer on a phone (C436); inside sf-admin-shell the shell's top-line button opens it."
+      },
+      "first-level": {
+        "type": "string",
+        "default": "overlay",
+        "description": "How the first level is shown on a desktop (owner decision C436): overlay, the default -- a rail of icons, resting 300 ms on it or moving the focus into it draws the expanded first level over the content, in the top layer, and it closes 150 ms after the mouse left; expanded -- names and icons in the flow; rail -- icons only, the name with its count in a tooltip. The person's own choice in the profile menu («Вид меню», kept per person in SF.Preferences sf-admin-menu/main, field firstLevel) beats this attribute. On a tablet with adapt auto expanded is drawn as overlay (R10); a phone always has the drawer (R11); with touch the overlay acts as the rail (R14). Reflected in data-first-level (expanded, overlay, rail or drawer) and data-resolved.",
+        "enum": [
+          "expanded",
+          "overlay",
+          "rail"
+        ]
+      },
+      "panels": {
+        "type": "string",
+        "default": "two",
+        "description": "two (the default): the first level and the section column beside it. one: levels 1 and 2 in one panel; a root's rows open as branches says, and the column's hide button becomes a pin that switches the panel between expanded and its collapsed form (kept per person, sf-admin-menu/main collapsed). Reflected in data-panels.",
+        "enum": [
+          "one",
+          "two"
+        ]
+      },
+      "branches": {
+        "type": "string",
+        "default": "inline",
+        "description": "One panel only: how a root's rows open. inline, in place; flyout, a panel beside the root, only with the rail (expanded and overlay open inline, R8; the rail opens flyouts, R7); drill, going inside the root, a «Назад» row returns. On a phone flyout becomes drill (R12). Two panels ignore it. Reflected in data-branches.",
+        "enum": [
+          "inline",
+          "flyout",
+          "drill"
+        ]
+      },
+      "side": {
+        "type": "string",
+        "default": "start",
+        "description": "The page edge the menu stands at, logical (mirrored in right-to-left pages): the overlay and the flyouts open away from it and the phone's drawer slides in from it. sf-admin-shell stands a menu with side end at the end of its row. Reflected in data-side.",
+        "enum": [
+          "start",
+          "end"
+        ]
+      },
+      "adapt": {
+        "type": "string",
+        "default": "auto",
+        "description": "auto: on a tablet (44rem to 72rem) expanded is drawn as overlay, so the content keeps its room (R10). none: the written view holds down to the phone. The phone's drawer applies in both.",
+        "enum": [
+          "auto",
+          "none"
+        ]
       },
       "aria-label": {
         "type": "string",
@@ -407,7 +460,7 @@
       }
     },
     "sf-admin-menu-toggle": {
-      "summary": "favourite.toggle asked (vocabulary 1.1.5).",
+      "summary": "favourite.toggle asked (vocabulary 1.1.5), kind favourite. Since 1.18.0 also a view layer opened or closed (owner decision C436), kind layer: layer overlay, drawer, flyout or inline, open, source (user, method, adapt) and id (the root of a flyout or an inline branch, null for the overlay and the drawer).",
       "payload": {
         "type": "object",
         "required": [
@@ -430,6 +483,24 @@
           "id": {},
           "on": {
             "type": "boolean"
+          },
+          "layer": {
+            "enum": [
+              "overlay",
+              "drawer",
+              "flyout",
+              "inline"
+            ]
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "source": {
+            "enum": [
+              "user",
+              "method",
+              "adapt"
+            ]
           }
         },
         "additionalProperties": true
@@ -607,6 +678,65 @@
         "properties": {
           "open": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "sf-admin-menu-layout": {
+      "summary": "The view the menu draws changed (owner decision C436 section 8): firstLevel, branches, panels, side, collapsed, resolved (the ids of the rules that changed the written values) and source -- user for the profile's «Вид меню», Cmd/Ctrl+B or the pin, adapt when the width step or the input changed it, method when the page's open changed the drawer. Not fired for the first drawing.",
+      "payload": {
+        "type": "object",
+        "required": [
+          "firstLevel",
+          "branches",
+          "panels",
+          "side",
+          "collapsed",
+          "resolved",
+          "source"
+        ],
+        "properties": {
+          "firstLevel": {
+            "enum": [
+              "expanded",
+              "overlay",
+              "rail",
+              "drawer"
+            ]
+          },
+          "branches": {
+            "enum": [
+              "inline",
+              "flyout",
+              "drill",
+              "column"
+            ]
+          },
+          "panels": {
+            "enum": [
+              "one",
+              "two"
+            ]
+          },
+          "side": {
+            "enum": [
+              "start",
+              "end"
+            ]
+          },
+          "collapsed": {
+            "type": "boolean"
+          },
+          "resolved": {
+            "type": "array"
+          },
+          "source": {
+            "enum": [
+              "user",
+              "adapt",
+              "method"
+            ]
           }
         },
         "additionalProperties": true
@@ -896,6 +1026,15 @@
         "changes": [
           "In the setting mode an Escape in the ⌘K window closes the window only; the next Escape leaves the mode. Nothing to change for a host."
         ]
+      },
+      {
+        "from": "1.17.2",
+        "to": "1.18.0",
+        "changes": [
+          "The first level is overlay by default (owner decision C436): a rail of icons that draws the expanded first level over the content on a 300 ms rest or keyboard focus. A product that wants the former always-open labels writes first-level=\"expanded\"; the former icons-only look is first-level=\"rail\". The person's choice in the profile («Вид меню») beats the attribute.",
+          "New settings panels, branches, side, adapt; new event sf-admin-menu-layout; sf-admin-menu-toggle also fires with kind layer. A host listening to toggle for favourites reads kind favourite.",
+          "On a phone a menu outside sf-admin-shell draws its own «Меню» button and drawer when the page does not write open. Inside sf-admin-shell nothing changes."
+        ]
       }
     ]
   },
@@ -905,23 +1044,23 @@
     "source_artifacts": [
       {
         "path": "src/smart/admin-menu/index.js",
-        "sha256": "b902c5bd81ca10563e1ffeccdc31e8ac3302d1026a40b16897fe3d322f4aa6dc"
+        "sha256": "b059f4d2e0d64d8e3282633a67b34dafe3488cf609c44a0e11d92f83d8010b4b"
       },
       {
         "path": "src/smart/admin-menu/js/navigation/navigation.css",
-        "sha256": "492bc4b78bb1b950a01d1fac46645b6e3a15097d3fbd97948129b04311e8fbb5"
+        "sha256": "5fa9250bc4f42336bafd6d0571221d9f383fe53b0bbe7d3fc7f00e59dd057302"
       },
       {
         "path": "src/smart/admin-menu/js/navigation/template.js",
-        "sha256": "391869547319b96bd6f8debabffa0b9b2e871cc9c45cb6fc093aeba7920daa49"
+        "sha256": "a65ff378eb1e755fcc4425b8271bbc290ed00a34a027a5d54240133d6044af71"
       },
       {
         "path": "src/smart/admin-menu/js/navigation/palette.js",
-        "sha256": "35abe110bf2d57acc9d8678b0f1e8fdd2f17e9977adefaf3c9d8268171f2d707"
+        "sha256": "cded34632395f1ff84b06f5b8f830e575b4435f456be0835d18e7ab2d7580f50"
       },
       {
         "path": "src/smart/admin-menu/js/navigation/account.js",
-        "sha256": "c526896b2fdbe89dd5848a6f973d383d3570b55cf9ce760a146dca27e7024064"
+        "sha256": "fb2d2cc9e8d532533681aa88e3134c322f91fee6621b9463e39473be042eb24e"
       },
       {
         "path": "src/smart/admin-menu/js/navigation/edit.js",
@@ -929,7 +1068,7 @@
       },
       {
         "path": "src/smart/admin-menu/js/navigation/controller.js",
-        "sha256": "3542bba4ffb6e08cfebf603664eb3c9da8f2e74e0e8473fa3ec294c93fe665b5"
+        "sha256": "0a4cd6d199aebcb06a326cbf36bcb781b7fba2b93636ebbf75cb35a84836a21c"
       },
       {
         "path": "src/smart/admin-menu/js/navigation/menu.js",
@@ -941,7 +1080,7 @@
       },
       {
         "path": "src/smart/admin-menu/component.json",
-        "sha256": "2d0b3fd02b7270b873ad628f9630c4cd733a6984ddd51f4e4753115a4942b65c"
+        "sha256": "cb7815f52c669d1fabb1aca93a871517ae6db487701b6300e1517cb339a13ff3"
       },
       {
         "path": "src/smart/admin-menu/aliases.json",
@@ -949,11 +1088,11 @@
       },
       {
         "path": "src/smart/admin-menu/lang/en.json",
-        "sha256": "2847f1f18ab88ad0799d94ff968d7bfc6fdcb1256d1ace6b9aa99ece80ea5ec0"
+        "sha256": "0484b7a5b9639b7157b6697a084ae654813ff1a70fc4a6f7148b8ecda934418f"
       },
       {
         "path": "src/smart/admin-menu/lang/ru.json",
-        "sha256": "5ed88a423a32775c3c61c4e5380ffe0ca2af963bbaf306b3c52e7f572ea0505b"
+        "sha256": "c14ca071a45c74d4895de4cc8cc815b138b3df99d011861da012748ddec594af"
       },
       {
         "path": "src/smart/admin-menu/js/words.js",
@@ -969,43 +1108,47 @@
       },
       {
         "path": "src/smart/admin-menu/js/navigation/tips.js",
-        "sha256": "d52963935e09df83f625b9a524574e601c54a4b852787c73905dc5b1ec108e0a"
+        "sha256": "ad050ba3a36c528a015621466e8bfac232f1b99c4bceca5dd67fb9441ad643c2"
+      },
+      {
+        "path": "src/smart/admin-menu/js/navigation/view.js",
+        "sha256": "734e3bb2ab74e360cd69c2acbb5f54c44a3f0378bab916850a9e26a3931300d7"
       },
       {
         "path": "src/smart/admin-menu/lang/zh.json",
-        "sha256": "31bfc116ffa0bd44143f0dbcbeb2748e6ae49828faeddc2f3cb4d532826101eb"
+        "sha256": "65b9b9fde224c065f9c999882721d3fec57fc4acb2bbbc92d6c2ce921a6881a6"
       },
       {
         "path": "src/smart/admin-menu/lang/es.json",
-        "sha256": "fb25d75576deba175959dab69e9c9fc1898cb086c8f28c866bcbfaf7f3f89c45"
+        "sha256": "6078337855db06a73923c30742bd937cb85ef790904792ad42e41a37256303e2"
       },
       {
         "path": "src/smart/admin-menu/lang/pt.json",
-        "sha256": "af33aec2b4ac5141f8ea7d795aa09a706ba1296022bbd9def5cd1fc3780660b6"
+        "sha256": "4cae9b270e4ff7692a48fd3ba959c2acad1c39fa3538561862845d5cefb07219"
       },
       {
         "path": "src/smart/admin-menu/lang/de.json",
-        "sha256": "10bab4f9ca0f1cc169d0a39d3b306fcdcbcd50d8c4c5aedd954e5d74fa0f2ac7"
+        "sha256": "2331fa0c358d80a2c0323b7876c546b8d32ae9f88b58d68ab66c10a44e816139"
       },
       {
         "path": "src/smart/admin-menu/lang/fr.json",
-        "sha256": "483ee9f0f9ec47f7bcca82c7c65cce983eb2b59c3bd4ebe116b2d504adee6ebc"
+        "sha256": "6fe0e879a6e5a4adc537523fb2f46d1a68443b6c4caa4df8e11c840e73784b35"
       },
       {
         "path": "src/smart/admin-menu/lang/it.json",
-        "sha256": "9d35ce82f7938557d0035f298a2cf06e6b2d75b41a497fb062ad05f6b4d5f347"
+        "sha256": "82443c010edad7b702f005f142ceddf22bd3b2d064ab4e4e45def432981bfc9d"
       },
       {
         "path": "src/smart/admin-menu/lang/ja.json",
-        "sha256": "f001998f8a08cab07566de0e38ede5384909ad1e75b67c2bcfd35dac3bc24426"
+        "sha256": "152e2584bf419dc93ad914eaafa887b5e4c41be9ccb6b5553d8038a78bfa443f"
       },
       {
         "path": "src/smart/admin-menu/lang/ko.json",
-        "sha256": "6ad60d68dd5ae8677ccc3ba06a15e57f308aa3506c2cd496c787c6b77ab83175"
+        "sha256": "19b57f75e097de0b7264236d9b5a0c4442252341330a7f659fc3bae0eb5ea61b"
       },
       {
         "path": "src/smart/admin-menu/lang/ar.json",
-        "sha256": "e10515259ea8ac1ddf5ee3937f77731f3adfcb17ae4ac0d65561d1f2f892b69c"
+        "sha256": "f9f8c1de9c04add8a012b93dfda08efdbb3875ebe6c15a03bd5f85201e203189"
       }
     ],
     "generated_runtime": [

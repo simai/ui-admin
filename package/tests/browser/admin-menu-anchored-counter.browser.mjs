@@ -203,6 +203,10 @@ try {
           check(`navigation ${where}: a new count keeps the dot and is named`, live.inbox.text === '' && live.inbox.height === 8 && on(live.inbox) && live.names.includes('Входящие, 4 непрочитанных'), live);
         } else {
           check(`navigation ${where}: a phone has no rail`, !rail);
+          // A menu no sf-admin-shell hosts is a drawer on a phone (C436 R11):
+          // its «Меню» button opens the full rows.
+          await page.locator('#m .sf-admin-nav-menu-button').click();
+          await page.waitForTimeout(400);
           const result = await page.evaluate(() => {
             const rows = [...document.querySelectorAll('.sf-admin-nav-first .sf-admin-nav-row--first')];
             const inbox = rows.find((one) => one.textContent.includes('Входящие'));

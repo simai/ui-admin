@@ -1,5 +1,41 @@
 # Changelog of the set `admin` (@simai-studio/admin)
 
+## 1.3.0 (candidate, 2026-11-29)
+
+Built against ui-23a7f858ed53 (SIMAI Framework pair of group build 22,
+npm `@simai-studio/ui@5.20261129.1334`, ui-source `397ac67a77a7`).
+Requires Core runtime `>=1.67.0` and no other set: the menu view base
+(core/js/menu-view, layer-stack, position) is bundled, and its shared
+state (the Cmd/Ctrl+B registry, the layer stack) lives on the page's
+global, so an older Core on the page does not split it.
+
+The owner's menu decision C436 (ui-control
+control/smart-architecture/standard/menu-c436.md, the admin part):
+
+- `sf-admin-menu` 1.18.0 (a minor): the shared view of sf-menu 1.17.1, from
+  the Framework's base, not a fork. The first level is overlay by default
+  (a rail; a 300 ms rest or keyboard focus draws the expanded first level
+  over the content and it closes 150 ms after the mouse left); expanded and
+  rail are choices (`first-level`). The person changes it in the profile
+  («Вид меню»), kept in `sf-admin-menu/main` `firstLevel`, and the choice
+  beats the product's attribute; a printed `data-sf-preferences` gives the
+  first frame. New settings `panels` (two kept, one added, with `branches`
+  inline, drill, and flyout only with the rail), `side` (start, end) and
+  `adapt`; the phone is always a drawer (a menu outside sf-admin-shell draws
+  its own «Меню» button and modal drawer; the page's `open` takes it).
+  Ctrl/Cmd+B with two panels still hides the section column (C321). New
+  event `sf-admin-menu-layout`; `sf-admin-menu-toggle` also says kind
+  `layer`. Host states `data-first-level`, `data-panels`, `data-branches`,
+  `data-side`, `data-collapsed`, `data-resolved`. Rail tooltips say the
+  count the accessible name says («История, 12 непрочитанных»; DEV
+  msg-b9e6adf0).
+- `sf-admin-shell` 1.1.0 (a minor): the reserve before the menu draws
+  follows its first level (256 for expanded) and panels, and a menu with
+  `side="end"` stands at the end of the row.
+- The admin's phone boundary is the Framework's 44rem (was 48rem): pages
+  between 704 and 768 px get the overlay rail instead of the full-width
+  menu (C436 resolved ambiguity 2).
+
 ## 1.2.3 (2026-11-27)
 
 Built against ui-4f5678e8c0ed (SIMAI Framework pair of group build 20,

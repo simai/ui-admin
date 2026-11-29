@@ -2,10 +2,13 @@
    takes before it draws (Larena, 2026-10-28): on :root, from the tokens the
    columns are drawn with, registered as lengths so a script reads them in px
    (getComputedStyle(document.documentElement).getPropertyValue(
-   '--sf-admin-menu-two-columns-inline-size')). The first level is always the
-   rail (C320): one column is the rail alone -- a page whose row has no open
-   root (expected-columns="1"), or a person who hid the column (C321) -- two
-   the rail with the section column. The columns have no width handle (C365).
+   '--sf-admin-menu-two-columns-inline-size')). The widths are those of the
+   rail, the first level of overlay (the default) and rail (C436): one column
+   is the rail alone -- a page whose row has no open root (expected-columns="1"),
+   or a person who hid the column (C321) -- two the rail with the section
+   column. An expanded first level is f6 wide instead of the rail's d4;
+   sf-admin-shell reserves it from the menu's first-level and the person's
+   choice. The columns have no width handle (C365).
    The compact names are the same widths, kept for the hosts that read them
    (aliases until 2026-12-01). */
 @property --sf-admin-menu-one-column-inline-size { syntax: "<length>"; inherits: true; initial-value: 0px; }
@@ -1180,5 +1183,248 @@
 
   .sf-admin-nav-notices-body a {
     color: var(--sf-primary);
+  }
+
+  /* ─── the first-level view (owner decision C436) ────────────────────────── */
+
+  /* The menu at the page's end edge (side="end", logical, mirrored in RTL):
+     the rail stands at the edge, the section column toward the content; each
+     column's line is on its content side. */
+  .sf-admin-nav[data-side="end"] {
+    flex-direction: row-reverse;
+  }
+  .sf-admin-nav[data-side="end"] > .sf-admin-nav-first,
+  .sf-admin-nav[data-side="end"] > .sf-admin-nav-second {
+    border-inline-end-width: 0;
+    border-inline-start: var(--sf-px) solid var(--sf-admin-menu-border-color, var(--sf-outline-variant));
+  }
+  .sf-admin-nav[data-side="end"] > .sf-admin-nav-first[data-compact="true"] {
+    border-inline-start-width: 0;
+    box-shadow: inset var(--sf-px) 0 0 var(--sf-admin-menu-border-color, var(--sf-outline-variant));
+  }
+  [dir="rtl"] .sf-admin-nav-first[data-compact="true"] {
+    box-shadow: inset var(--sf-px) 0 0 var(--sf-admin-menu-border-color, var(--sf-outline-variant));
+  }
+  [dir="rtl"] .sf-admin-nav[data-side="end"] > .sf-admin-nav-first[data-compact="true"] {
+    box-shadow: inset calc(-1 * var(--sf-px)) 0 0 var(--sf-admin-menu-border-color, var(--sf-outline-variant));
+  }
+
+  /* One panel (panels="one"): a root's rows unfold under it, a step in --
+     under the root's name, as a deeper row stands under its parent's (C109). */
+  [data-sf-admin-nav-one] .sf-admin-nav-children[role="group"] {
+    padding-inline-start: calc(var(--sf-text--height-1) + var(--sf-space-1\/2));
+  }
+
+  /* The pin button of one panel (C436 section 6): a row under the person. */
+  .sf-admin-nav-pin-row {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    padding: 0 var(--sf-a4) var(--sf-a4);
+  }
+  .sf-admin-nav-first[data-compact="true"] .sf-admin-nav-pin-row {
+    align-items: center;
+  }
+  button.sf-admin-nav-pin {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+  }
+  .sf-admin-nav[data-side="end"] .sf-admin-nav-pin .sf-admin-nav-row-icon,
+  [dir="rtl"] .sf-admin-nav-pin .sf-admin-nav-row-icon {
+    transform: scaleX(-1);
+  }
+  [dir="rtl"] .sf-admin-nav[data-side="end"] .sf-admin-nav-pin .sf-admin-nav-row-icon {
+    transform: none;
+  }
+
+  /* The layers over the page: the overlay (first-level="overlay"), a rail
+     root's flyout (one panel) and the phone's drawer. They stand in the top
+     layer of the one stack and never move the content (C436 section 10);
+     their surface is the first column's (no new public variable, section 9);
+     widths from the size ladder: the overlay and a flyout the f6 step, the
+     drawer the f8 step with a control's height of the page beside it. A
+     popover's UA frame is cleared. */
+  .sf-admin-nav-overlay,
+  .sf-admin-nav-flyout {
+    position: fixed;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    inset: auto;
+    display: flex;
+    flex-direction: column;
+    max-inline-size: calc(100vi - var(--sf-space-2));
+    overflow: hidden;
+    color: var(--sf-admin-menu-color, var(--sf-on-surface));
+    background-color: var(--sf-admin-menu-first-background-color, var(--sf-surface-1));
+    border: var(--sf-px) solid var(--sf-admin-menu-border-color, var(--sf-outline-variant));
+    box-shadow: var(--sf-shadow-overlay);
+    font-family: var(--sf-text--family);
+    font-size: var(--sf-text--size-1);
+    line-height: var(--sf-text--height-1);
+    --sf-admin-nav-row-h: var(--sf-ui-1--control-height);
+  }
+  .sf-admin-nav-overlay {
+    inline-size: var(--sf-f6);
+    border-block-width: 0;
+    border-inline-start-width: 0;
+  }
+  .sf-admin-nav-overlay[data-side="end"] {
+    border-inline-start-width: var(--sf-px);
+    border-inline-end-width: 0;
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first {
+    inline-size: 100%;
+    block-size: 100%;
+    border-inline-end-width: 0;
+  }
+  /* Two panels: the overlay is a picture of the expanded first level over
+     the rail's real controls. The rail's own strip lets the pointer through
+     to them (a press, a test's or a voice control's click lands on the real
+     control); the names and the rest of the surface take it and stand for
+     their row (view.js mirrorPress). The row the pointer stands for on the
+     strip is marked data-hover. */
+  .sf-admin-nav-overlay[aria-hidden="true"] {
+    pointer-events: none;
+  }
+  .sf-admin-nav-overlay[aria-hidden="true"]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    inset-inline: var(--sf-admin-nav-rail--inline-size, var(--sf-d4)) 0;
+    pointer-events: auto;
+  }
+  .sf-admin-nav-overlay[aria-hidden="true"][data-side="end"]::before {
+    inset-inline: 0 var(--sf-admin-nav-rail--inline-size, var(--sf-d4));
+  }
+  .sf-admin-nav-overlay[aria-hidden="true"] [data-mirror] > :not(:first-child) {
+    pointer-events: auto;
+  }
+  .sf-admin-nav-overlay [data-mirror][data-hover="true"]:not([data-current="true"]) {
+    background-color: var(--sf-surface-state-hover);
+  }
+  /* The row a keyboard stands on, on the rail under the overlay's picture. */
+  .sf-admin-nav-overlay [data-mirror][data-focus="true"] {
+    outline: var(--sf-focus--width) var(--sf-focus--style) var(--sf-focus--color);
+    outline-offset: calc(-1 * var(--sf-focus--width));
+  }
+  .sf-admin-nav-flyout {
+    inline-size: var(--sf-f6);
+    border-radius: var(--sf-radius--surface);
+    background-color: var(--sf-admin-menu-second-background-color, var(--sf-surface-0));
+    --sf-admin-menu-padding: var(--sf-a8);
+  }
+
+  /* The phone's «Меню» (R11): the button alone in the flow. */
+  .sf-admin-nav[data-drawer="true"] {
+    inline-size: max-content;
+    block-size: auto;
+    position: static;
+  }
+  .sf-admin-nav-menu-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sf-space-1\/2);
+    box-sizing: border-box;
+    block-size: var(--sf-hit--touch);
+    padding-inline: var(--sf-space-1\/2) var(--sf-space-1);
+    border: 0;
+    border-radius: var(--sf-radius--ui);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .sf-admin-nav-menu-button:hover {
+    background-color: var(--sf-surface-state-hover);
+  }
+  .sf-admin-nav-menu-button:active {
+    background-color: var(--sf-surface-state-active);
+  }
+  .sf-admin-nav-menu-button:focus-visible {
+    outline: var(--sf-focus--width) var(--sf-focus--style) var(--sf-focus--color);
+    outline-offset: calc(-1 * var(--sf-focus--width));
+  }
+  .sf-admin-nav-drawer {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    inline-size: auto;
+    block-size: auto;
+    max-inline-size: none;
+    max-block-size: none;
+    overflow: visible;
+    background: transparent;
+    font-family: var(--sf-text--family);
+    font-size: var(--sf-text--size-1);
+    line-height: var(--sf-text--height-1);
+    color: var(--sf-admin-menu-color, var(--sf-on-surface));
+    --sf-admin-nav-row-h: var(--sf-hit--touch);
+  }
+  .sf-admin-nav-drawer-scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--sf-scrim-color, var(--sf-black--alfa-64));
+  }
+  .sf-admin-nav-drawer-panel {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    inline-size: min(var(--sf-f8), calc(100vi - var(--sf-ui-1--control-height)));
+    overflow: hidden;
+    outline: none;
+    background-color: var(--sf-admin-menu-first-background-color, var(--sf-surface-1));
+    box-shadow: var(--sf-shadow-modal);
+  }
+  .sf-admin-nav-drawer[data-side="end"] > .sf-admin-nav-drawer-panel {
+    inset-inline: auto 0;
+  }
+  .sf-admin-nav-drawer-panel > :is(.sf-admin-nav-first, .sf-admin-nav-second) {
+    inline-size: 100%;
+    block-size: 100%;
+    border-inline-end: 0;
+  }
+
+  /* The panel icons point to the menu's own side (C436): drawn for the start
+     side in a left-to-right page, mirrored at the end side or right to left. */
+  .sf-admin-nav[data-side="end"] .sf-admin-nav-side-icon,
+  .sf-admin-nav:dir(rtl):not([data-side="end"]) .sf-admin-nav-side-icon {
+    transform: scaleX(-1);
+  }
+
+  /* The skeleton (C436 section 10): an expanded first level is drawn as the
+     rail on a tablet (R10, adapt auto), by the sheet's step; a menu no page
+     frame hosts is its «Меню» button on a phone. */
+  .sf-admin-nav--skeleton > .sf-admin-nav-menu-button {
+    display: none;
+  }
+  @media (min-width: 44rem) and (not (min-width: 72rem)) {
+    .sf-admin-nav--skeleton[data-first="expanded"][data-adapt="auto"] {
+      --sf-admin-nav-skeleton-first: var(--sf-d4);
+    }
+    .sf-admin-nav--skeleton[data-first="expanded"][data-adapt="auto"] > .sf-admin-nav-first .sf-skeleton:not(:first-child) {
+      display: none;
+    }
+  }
+  @media not all and (min-width: 44rem) {
+    .sf-admin-nav--skeleton[data-button="true"] {
+      inline-size: max-content;
+      block-size: auto;
+    }
+    .sf-admin-nav--skeleton[data-button="true"] > :is(.sf-admin-nav-first, .sf-admin-nav-second) {
+      display: none;
+    }
+    .sf-admin-nav--skeleton[data-button="true"] > .sf-admin-nav-menu-button {
+      display: inline-flex;
+    }
   }
 }

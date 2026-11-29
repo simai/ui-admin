@@ -7,10 +7,17 @@ import {html, nothing} from "lit";
 // surfaces are collected while the menu draws and stand together at its end;
 // they are placed fixed, so the rail's scroll box does not cut them. Off the
 // rail nothing has a tooltip: the names are written.
-export function tip(context, key, text, shortcut = null, {always = false, arrow = "inline-start"} = {}) {
+//
+// The tooltip says what the control's name says (C436 section 11, DEV
+// msg-b9e6adf0): a rail row whose name carries a count or a status
+// («История, 12 непрочитанных») shows the same words, not the bare label. It
+// stands on the side away from the menu's edge: the end of a menu at the
+// start, the start of a menu at the end (side="end").
+export function tip(context, key, text, shortcut = null, {always = false, arrow = null} = {}) {
     if ((!context.compact && !always) || !text || !Array.isArray(context.tips)) return nothing;
     const id = `${context.tipPrefix}-${context.tips.length + 1}`;
-    context.tips.push({id, key, text, shortcut, arrow});
+    const away = context.side === "end" ? "inline-end" : "inline-start";
+    context.tips.push({id, key, text, shortcut, arrow: arrow ?? away});
     return id;
 }
 

@@ -68,6 +68,9 @@ const S = {
   settings: {current: 'site.settings', columns: 2, path: [{label: 'Сайт', href: '#/admin/site'}], title: 'Настройки сайта', width: 'read'},
   history: {current: 'home', columns: 1, path: [{label: 'Профиль', href: '#/admin/profile'}], title: 'Уведомления', width: 'read'},
 }[F];
+// Menu view settings (C436) from the address: first-level, panels, branches, side, adapt; dir=rtl.
+const MENU = ['first-level', 'panels', 'branches', 'side', 'adapt'].filter((k) => q.has(k)).map((k) => ` ${k}="${esc(q.get(k))}"`).join('');
+if (q.get('dir') === 'rtl') document.documentElement.dir = 'rtl';
 if (q.get('heading') === 'long') S.title = 'Резервные копии и восстановление сайтов сервера srv1.larena.cloud за последние тридцать дней';
 const message = q.get('bar') === 'info'
   ? {id: 'upd', level: 'info', text: 'Доступно обновление панели 2.4: новые отчёты о копиях.', source: 'Обновления', action: {label: 'Подробнее', href: '#/panel.updates'}}
@@ -97,7 +100,7 @@ const body = {
 }[F];
 document.getElementById('page-root').innerHTML = `<sf-admin-shell id="page-shell" product="SIMAI Admin" width="${S.width}">
   ${S.bar ? bar : ''}
-  <sf-admin-menu slot="menu" id="m" aria-label="Меню" expected-columns="${S.columns}" current="${S.current}"></sf-admin-menu>
+  <sf-admin-menu slot="menu" id="m" aria-label="Меню" expected-columns="${S.columns}" current="${S.current}"${MENU}></sf-admin-menu>
   ${head}
   <span slot="top-end" class="page-top-end"><sf-admin-activity class="page-activity" size="1" history-href="#/panel.activity"></sf-admin-activity>
     <sf-button-icon id="page-bell" icon="notifications" appearance="ghost" aria-label="Уведомления"></sf-button-icon></span>

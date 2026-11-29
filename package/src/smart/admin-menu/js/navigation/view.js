@@ -128,7 +128,10 @@ export class AdminMenuView {
             // key's press holds it as an Escape does: until the focus leaves.
             if (event.detail > 0) this.pressHold = true;
             else if (this.overlayOpen) this.overlayHold = true;
-            if (this.overlayOpen) this.setOverlay(false, "user");
+            if (this.overlayOpen) {
+                this.markOverlayPress();
+                this.setOverlay(false, "user");
+            }
         };
         this.onPointerOut = (event) => {
             if (!this.pressHold) return;
@@ -540,6 +543,7 @@ export class AdminMenuView {
         event.stopPropagation();
         const key = holder.dataset.mirror;
         const real = this.railColumn()?.querySelector(`[data-mirror="${CSS.escape(key)}"]`);
+        this.markOverlayPress();
         this.setOverlay(false, "user");
         if (real) {
             const {detail, ctrlKey, metaKey, shiftKey, altKey} = event;
@@ -575,6 +579,23 @@ export class AdminMenuView {
     // and a pressed root is the answer the person sees (DEV return R4,
     // 2026-11-29: the press held the overlay closed and only flipped
     // aria-expanded on the rail). False when the press is not one of these.
+    // A press made in the overlay (on its row, or through a row's icon square
+    // to the rail control) reads what the overlay showed: the person pressed
+    // a labelled root over a covered column, so the root's column opens; it is
+    // never the rail's «press the shown root to hide its column» (AM-49),
+    // which would hide a column the person could not see (register AMR-31).
+    // The mark lives for the one press that is being dispatched.
+    markOverlayPress() {
+        this.overlayPress = true;
+        setTimeout(() => { this.overlayPress = false; }, 0);
+    }
+
+    takeOverlayPress() {
+        const pressed = Boolean(this.overlayPress);
+        this.overlayPress = false;
+        return pressed;
+    }
+
     pressRailRoot(row, event) {
         const view = this.current();
         const from = event?.currentTarget;

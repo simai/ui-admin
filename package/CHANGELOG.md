@@ -56,6 +56,11 @@ Second pass of the candidate (DEV's return of the round, acceptance
   too) lands on that real control. The strip that let the pointer through
   wherever it was pressed whatever rail control stood at that point. A right
   click on a row opens the root's short menu, as on the rail.
+  A press in the overlay on the root whose column is shown keeps that
+  column open (the overlay covered it; the person picked a section): the
+  rail's own «press the shown root to hide its column» (AM-49) holds only
+  for a press on the rail without the overlay (register AMR-31: the icon
+  square of «Сайт» hid the column).
 - One panel, overlay: a press on a rail root with rows opens the overlay
   with that root unfolded (inline) or gone inside (drill); it showed nothing
   (R4).

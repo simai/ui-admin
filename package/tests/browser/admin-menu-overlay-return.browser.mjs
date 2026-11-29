@@ -300,6 +300,56 @@ for (const [width, dir] of [[1440, ''], [1440, 'rtl'], [768, '']]) {
   await one.closeAll();
 }
 
+// ── R3: a press in the overlay on the root whose column is shown keeps it ────
+// The overlay covers the column; the person presses a labelled root, so its
+// column shows. The rail's own «press the shown root hides its column» (AM-49)
+// stays for a press on the rail without the overlay (register AMR-31).
+{
+  const one = await page(shell(''), {width: 1440});
+  const state = () => one.evaluate(() => {
+    const second = document.querySelector('sf-admin-menu .sf-admin-nav > .sf-admin-nav-second');
+    return {label: second?.getClientRects().length ? second.getAttribute('aria-label') : null};
+  });
+  const shownKey = await one.evaluate(() => document.querySelector('sf-admin-menu .sf-admin-nav > .sf-admin-nav-first a[data-key][aria-expanded="true"]')?.dataset.key ?? null);
+  const before = await state();
+  const results = {};
+  for (const spot of ['icon', 'top']) {
+    await rest(one);
+    const at = await one.evaluate(({OVERLAY, key, spot}) => {
+      const row = document.querySelector(`${OVERLAY} [data-mirror="${key}"]`);
+      if (!row) return null;
+      const r = row.getBoundingClientRect();
+      const i = (row.querySelector('i.sf-icon') ?? row).getBoundingClientRect();
+      return {x: i.x + i.width / 2, y: spot === 'icon' ? i.y + i.height / 2 : r.y + 3};
+    }, {OVERLAY, key: shownKey, spot});
+    if (at) {
+      await one.mouse.move(at.x, at.y, {steps: 3});
+      await one.mouse.down();
+      await one.mouse.up();
+      await wait(one, 400);
+    }
+    results[spot] = {at, column: (await state()).label};
+    await leave(one);
+  }
+  check('R3 1440: a press in the overlay on the shown root keeps its column (icon and top)',
+    Boolean(shownKey && before.label) && results.icon.column === before.label && results.top.column === before.label, {shownKey, before, results});
+  // The rail itself, before the overlay rests open: the shown root hides its column.
+  const rail = await one.evaluate((key) => {
+    const node = document.querySelector(`sf-admin-menu .sf-admin-nav > .sf-admin-nav-first a[data-key="${key}"]`);
+    const r = node.getBoundingClientRect();
+    return {x: r.x + r.width / 2, y: r.y + r.height / 2};
+  }, shownKey);
+  await one.mouse.move(rail.x, rail.y);
+  await one.mouse.down();
+  await one.mouse.up();
+  await wait(one, 400);
+  const hidden = await state();
+  check('R3 1440: a quick press on the rail\'s shown root still hides its column (AM-49)', hidden.label === null, hidden);
+  evidence['R3 shown root'] = {shownKey, before, results, railPress: hidden};
+  check('R3 shown root: console clean', one.noise.length === 0, one.noise);
+  await one.closeAll();
+}
+
 // ── R4: one panel, a direct press on a rail root ─────────────────────────────
 for (const [branches, dir] of [['inline', ''], ['inline', 'rtl'], ['drill', '']]) {
   const where = `${branches}${dir ? ' rtl' : ''}`;

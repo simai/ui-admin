@@ -1068,7 +1068,7 @@
       },
       {
         "path": "src/smart/admin-menu/js/navigation/controller.js",
-        "sha256": "ff99781e95854e23c249fa70dc79aee49acb59b075758caba31dd64c3307ebb5"
+        "sha256": "b4ebb63021b566e44586802c07ddcdb0275829eb2ec92f77ee1718a3d01b2d8d"
       },
       {
         "path": "src/smart/admin-menu/js/navigation/menu.js",
@@ -1112,7 +1112,7 @@
       },
       {
         "path": "src/smart/admin-menu/js/navigation/view.js",
-        "sha256": "697897155d083790f0650836faabcbecde9b03135b5482ce885e00226f696534"
+        "sha256": "93c17a9dab4a62fc7a806199870b7de9ead4049c47e5601ddebbe86a84314868"
       },
       {
         "path": "src/smart/admin-menu/lang/zh.json",

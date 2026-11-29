@@ -860,7 +860,7 @@ export class NavigationController {
     // the column (the person's choice, kept on every page); the page's own
     // root opens the column on it; another root is shown until a page is
     // opened. On a phone it is the second screen.
-    openRootColumn(key) {
+    openRootColumn(key, {fromOverlay = false} = {}) {
         if (this.edit?.on) {
             this.openRoot = this.openRoot === key && this.wide ? null : key;
             this.filter = "";
@@ -880,7 +880,8 @@ export class NavigationController {
         // root whose column is open hides it, which is hiding the column.
         const shown = this.shownColumn();
         const pageRoot = this.pageRoot()?.key ?? null;
-        if (shown === key || (shown === OBJECT_MENU && this.holdsCurrent(this.rootByKey(key) ?? {}) && !this.openRoot)) {
+        // A press from the overlay always shows the root (see view.markOverlayPress).
+        if (!fromOverlay && (shown === key || (shown === OBJECT_MENU && this.holdsCurrent(this.rootByKey(key) ?? {}) && !this.openRoot))) {
             this.openRoot = null;
             this.setColumnOpen(false);
         } else if (key === pageRoot && !this.objectMenu()) {
@@ -986,7 +987,7 @@ export class NavigationController {
                 this.openBranch(row);
                 return;
             }
-            this.openRootColumn(row.key);
+            this.openRootColumn(row.key, {fromOverlay: this.view.takeOverlayPress?.() ?? false});
             return;
         }
         if (row.kind === "section") {

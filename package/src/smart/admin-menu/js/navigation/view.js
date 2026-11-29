@@ -129,7 +129,9 @@ export class AdminMenuView {
             if (event.detail > 0) this.pressHold = true;
             else if (this.overlayOpen) this.overlayHold = true;
             if (this.overlayOpen) {
-                this.markOverlayPress();
+                // A pointer pressed through the overlay's icon square; a key's
+                // press is on the focused rail control itself (AM-49 holds).
+                if (event.detail > 0) this.markOverlayPress();
                 this.setOverlay(false, "user");
             }
         };

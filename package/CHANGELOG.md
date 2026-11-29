@@ -49,11 +49,13 @@ Second pass of the candidate (DEV's return of the round, acceptance
   block as tall as the rail's, the divider on the rail's line; opening the
   overlay moves no icon, mark or avatar (it moved them 7-27 px up and 3 px
   aside, R2).
-- A press in the two-panel overlay acts on the row it lands in: the overlay
-  takes the pointer everywhere and forwards a press by the row's key; the
-  strip that let the pointer through to the rail pressed whatever rail
-  control stood at that point (R3). A right click in it opens the root's
-  short menu, as on the rail.
+- A press in the two-panel overlay acts on the row it lands in (R3): each
+  row takes the pointer and forwards a press by its key, except the square
+  of its icon where the rail's control of the same key is measured to stand
+  exactly under it -- there the press (a test's or a voice control's click
+  too) lands on that real control. The strip that let the pointer through
+  wherever it was pressed whatever rail control stood at that point. A right
+  click on a row opens the root's short menu, as on the rail.
 - One panel, overlay: a press on a rail root with rows opens the overlay
   with that root unfolded (inline) or gone inside (drill); it showed nothing
   (R4).

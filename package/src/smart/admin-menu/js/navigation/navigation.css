@@ -1282,13 +1282,47 @@
     border-inline-end-width: 0;
   }
   /* Two panels: the overlay is a picture of the expanded first level over
-     the rail's real controls. It takes the pointer everywhere: a press acts
-     on the row it lands in, by that row's key (view.js mirrorPress), never on
-     whatever rail control stands at that point (DEV return R3). It ends on
-     the section column's far edge, so it covers the column whole and leaves
-     no strip of it with cut words beside it (DEV note 2): the column stays in
-     the flow under it (C436 section 12, item 15), and the width is the menu's
-     own published two-column width. */
+     the rail's real controls. A press acts on the row it lands in, never on
+     whatever rail control stands at that point (DEV return R3): each row
+     takes the pointer over its whole box and forwards a press by its key
+     (view.js mirrorPress) -- except the square of its icon where the rail's
+     own control of the same key stands exactly under it (view.js marks
+     data-through after measuring both). There the press, a test's click or a
+     voice control's lands on that real control itself. The surface beyond the
+     rail's strip takes the pointer, so nothing under the overlay is pressed.
+     It ends on the section column's far edge, so it covers the column whole
+     and leaves no strip of it with cut words beside it (DEV note 2): the
+     column stays in the flow under it (C436 section 12, item 15), and the
+     width is the menu's own published two-column width. */
+  .sf-admin-nav-overlay[aria-hidden="true"] {
+    pointer-events: none;
+  }
+  .sf-admin-nav-overlay[aria-hidden="true"]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    inset-inline: var(--sf-admin-nav-rail--inline-size, var(--sf-d4)) 0;
+    pointer-events: auto;
+  }
+  .sf-admin-nav-overlay[aria-hidden="true"][data-side="end"]::before {
+    inset-inline: 0 var(--sf-admin-nav-rail--inline-size, var(--sf-d4));
+  }
+  .sf-admin-nav-overlay[aria-hidden="true"] [data-mirror] {
+    position: relative;
+  }
+  .sf-admin-nav-overlay[aria-hidden="true"] [data-mirror]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: auto;
+  }
+  .sf-admin-nav-overlay[aria-hidden="true"] [data-mirror][data-through="true"]::after {
+    inset-inline-start: var(--sf-admin-nav-row-h);
+  }
+  .sf-admin-nav-overlay [data-mirror][data-hover="true"]:not([data-current="true"]) {
+    background-color: var(--sf-surface-state-hover);
+  }
   .sf-admin-nav[data-panels="two"]:has(> .sf-admin-nav-second) > .sf-admin-nav-overlay[aria-hidden="true"] {
     inline-size: var(--sf-admin-menu-two-columns-inline-size);
   }

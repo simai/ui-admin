@@ -374,6 +374,7 @@ export class AdminMenuView {
     // A mouse resting on a rail root with rows opens its flyout after the
     // rest delay; the neighbour root switches at once (section 7).
     restOnRoot(event) {
+        this.markHover(event);
         if (event.pointerType !== "mouse") return;
         const view = this.current();
         if (view.panels !== "one" || view.branches !== "flyout" || view.firstLevel !== "rail") return;
@@ -473,6 +474,46 @@ export class AdminMenuView {
         for (const row of overlay.querySelectorAll("[data-mirror]")) {
             const on = visible && row.dataset.mirror === key ? "true" : "false";
             if (row.dataset.focus !== on) row.dataset.focus = on;
+        }
+    }
+
+    // Two panels: where a row's icon square lets the pointer through to the
+    // rail's own control of that key, the row it stands for is marked as
+    // under the pointer.
+    markHover(event) {
+        const overlay = this.overlayElement();
+        if (!overlay || this.current().panels !== "two") return;
+        const holder = event.target?.closest?.("[data-mirror]");
+        const key = holder && this.railColumn()?.contains(holder) ? holder.dataset.mirror : "";
+        for (const row of overlay.querySelectorAll("[data-mirror]")) {
+            const on = row.dataset.mirror === key ? "true" : "false";
+            if (row.dataset.hover !== on) row.dataset.hover = on;
+        }
+    }
+
+    // Two panels: a row's icon square lets the pointer through only where the
+    // rail's control of the same key stands exactly under it -- the same box
+    // on the rail's grid (navigation.css). A row that stands anywhere else (a
+    // root the rail keeps under «…», a row after a name on two lines, the
+    // menu at the end side) takes the pointer whole and forwards the press by
+    // its key: a press never reaches another item (DEV return R3).
+    markThrough() {
+        const overlay = this.overlayElement();
+        const rail = this.railColumn();
+        if (!overlay || !rail || this.current().panels !== "two") return;
+        const near = (a, b) => Math.abs(a - b) < 0.5;
+        for (const row of overlay.querySelectorAll("[data-mirror]")) {
+            const real = rail.querySelector(`[data-mirror="${CSS.escape(row.dataset.mirror)}"]`);
+            let through = false;
+            if (real && real.getClientRects().length) {
+                const a = real.getBoundingClientRect();
+                const b = row.getBoundingClientRect();
+                const rtl = getComputedStyle(row).direction === "rtl";
+                through = near(a.top, b.top) && near(a.height, b.height) && near(a.width, a.height)
+                    && (rtl ? near(a.right, b.right) : near(a.left, b.left)) && a.width <= b.width;
+            }
+            const value = through ? "true" : "false";
+            if (row.dataset.through !== value) row.dataset.through = value;
         }
     }
 
@@ -703,6 +744,7 @@ export class AdminMenuView {
             set(overlay, "left", `${Math.round(atLeft ? box.left : box.right - width)}px`);
             set(overlay, "top", `${Math.round(box.top)}px`);
             set(overlay, "height", `${Math.round(box.height)}px`);
+            this.markThrough();
         }
         const flyout = this.flyoutElement();
         const opener = this.flyoutOpener();

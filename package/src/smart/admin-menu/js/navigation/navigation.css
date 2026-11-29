@@ -1282,30 +1282,64 @@
     border-inline-end-width: 0;
   }
   /* Two panels: the overlay is a picture of the expanded first level over
-     the rail's real controls. The rail's own strip lets the pointer through
-     to them (a press, a test's or a voice control's click lands on the real
-     control); the names and the rest of the surface take it and stand for
-     their row (view.js mirrorPress). The row the pointer stands for on the
-     strip is marked data-hover. */
-  .sf-admin-nav-overlay[aria-hidden="true"] {
-    pointer-events: none;
+     the rail's real controls. It takes the pointer everywhere: a press acts
+     on the row it lands in, by that row's key (view.js mirrorPress), never on
+     whatever rail control stands at that point (DEV return R3). It ends on
+     the section column's far edge, so it covers the column whole and leaves
+     no strip of it with cut words beside it (DEV note 2): the column stays in
+     the flow under it (C436 section 12, item 15), and the width is the menu's
+     own published two-column width. */
+  .sf-admin-nav[data-panels="two"]:has(> .sf-admin-nav-second) > .sf-admin-nav-overlay[aria-hidden="true"] {
+    inline-size: var(--sf-admin-menu-two-columns-inline-size);
   }
-  .sf-admin-nav-overlay[aria-hidden="true"]::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset-block: 0;
-    inset-inline: var(--sf-admin-nav-rail--inline-size, var(--sf-d4)) 0;
-    pointer-events: auto;
+
+  /* The overlay's first level stands on the rail's grid (DEV return R2):
+     each row where the rail's square stands -- the square's inset from the
+     rail's edge, the rail's a2 above and below it, its glyph the square's
+     inset in -- the mark's block as tall as the rail's, the scroll box's a6
+     on top, the divider on the rail's line. Opening the overlay only adds the
+     names: no icon moves by a pixel. A name too long for one line still takes
+     a second and grows its own row. */
+  .sf-admin-nav-overlay > .sf-admin-nav-first {
+    --sf-admin-nav-rail-edge: calc((var(--sf-admin-nav-rail--inline-size, var(--sf-d4)) - var(--sf-admin-nav-row-h)) / 2);
+    --sf-admin-nav-rail-glyph: calc((var(--sf-admin-nav-row-h) - var(--sf-text--height-1)) / 2);
   }
-  .sf-admin-nav-overlay[aria-hidden="true"][data-side="end"]::before {
-    inset-inline: 0 var(--sf-admin-nav-rail--inline-size, var(--sf-d4));
+  .sf-admin-nav-overlay > .sf-admin-nav-first > .sf-admin-nav-scroll {
+    padding: var(--sf-a6) 0 var(--sf-a4);
   }
-  .sf-admin-nav-overlay[aria-hidden="true"] [data-mirror] > :not(:first-child) {
-    pointer-events: auto;
+  .sf-admin-nav-overlay > .sf-admin-nav-first > .sf-admin-nav-bottom {
+    padding: var(--sf-a4) 0;
+    gap: 0;
   }
-  .sf-admin-nav-overlay [data-mirror][data-hover="true"]:not([data-current="true"]) {
-    background-color: var(--sf-surface-state-hover);
+  .sf-admin-nav-overlay > .sf-admin-nav-first .sf-admin-nav-rows {
+    gap: 0;
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first :is(.sf-admin-nav-row--first, .sf-admin-nav-person) {
+    box-sizing: border-box;
+    margin: var(--sf-a2) var(--sf-admin-nav-rail-edge);
+    inline-size: auto;
+    padding-inline: var(--sf-admin-nav-rail-glyph);
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first .sf-admin-nav-person {
+    block-size: var(--sf-admin-nav-row-h);
+    padding-block: 0;
+    padding-inline-start: calc((var(--sf-admin-nav-row-h) - var(--sf-ui-1\/2--control-height)) / 2);
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first > .sf-admin-nav-pin-row {
+    padding-inline: 0;
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first hr.sf-admin-nav-divider {
+    margin-inline: var(--sf-admin-nav-rail-edge);
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first > .sf-admin-nav-site {
+    box-sizing: border-box;
+    block-size: var(--sf-d4);
+    padding: calc((var(--sf-d4) - var(--sf-admin-nav-row-h)) / 2) var(--sf-admin-nav-rail-edge) 0;
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first > .sf-admin-nav-site > .sf-admin-nav-site-trigger {
+    block-size: var(--sf-admin-nav-row-h);
+    padding-block: 0;
+    padding-inline-start: 0;
   }
   /* The row a keyboard stands on, on the rail under the overlay's picture. */
   .sf-admin-nav-overlay [data-mirror][data-focus="true"] {

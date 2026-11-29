@@ -8,7 +8,8 @@
 //
 //   15 the default overlay with two panels: a 300 ms rest opens it, a quick
 //      sweep does not, it closes 150 ms after the mouse left; it covers the
-//      rail only, the section column stays in the flow and is not covered; it
+//      rail and the section column whole (DEV return note 2), the column
+//      stays in the flow; it
 //      is topmost; keyboard focus opens it, Escape closes it; CLS 0 and the
 //      work area does not move. 1440 and 1024, light and dark, three loads.
 //   16 the profile's «Вид меню» switches expanded, overlay and rail, each
@@ -154,10 +155,12 @@ for (const width of [1440, 1024]) {
       check(`${where}: nothing before 300 ms`, !early.overlay, early);
       await wait(one, 300);
       const opened = await view(one);
-      check(`${where}: a rest opens the overlay over the rail, the column stays`, opened.overlay && opened.overlay.x === start.first.x && opened.overlay.w === 256
-        && opened.second?.x === start.second.x && opened.content === start.content, {start, opened});
+      // It covers the rail and the section column whole, ending on the
+      // column's far edge (DEV return note 2); the column stays in the flow.
+      check(`${where}: a rest opens the overlay over the rail and the column, the column stays`, opened.overlay && opened.overlay.x === start.first.x
+        && opened.overlay.right === start.second.right && opened.second?.x === start.second.x && opened.content === start.content, {start, opened});
       check(`${where}: the overlay is topmost`, await topmostIn(one, {x: row.x + 100, y: row.y}, '[data-sf-admin-nav-overlay]'));
-      check(`${where}: the section column is not covered`, await topmostIn(one, {x: start.second.x + start.second.w - 20, y: start.second.y + 90}, '.sf-admin-nav-second'), start.second);
+      check(`${where}: no strip of the section column is left beside the overlay`, await topmostIn(one, {x: start.second.x + start.second.w - 2, y: start.second.y + 90}, '[data-sf-admin-nav-overlay]'), start.second);
       check(`${where}: the overlay toggle event`, (await events(one, 'toggle')).some((detail) => detail.kind === 'layer' && detail.layer === 'overlay' && detail.open === true));
       // Leaving closes it after 150 ms.
       await one.mouse.move(start.second.x + start.second.w + 300, 500);

@@ -1048,11 +1048,11 @@
       },
       {
         "path": "src/smart/admin-menu/js/navigation/navigation.css",
-        "sha256": "edc33df346163d794150426fb8d8b062c044a54073bfd1306a2338f07cbf4827"
+        "sha256": "3fb4e1a06130363d9b1ebb9353e9fe65b6fcf5f2f12375643053ea86a75d6ba2"
       },
       {
         "path": "src/smart/admin-menu/js/navigation/template.js",
-        "sha256": "d8c6825b9b9279c8fa5c7300281247e1e04d90b14d19a1c82f200dbc2a7e0e79"
+        "sha256": "57d1b7d48eea00f44853e0db85045a52de6bbae4d2444ac678166b1586d06376"
       },
       {
         "path": "src/smart/admin-menu/js/navigation/palette.js",
@@ -1068,7 +1068,7 @@
       },
       {
         "path": "src/smart/admin-menu/js/navigation/controller.js",
-        "sha256": "0a4cd6d199aebcb06a326cbf36bcb781b7fba2b93636ebbf75cb35a84836a21c"
+        "sha256": "ff99781e95854e23c249fa70dc79aee49acb59b075758caba31dd64c3307ebb5"
       },
       {
         "path": "src/smart/admin-menu/js/navigation/menu.js",
@@ -1108,11 +1108,11 @@
       },
       {
         "path": "src/smart/admin-menu/js/navigation/tips.js",
-        "sha256": "ad050ba3a36c528a015621466e8bfac232f1b99c4bceca5dd67fb9441ad643c2"
+        "sha256": "19af42449a4f40a535ec9079424d01a00dfa58f3d729ca11afac2fcf6fbeae9e"
       },
       {
         "path": "src/smart/admin-menu/js/navigation/view.js",
-        "sha256": "734e3bb2ab74e360cd69c2acbb5f54c44a3f0378bab916850a9e26a3931300d7"
+        "sha256": "c4f0706edfd8a731fcab647dff9a272da32cdba3bf27d6f154f2d1c73d772a1d"
       },
       {
         "path": "src/smart/admin-menu/lang/zh.json",

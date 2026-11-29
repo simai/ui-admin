@@ -36,6 +36,39 @@ control/smart-architecture/standard/menu-c436.md, the admin part):
   between 704 and 768 px get the overlay rail instead of the full-width
   menu (C436 resolved ambiguity 2).
 
+Second pass of the candidate (DEV's return of the round, acceptance
+2026-11-29; sf-admin-menu stays 1.18.0, nothing of it was released):
+
+- No rail tooltip over the open overlay: a pointer resting on the rail
+  opened the overlay at 300 ms and the rail control's tooltip rose over it
+  at C59's 0.5 s, covering the name under the pointer (R1). The rail's
+  tooltip links are not drawn while the overlay is open; the tooltip
+  surfaces stay hidden in place.
+- The overlay's first level stands on the rail's grid: every row where the
+  rail's square stands (inset, a2 above and below, glyph inset), the mark's
+  block as tall as the rail's, the divider on the rail's line; opening the
+  overlay moves no icon, mark or avatar (it moved them 7-27 px up and 3 px
+  aside, R2).
+- A press in the two-panel overlay acts on the row it lands in: the overlay
+  takes the pointer everywhere and forwards a press by the row's key; the
+  strip that let the pointer through to the rail pressed whatever rail
+  control stood at that point (R3). A right click in it opens the root's
+  short menu, as on the rail.
+- One panel, overlay: a press on a rail root with rows opens the overlay
+  with that root unfolded (inline) or gone inside (drill); it showed nothing
+  (R4).
+- The flyout's rest delay is the base's MENU_REST_DELAY, not a literal (R5).
+- Two panels: the overlay covers the section column whole and ends on its
+  far edge (the published two-column width), leaving no strip of it with cut
+  words beside it (note 2); the column stays in the flow.
+- Escape on an overlay a resting mouse opened holds it closed until the
+  pointer leaves, not until a focus that never comes.
+- Docs: `first-level="expanded"` with `adapt="none"` leaves 176 px of content
+  at 720 with two panels; a standalone menu on a phone needs its static
+  markup printed by the host.
+- Probe tests/browser/admin-menu-overlay-return (R1-R4 and note 2 by real
+  presses, LTR and RTL, 1440/1024/768/390, mouse and touch).
+
 ## 1.2.3 (2026-11-27)
 
 Built against ui-4f5678e8c0ed (SIMAI Framework pair of group build 20,

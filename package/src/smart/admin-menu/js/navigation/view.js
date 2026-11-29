@@ -17,6 +17,7 @@
 import {
     MENU_CLOSE_GRACE,
     MENU_FIRST_LEVELS,
+    MENU_REST_DELAY,
     menuStep,
     noteMenuResolution,
     reflectMenuView,
@@ -373,7 +374,6 @@ export class AdminMenuView {
     // A mouse resting on a rail root with rows opens its flyout after the
     // rest delay; the neighbour root switches at once (section 7).
     restOnRoot(event) {
-        this.markHover(event);
         if (event.pointerType !== "mouse") return;
         const view = this.current();
         if (view.panels !== "one" || view.branches !== "flyout" || view.firstLevel !== "rail") return;
@@ -389,7 +389,7 @@ export class AdminMenuView {
         }
         this.flyoutTimer = setTimeout(() => {
             if (row.matches(":hover")) this.setFlyout(root.key, "user");
-        }, 300);
+        }, MENU_REST_DELAY);
     }
 
     // The flyout's keys (section 6): ArrowRight (ArrowLeft in RTL) on a rail
@@ -476,20 +476,6 @@ export class AdminMenuView {
         }
     }
 
-    // Two panels: the overlay's picture lets the rail's strip through (the
-    // pointer stands on the rail's real control there), so the row it stands
-    // for is marked as under the pointer.
-    markHover(event) {
-        const overlay = this.overlayElement();
-        if (!overlay || this.current().panels !== "two") return;
-        const holder = event.target?.closest?.("[data-mirror]");
-        const key = holder && this.railColumn()?.contains(holder) ? holder.dataset.mirror : "";
-        for (const row of overlay.querySelectorAll("[data-mirror]")) {
-            const on = row.dataset.mirror === key ? "true" : "false";
-            if (row.dataset.hover !== on) row.dataset.hover = on;
-        }
-    }
-
     focusOverlayRow(from) {
         const overlay = this.overlayElement();
         if (!overlay) return;
@@ -498,8 +484,14 @@ export class AdminMenuView {
         target?.focus?.({preventScroll: true});
     }
 
-    // A press in the two-panel overlay stands for the rail control under it:
-    // the rail's control is pressed, so the menus it opens anchor to the rail.
+    // A press in the two-panel overlay acts on the row it lands in -- the
+    // event's target, never the point under it (DEV return R3, 2026-11-29: a
+    // strip that let the pointer through to the rail pressed whatever rail
+    // control stood at that point, «Сайт» for the icon of «Люди»). The row's
+    // key names the rail control it stands for; that control is pressed, with
+    // the press's keys and count, so the menus it opens anchor to the rail and
+    // the overlay rests closed until the pointer leaves, as after a press on
+    // the rail itself.
     mirrorPress(event) {
         const holder = event.target?.closest?.("[data-mirror]");
         if (!holder) return;
@@ -509,7 +501,11 @@ export class AdminMenuView {
         const real = this.railColumn()?.querySelector(`[data-mirror="${CSS.escape(key)}"]`);
         this.setOverlay(false, "user");
         if (real) {
-            real.click();
+            const {detail, ctrlKey, metaKey, shiftKey, altKey} = event;
+            real.dispatchEvent(new MouseEvent("click", {
+                bubbles: true, cancelable: true, composed: true, view: globalThis, button: 0,
+                detail, ctrlKey, metaKey, shiftKey, altKey,
+            }));
             return;
         }
         // A root the rail keeps under «…»: opened as its row would be.
@@ -517,11 +513,67 @@ export class AdminMenuView {
         if (row) this.controller.openRow(row, null);
     }
 
+    // A right click in the two-panel overlay: the short menu of the rail root
+    // the row stands for (C325), beside the rail control, as on the rail.
+    mirrorContextMenu(event) {
+        const holder = event.target?.closest?.("[data-mirror]");
+        if (!holder || event.shiftKey) return;
+        const key = holder.dataset.mirror;
+        const real = this.railColumn()?.querySelector(`a.sf-admin-nav-row--first[data-mirror="${CSS.escape(key)}"]`);
+        const row = this.controller.rootByKey(key);
+        if (!real || !row) return;
+        event.stopPropagation();
+        this.pressHold = true;
+        this.setOverlay(false, "user");
+        if (this.controller.openRootMenu(row, real)) event.preventDefault();
+    }
+
+    // One panel, overlay: a press on a rail root that has rows opens the
+    // overlay with that root open the way the branches say -- unfolded in
+    // place (inline) or gone inside (drill) -- as a rest on the rail would,
+    // and a pressed root is the answer the person sees (DEV return R4,
+    // 2026-11-29: the press held the overlay closed and only flipped
+    // aria-expanded on the rail). False when the press is not one of these.
+    pressRailRoot(row, event) {
+        const view = this.current();
+        const from = event?.currentTarget;
+        if (view.panels !== "one" || view.firstLevel !== "overlay" || this.touch) return false;
+        if (!from || !this.railColumn()?.contains(from)) return false;
+        if (this.controller.edit?.on || this.otherLayerOpen()) return false;
+        this.pressHold = false;
+        this.overlayHold = false;
+        if (view.branches === "drill") {
+            this.drill = row.key;
+        } else {
+            this.inline.add(row.key);
+            this.inlineClosed.delete(row.key);
+        }
+        this.setOverlay(true, "user");
+        this.element.sfEmit?.("toggle", {kind: "layer", layer: "inline", open: true, source: "user", id: row.key});
+        // A key's press (Enter, Space) takes the focus into the overlay, the
+        // real menu here (section 6); a pointer's leaves it where it was.
+        if (!event.detail) {
+            this.controller.whenDrawn(() => {
+                const overlay = this.overlayElement();
+                const target = view.branches === "drill"
+                    ? overlay?.querySelector("[data-sf-admin-nav-drill-back]")
+                    : overlay?.querySelector(`a.sf-admin-nav-row--first[data-key="${CSS.escape(row.key)}"]`);
+                target?.focus?.({preventScroll: true});
+            });
+        }
+        return true;
+    }
+
     overlayEscape() {
         if (!this.overlayOpen) return false;
         const active = document.activeElement;
         const key = active?.closest?.("[data-mirror]")?.dataset.mirror ?? "";
-        this.overlayHold = true;
+        // Opened by the focus: closed until the focus leaves the rail
+        // (section 6). Opened by a resting mouse, the focus elsewhere: closed
+        // until the pointer leaves, as after a press -- a hold that waited for
+        // a focus that never came kept the overlay shut for the whole page.
+        if (this.railColumn()?.contains(active) || this.overlayElement()?.contains(active)) this.overlayHold = true;
+        else this.pressHold = true;
         this.setOverlay(false, "user");
         const real = key ? this.railColumn()?.querySelector(`[data-mirror="${CSS.escape(key)}"]`) : null;
         if (real && !this.railColumn()?.contains(active)) this.controller.whenDrawn(() => real.focus({preventScroll: true}));

@@ -982,6 +982,7 @@ export class NavigationController {
         event?.preventDefault?.();
         if (row.kind === "root") {
             if (this.onePanel && this.wide && !this.edit?.on) {
+                if (this.branchOf(row) && this.view.pressRailRoot(row, event)) return;
                 this.openBranch(row);
                 return;
             }

@@ -482,17 +482,19 @@ function renderPin(context) {
 
 // The overlay (first-level="overlay"): the expanded first level drawn over
 // the content from the rail's own area, in the top layer, so the content does
-// not move (C436 section 10). Two panels: a picture of the rail's controls
-// (aria-hidden, the rail keeps the focus and the names with the counts; a
-// press on a row presses the rail's control under it). One panel: the real
-// menu, the focus moves into it.
+// not move (C436 section 10). Its first-level rows stand where the rail's
+// squares stand (navigation.css). Two panels: a picture of the rail's
+// controls (aria-hidden, the rail keeps the focus and the names with the
+// counts; a press on a row presses the rail control of that row's key). One
+// panel: the real menu, the focus moves into it.
 function renderOverlay(context) {
     if (!context.overlayOpen) return nothing;
     const two = !context.onePanel;
     const inner = {...context, compact: false, mirror: two, tips: null};
     return html`<div class="sf-admin-nav-overlay" data-sf-admin-nav-overlay data-side=${context.side}
         aria-hidden=${two ? "true" : nothing}
-        @click=${two ? {handleEvent: (event) => context.controller.view.mirrorPress(event), capture: true} : nothing}>
+        @click=${two ? {handleEvent: (event) => context.controller.view.mirrorPress(event), capture: true} : nothing}
+        @contextmenu=${two ? {handleEvent: (event) => context.controller.view.mirrorContextMenu(event), capture: true} : nothing}>
         ${two ? renderFirstColumn(inner) : renderOneColumn(inner)}
     </div>`;
 }

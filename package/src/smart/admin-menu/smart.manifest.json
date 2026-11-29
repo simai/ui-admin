@@ -1048,11 +1048,11 @@
       },
       {
         "path": "src/smart/admin-menu/js/navigation/navigation.css",
-        "sha256": "5fa9250bc4f42336bafd6d0571221d9f383fe53b0bbe7d3fc7f00e59dd057302"
+        "sha256": "edc33df346163d794150426fb8d8b062c044a54073bfd1306a2338f07cbf4827"
       },
       {
         "path": "src/smart/admin-menu/js/navigation/template.js",
-        "sha256": "a65ff378eb1e755fcc4425b8271bbc290ed00a34a027a5d54240133d6044af71"
+        "sha256": "d8c6825b9b9279c8fa5c7300281247e1e04d90b14d19a1c82f200dbc2a7e0e79"
       },
       {
         "path": "src/smart/admin-menu/js/navigation/palette.js",

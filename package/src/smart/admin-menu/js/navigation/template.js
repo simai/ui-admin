@@ -565,7 +565,7 @@ export function renderNavigationSkeleton({text, columns = 2, expanded = false, b
         data-first=${expanded ? "expanded" : "rail"} data-adapt=${adapt} data-side=${side} data-button=${button ? "true" : nothing}
         style="display: flex">
         ${column("first")}${columns === 1 ? nothing : column("second")}
-        ${button ? html`<span class="sf-admin-nav-menu-button" aria-hidden="true"><span class="sf-skeleton sf-skeleton--animation-pulse"><span class="sf-skeleton-circle sf-skeleton-icon"></span></span><span class="sf-admin-nav-row-label">${text("menu")}</span></span>` : nothing}
+        ${button ? html`<span class="sf-admin-nav-menu-button" aria-hidden="true">${icon("menu", "sf-admin-nav-row-icon")}<span class="sf-admin-nav-row-label">${text("menu")}</span></span>` : nothing}
         <span class="sr-only" role="status">${text("loading")}</span></nav>`;
 }
 
@@ -611,6 +611,7 @@ export function renderNavigationTemplate(context) {
     // after them, lifted into the top layer when open.
     return html`<nav class="sf-admin-nav" aria-label=${text("menu")} data-wide="true" data-compact=${compact ? "true" : nothing}
         data-side=${context.side} data-panels=${one ? "one" : "two"}>
+        ${context.hosted || context.pageOpens ? nothing : renderMenuButton(context)}
         ${first}
         ${second}
         ${renderOverlay(context)}

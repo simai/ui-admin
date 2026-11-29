@@ -138,11 +138,21 @@ export class AdminMenuView {
         this.onPointerOut = (event) => {
             if (!this.pressHold) return;
             const to = event.relatedTarget;
-            if (to && (this.railColumn()?.contains(to) || this.overlayElement()?.contains(to))) return;
+            if (to && this.onRailOrOverlay(to)) return;
             this.pressHold = false;
+        };
+        // The pointer seen anywhere off the rail and the overlay has left the
+        // rail, wherever it came from: a press made in the overlay closes it
+        // under the pointer, and the closed overlay sends no pointerout, so
+        // the section column the pointer then crosses releases the hold (DEV
+        // return R6, 2026-11-29: a press on a row's name held the overlay
+        // closed until the pointer left the whole menu).
+        this.onPointerSeen = (event) => {
+            if (this.pressHold && !this.onRailOrOverlay(event.target)) this.pressHold = false;
         };
         element.addEventListener("click", this.onRailPress, true);
         element.addEventListener("pointerout", this.onPointerOut);
+        document.addEventListener("pointerover", this.onPointerSeen, true);
         this.onKeyDown = (event) => this.keyDown(event);
         element.addEventListener("keydown", this.onKeyDown);
         this.onFocusIn = (event) => this.focusIn(event);
@@ -168,6 +178,7 @@ export class AdminMenuView {
         this.controller.element.removeEventListener("pointerover", this.onPointerOver);
         this.controller.element.removeEventListener("click", this.onRailPress, true);
         this.controller.element.removeEventListener("pointerout", this.onPointerOut);
+        document.removeEventListener("pointerover", this.onPointerSeen, true);
         this.controller.element.removeEventListener("keydown", this.onKeyDown);
         document.removeEventListener("focusin", this.onFocusIn);
         document.removeEventListener("focusout", this.onFocusOut);
@@ -241,6 +252,10 @@ export class AdminMenuView {
     otherLayerOpen() {
         const toasts = new Set(openLayers("toast"));
         return openLayers().some((owner) => !this.layers.has(owner) && !toasts.has(owner) && owner?.isConnected !== false);
+    }
+
+    onRailOrOverlay(node) {
+        return node instanceof Node && Boolean(this.railColumn()?.contains(node) || this.overlayElement()?.contains(node));
     }
 
     railColumn() {
@@ -522,6 +537,14 @@ export class AdminMenuView {
         }
     }
 
+    // Whether a pointer event's point stands on the rail's strip (where the
+    // pointer is, for the hold only; a press acts by its target, R3).
+    pointOnRail(event) {
+        const box = this.railColumn()?.getBoundingClientRect();
+        const {clientX: x, clientY: y} = event;
+        return Boolean(box) && x >= box.left && x < box.right && y >= box.top && y < box.bottom;
+    }
+
     focusOverlayRow(from) {
         const overlay = this.overlayElement();
         if (!overlay) return;
@@ -535,9 +558,11 @@ export class AdminMenuView {
     // strip that let the pointer through to the rail pressed whatever rail
     // control stood at that point, «Сайт» for the icon of «Люди»). The row's
     // key names the rail control it stands for; that control is pressed, with
-    // the press's keys and count, so the menus it opens anchor to the rail and
-    // the overlay rests closed until the pointer leaves, as after a press on
-    // the rail itself.
+    // the press's keys and count, so the menus it opens anchor to the rail.
+    // The overlay rests closed while the pointer stays on the rail, as after
+    // a press on the rail itself; a press that lands off the rail's strip
+    // (a row's name over the section column) holds nothing: the pointer is
+    // not on the rail, and a rest there later opens the overlay (DEV R6).
     mirrorPress(event) {
         const holder = event.target?.closest?.("[data-mirror]");
         if (!holder) return;
@@ -553,6 +578,7 @@ export class AdminMenuView {
                 bubbles: true, cancelable: true, composed: true, view: globalThis, button: 0,
                 detail, ctrlKey, metaKey, shiftKey, altKey,
             }));
+            if (!this.pointOnRail(event)) this.pressHold = false;
             return;
         }
         // A root the rail keeps under «…»: opened as its row would be.

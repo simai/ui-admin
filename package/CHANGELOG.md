@@ -76,6 +76,22 @@ Second pass of the candidate (DEV's return of the round, acceptance
 - Probe tests/browser/admin-menu-overlay-return (R1-R4 and note 2 by real
   presses, LTR and RTL, 1440/1024/768/390, mouse and touch).
 
+Third pass of the candidate (DEV's re-acceptance, return R6; sf-admin-menu
+stays 1.18.0):
+
+- After a press in the overlay at a row's name (off the rail's strip), a
+  rest on the rail opens the overlay again (R6, a regression of the R3
+  change): the forwarded press held the overlay closed until the pointer
+  left the whole menu, because the closed overlay sends no pointerout and
+  the section column the pointer crossed did not count as leaving the
+  rail. The hold after a press now ends wherever the pointer is seen off
+  the rail and the overlay, and a press that lands off the rail's strip
+  holds nothing; a press on the rail itself still holds it while the
+  pointer stays on the rail.
+- Probe tests/browser/admin-menu-overlay-name-press (R6 on the set's demo
+  page: press by name, back via the column, straight, at once, and by the
+  icon; 1440/1024/768, LTR and RTL, three loads at 1440).
+
 ## 1.2.3 (2026-11-27)
 
 Built against ui-4f5678e8c0ed (SIMAI Framework pair of group build 20,

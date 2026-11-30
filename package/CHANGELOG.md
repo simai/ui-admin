@@ -1,6 +1,6 @@
 # Changelog of the set `admin` (@simai-studio/admin)
 
-## 1.3.0 (candidate, 2026-11-29)
+## 1.3.0 (2026-11-30)
 
 Built against ui-23a7f858ed53 (SIMAI Framework pair of group build 22,
 npm `@simai-studio/ui@5.20261129.1334`, ui-source `397ac67a77a7`).

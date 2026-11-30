@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.admin-shell",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "title": "Admin shell",
   "summary": "The frame of an admin screen: the alert bar over everything, the admin menu's column, the page head and the content; the document scrolls, the bar, the menu and on a phone a slim top line stay; the skip link first, the menu's room held before it draws, list or reading width.",
   "kind": "smart",
@@ -62,7 +62,7 @@
       "menu-reserve": {
         "type": "string",
         "default": "rail-column",
-        "description": "The room held for the menu before it has drawn, so the work area does not move when it comes (AM-18): rail -- the rail (56); rail-column -- the rail and the section column (56 + 256), the rail alone when the menu says expected-columns 1 (the page's row has no open root) or the person hid the column (the menu's own preference); none -- nothing. The server knows whether the page's section has a column.",
+        "description": "The room held for the menu before it has drawn, so the work area does not move when it comes (AM-18): rail -- the first level (56 for the rail; 256 where the menu draws its first level expanded: first-level expanded, or the person's «Всегда развёрнуто», on a desktop or with adapt none); rail-column -- the first level and the section column (56 + 256, or 256 + 256 expanded), the first level alone when the menu says expected-columns 1 (the page's row has no open root), panels one, or the person hid the column (the menu's own preference); none -- nothing. The server knows whether the page's section has a column.",
         "enum": [
           "rail",
           "rail-column",
@@ -278,6 +278,13 @@
         "changes": [
           "On a phone with the menu open, Escape goes first to a layer opened over it (the bell's panel, a menu, a window) and closes the menu only when no such layer is open. Nothing to change for a host."
         ]
+      },
+      {
+        "from": "1.0.1",
+        "to": "1.1.0",
+        "changes": [
+          "The reserve follows the menu's first level and panels (C436), and a menu with side end stands at the end of the row. Nothing to change for a host that keeps the menu's defaults."
+        ]
       }
     ]
   },
@@ -287,19 +294,19 @@
     "source_artifacts": [
       {
         "path": "src/smart/admin-shell/index.js",
-        "sha256": "61952616d4f8344c0624132c8bc13a3e770a4717b513e9165f85a3ffee16799e"
+        "sha256": "03d1947bed7bb1e94a22eda3249e20680811db4a9188ec16932a3ad6af49e26a"
       },
       {
         "path": "src/smart/admin-shell/js/templates/default.js",
-        "sha256": "11e7d58acfce077c2c2f54c229e8f33aed0e539eccba77446f243f3b34ae5ac8"
+        "sha256": "e6f7d1fb02d9d1e0ae1853b0a3a2eed28b73295ef43c1158b6488b3828ccde34"
       },
       {
         "path": "src/smart/admin-shell/js/templates/default.css",
-        "sha256": "85646ab921aa28e1125ea3318b2e3408e64604c2c002c0d11c0d2c0873c86f22"
+        "sha256": "281fe2acbf1ce8d8a3589b0fbb3a893e3c432d61818b8cc5968275a180d871c3"
       },
       {
         "path": "src/smart/admin-shell/component.json",
-        "sha256": "1cc80c7bc736de14c16b990ec1ae4c899d11554d065b7a7e23a58473086a7192"
+        "sha256": "dc3d985808d361c8aec3cc2e553d184a8eff1651f5fe69858ef298da09e10520"
       },
       {
         "path": "src/smart/admin-shell/lang/en.json",

@@ -1,24 +1,24 @@
 {
   "schemaVersion": 1,
-  "compatibilityId": "ui-73df5d1b4d4c",
-  "pairIdentitySha256": "3f6a1ad36e5bd071cf825a90583e7474ff0fadb010baf2c8749551703faea197",
+  "compatibilityId": "ui-23a7f858ed53",
+  "pairIdentitySha256": "0ebf9a187fa664d8b8c75617bb4209f2c3e74e22df8ccb6df37127eeb05c8da3",
   "contractSha256": "f6f01dda6a160d20a44f2ff9e739402a9395276344ce82ddae4176424a025d26",
   "core": {
     "repository": "../ui",
-    "commit": "73df5d1b4d4c82d674dfa2c7fb4e41f49a6b47eb",
+    "commit": "23a7f858ed53bfdbf42a7a187dc97ccd15d61de0",
     "sourceDir": "distr",
     "requiredFiles": [
       {
         "path": "core/css/core.css",
-        "sha256": "6d3c8904e4c59266f89b36be453f2bead5cb9c3a3a59d8d42ca6cc4eb82aaec6"
+        "sha256": "f5df9aefbe6b0b9f445e57b0b69a5d8b45b2ec80d7f6340db23bc3bc18366b14"
       },
       {
         "path": "core/js/core.js",
-        "sha256": "6cc7bdcfd5846e6381400d572fb1d32d8f3f271cd31525c7d3566fdb5e728af1"
+        "sha256": "fba42025a7da3da97feb315a2665a397ce85f61e1a80493389333afb4216dd2b"
       },
       {
         "path": "core/js/core-loader.js",
-        "sha256": "8ea113927fd436115da282b31707cac16dfcf3cc570d5abcaec596f7723ebca5"
+        "sha256": "c023196ce29e73e127de89baf0519d9118fe056680eb7fc114838a828fc32b3e"
       },
       {
         "path": "core/contracts/adaptive-sizing.v1.json",
@@ -36,7 +36,7 @@
   },
   "smart": {
     "repository": "../ui",
-    "commit": "73df5d1b4d4c82d674dfa2c7fb4e41f49a6b47eb",
+    "commit": "23a7f858ed53bfdbf42a7a187dc97ccd15d61de0",
     "sourceDir": "distr/smart",
     "targetDir": "smart",
     "requiredFiles": [
@@ -50,7 +50,7 @@
       },
       {
         "path": "field-renderers/js/field-renderers.js",
-        "sha256": "b7f0a75ae8d26c4ceb5acfdcee6dbdd298d6735ffd4c544db17fce45db114184"
+        "sha256": "555e1fe6e8e5a0c85a9a48639e0a10e22935fbbf8508287671a981668b0c7739"
       }
     ]
   }

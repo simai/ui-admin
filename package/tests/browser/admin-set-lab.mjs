@@ -10,6 +10,7 @@
 //   theme           light | dark
 //   slow            {pattern: RegExp, ms}: hold the files that match
 //   head            more markup for <head>
+//   hasTouch        a touch screen (CDP touch events reach the page)
 // The page it opens collects console errors and warnings and page errors in
 // page.noise.
 import {createServer} from 'node:http';
@@ -54,7 +55,7 @@ export async function lab(root) {
   let count = 0;
 
   const open = async (body, options = {}) => {
-    const {width = 1440, height = 900, theme = 'light', head = ''} = options;
+    const {width = 1440, height = 900, theme = 'light', head = '', hasTouch = false} = options;
     slow = options.slow ?? null;
     const path = `/page-${++count}`;
     pages.set(path, `<!doctype html><html lang="ru" class="theme-${theme}"><head><meta charset="utf-8">
@@ -65,7 +66,7 @@ export async function lab(root) {
 <script src="/distr/core/js/core.js"></script>${head}</head><body style="margin:0">
 ${body}
 </body></html>`);
-    const context = await browser.newContext({locale: 'ru-RU', viewport: {width, height}, colorScheme: theme});
+    const context = await browser.newContext({locale: 'ru-RU', viewport: {width, height}, colorScheme: theme, hasTouch});
     const page = await context.newPage();
     page.noise = [];
     page.on('console', (message) => {

@@ -83,7 +83,7 @@ function renderSite(context) {
     const switchable = controller.canSwitchSite();
     const tipId = tip(context, "site", site.label);
     const trigger = html`
-        <button type="button" class="sf-admin-nav-site-trigger"
+        <button type="button" class="sf-admin-nav-site-trigger" data-mirror="sf:site"
             aria-haspopup=${switchable ? "menu" : nothing}
             aria-expanded=${switchable ? "false" : nothing}
             aria-label=${compact ? site.label : nothing}
@@ -129,14 +129,22 @@ function renderFirstRow(context, row) {
     if (compact && context.overflowRoots.includes(row.key)) return nothing;
     if (row.kind === "link") {
         return html`<a class="sf-admin-nav-row sf-admin-nav-row--first" href=${row.href ?? "#"} target="_blank" rel="noopener"
-            data-key=${row.key} data-tooltip=${tip(context, row.key, row.label)} aria-label=${compact ? `${row.label}, ${text("external")}` : nothing}>
+            data-key=${row.key} data-mirror=${row.key} data-tooltip=${tip(context, row.key, row.label)} aria-label=${compact ? `${row.label}, ${text("external")}` : nothing}>
             ${icon(row.icon, "sf-admin-nav-row-icon")}
             ${compact ? nothing : html`<span class="sf-admin-nav-row-label">${row.label}</span>
                 ${icon("north_east", "sf-admin-nav-row-chevron")}<span class="sr-only">, ${text("external")}</span>`}
         </a>`;
     }
     const opens = row.kind === "root";
-    const open = opens && openRoot?.key === row.key;
+    // One panel (C436): a root unfolds in place (inline), goes inside (drill)
+    // or opens its flyout beside the rail; two panels: its column.
+    const branches = context.onePanel ? context.view?.branches : "column";
+    const branch = context.onePanel && opens ? controller.branchOf(row) : null;
+    const open = opens && (context.onePanel
+        ? (branches === "inline" ? context.inline?.has(row.key) : branches === "flyout" && context.flyout === row.key)
+        : openRoot?.key === row.key);
+    const chevron = !opens || (context.onePanel && !branch) ? nothing
+        : icon(branches === "inline" ? (open ? "expand_less" : "expand_more") : "chevron_right", "sf-admin-nav-row-chevron");
     // One current mark (AM-26): the page's own row takes the plate; a root
     // whose rows hold the page is told as current to a screen reader
     // (aria-current="true", AM-37) and on the rail takes the filled square
@@ -148,13 +156,14 @@ function renderFirstRow(context, row) {
     return html`<a class="sf-admin-nav-row sf-admin-nav-row--first"
         href=${row.href ?? "#"}
         role=${opens ? "button" : nothing}
-        aria-expanded=${opens ? String(open) : nothing}
+        aria-expanded=${opens && branches !== "drill" && (!context.onePanel || branch) ? String(Boolean(open)) : nothing}
         aria-current=${current ? "page" : holds ? "true" : nothing}
         data-key=${row.key}
+        data-mirror=${row.key}
         data-current=${current ? "true" : nothing}
         data-holds-current=${holds ? "true" : nothing}
         data-open=${open ? "true" : nothing}
-        data-tooltip=${tip(context, row.key, row.label)}
+        data-tooltip=${tip(context, row.key, nameWithCounter(row.label, railCounter(row)))}
         aria-label=${compact ? nameWithCounter(row.label, railCounter(row)) : nothing}
         @contextmenu=${(event) => onRootContextMenu(context, row, event)}
         @keydown=${(event) => onRootKeydown(context, row, event)}
@@ -163,7 +172,7 @@ function renderFirstRow(context, row) {
             ${icon(row.icon, "sf-admin-nav-row-icon", {filled: current || holds})}
             <span class="sf-admin-nav-row-label">${row.label}</span>
             ${attention(row)}
-            ${opens ? icon("chevron_right", "sf-admin-nav-row-chevron") : nothing}`}
+            ${chevron}`}
     </a>`;
 }
 
@@ -172,7 +181,7 @@ function renderFirstRow(context, row) {
 function renderOverflow(context) {
     const {controller, text, compact, overflowRoots} = context;
     if (!compact || !overflowRoots.length) return nothing;
-    return html`<button type="button" class="sf-admin-nav-row sf-admin-nav-row--first sf-admin-nav-more"
+    return html`<button type="button" class="sf-admin-nav-row sf-admin-nav-row--first sf-admin-nav-more" data-mirror="sf:more"
         aria-haspopup="menu" aria-expanded="false" aria-label=${text("moreSections")}
         data-tooltip=${tip(context, "more", text("moreSections"))}
         @click=${(event) => controller.openOverflow(event.currentTarget)}>
@@ -191,7 +200,7 @@ function renderNotifications(context, notifications) {
     const name = nameWithCounter(text("notifications"), counter);
     return html`<button type="button" class="sf-admin-nav-row sf-admin-nav-row--first sf-admin-nav-bell"
         aria-haspopup="dialog" aria-expanded="false" aria-label=${compact ? name : nothing}
-        data-key="sf:notifications" data-tooltip=${tip(context, "notifications", text("notifications"))}
+        data-key="sf:notifications" data-mirror="sf:notifications" data-tooltip=${tip(context, "notifications", name)}
         @click=${(event) => controller.toggleNotifications(event.currentTarget)}>
         ${compact
             ? railIcon("notifications", counter, {count: true})
@@ -307,7 +316,7 @@ function renderHideColumn(context) {
     if (!wide || context.edit.on) return nothing;
     return html`<button type="button" class="sf-admin-nav-hide" aria-label=${text("hideColumn")}
         data-tooltip=${tip(context, "hide", text("hideColumn"), columnShortcut, {always: true, arrow: "top-center"})}
-        @click=${() => controller.hideColumn()}>${icon("left_panel_close", "sf-admin-nav-row-icon")}</button>`;
+        @click=${() => controller.hideColumn()}>${icon("left_panel_close", "sf-admin-nav-row-icon sf-admin-nav-side-icon")}</button>`;
 }
 
 // The object menu (navigation.context): «← back» to the list it came from,
@@ -379,9 +388,148 @@ function renderSecondColumn(context) {
         ${context.edit.on ? nothing : html`<div class="sf-admin-nav-scroll">
             ${rows.length
                 ? rows.map((row) => renderRow(context, row))
-                : html`<sf-empty-state class="sf-admin-nav-empty" layout="inline" kind=${favourites && !filter ? "empty" : "nothing-found"} size="1/2"
+                : html`<sf-empty-state class="sf-admin-nav-empty" layout="inline" kind=${favourites && !filter ? "no-data" : "nothing-found"} size="1/2"
                     text=${favourites && !filter ? text("favouritesEmpty") : text("nothingFound")}></sf-empty-state>`}
         </div>`}
+    </div>`;
+}
+
+// ─── C436: one panel, the overlay, the flyout and the phone drawer ─────────
+
+// What a root opens in one panel: the page's object menu when the root holds
+// the page, else the root's rows (levels 3-4 unfold in place in them, C24).
+function renderBranch(context, root, branch) {
+    if (branch?.object) {
+        const menu = branch.object;
+        return html`${menu.groups.map((group, index) => html`
+            ${group.label
+                ? html`<div class="sf-admin-nav-heading">${group.label}</div>`
+                : index > 0 ? html`<hr class="sf-admin-nav-divider">` : nothing}
+            ${group.items.map((item) => renderObjectRow(context, item, menu.current))}`)}`;
+    }
+    const rows = branch?.rows ?? [];
+    if (!rows.length) {
+        return html`<sf-empty-state class="sf-admin-nav-empty" layout="inline" kind="no-data" size="1/2"
+            text=${context.text("favouritesEmpty")}></sf-empty-state>`;
+    }
+    return html`${rows.map((row) => renderRow(context, row))}`;
+}
+
+// The first column of one panel (panels="one"): the roots, a root's rows
+// unfolded under it (inline), or a root gone inside with «Назад» (drill).
+// Narrow (rail, the overlay's rail) it is the rail of squares, a root's rows
+// in a flyout beside it.
+function renderOneColumn(context) {
+    const {controller, compact, text, view} = context;
+    const drilled = !compact && view.branches === "drill" && context.drill ? controller.rootByKey(context.drill) : null;
+    const drilledBranch = drilled ? controller.branchOf(drilled) : null;
+    if (drilled && drilledBranch) {
+        return html`<div class="sf-admin-nav-first" data-sf-admin-nav-one>
+            ${renderSite(context)}
+            <div class="sf-admin-nav-scroll" role="group" aria-label=${drilled.label}>
+                <div class="sf-admin-nav-item" data-depth="0"><a class="sf-admin-nav-row" href="#" role="button"
+                    data-sf-admin-nav-drill-back
+                    @click=${(event) => { event.preventDefault(); controller.drillBack(); }}>
+                    ${icon("arrow_back", "sf-admin-nav-row-icon")}
+                    <span class="sf-admin-nav-row-label">${text("back")}</span>
+                </a></div>
+                <div class="sf-admin-nav-heading">${drilled.label}</div>
+                ${renderBranch(context, drilled, drilledBranch)}
+            </div>
+            ${renderBottom(context)}
+        </div>`;
+    }
+    const row = (one) => {
+        const unfolded = !compact && view.branches === "inline" && one.kind === "root" && context.inline?.has(one.key);
+        const branch = unfolded ? controller.branchOf(one) : null;
+        return html`${renderFirstRow(context, one)}${branch
+            ? html`<div class="sf-admin-nav-children" role="group" aria-label=${one.label}>${renderBranch(context, one, branch)}</div>`
+            : nothing}`;
+    };
+    const site = controller.siteRoots();
+    const install = controller.installRoots();
+    return html`<div class="sf-admin-nav-first" data-sf-admin-nav-one data-compact=${compact ? "true" : nothing}>
+        ${renderSite(context)}
+        <div class="sf-admin-nav-scroll">
+            <div class="sf-admin-nav-rows">
+                ${renderSearchRow(context)}
+                ${site.map(row)}
+            </div>
+            ${install.length ? html`<hr class="sf-admin-nav-divider">
+                <div class="sf-admin-nav-rows">${install.map(row)}</div>` : nothing}
+            ${renderOverflow(context)}
+        </div>
+        ${renderBottom(context)}
+        ${context.wide ? renderPin(context) : nothing}
+    </div>`;
+}
+
+// The pin button of one panel (C436 section 6): the same as Cmd/Ctrl+B for a
+// mouse and a finger, aria-pressed while the menu stands in its other form.
+function renderPin(context) {
+    const {controller, view, compact} = context;
+    const expanded = view.firstLevel === "expanded";
+    const label = context.pinLabel;
+    return html`<div class="sf-admin-nav-pin-row"><button type="button" class="sf-admin-nav-row sf-admin-nav-row--first sf-admin-nav-pin"
+        aria-pressed=${view.collapsed ? "true" : "false"} aria-label=${label}
+        data-mirror="sf:pin"
+        data-tooltip=${compact ? tip(context, "pin", label, context.columnShortcut) : nothing}
+        @click=${() => controller.view.shortcut("user")}>
+        ${icon(expanded ? "left_panel_close" : "left_panel_open", "sf-admin-nav-row-icon sf-admin-nav-side-icon")}
+        ${compact ? nothing : html`<span class="sf-admin-nav-row-label">${label}</span>`}
+    </button></div>`;
+}
+
+// The overlay (first-level="overlay"): the expanded first level drawn over
+// the content from the rail's own area, in the top layer, so the content does
+// not move (C436 section 10). Its first-level rows stand where the rail's
+// squares stand (navigation.css). Two panels: a picture of the rail's
+// controls (aria-hidden, the rail keeps the focus and the names with the
+// counts; a press on a row presses the rail control of that row's key). One
+// panel: the real menu, the focus moves into it.
+function renderOverlay(context) {
+    if (!context.overlayOpen) return nothing;
+    const two = !context.onePanel;
+    const inner = {...context, compact: false, mirror: two, tips: null};
+    return html`<div class="sf-admin-nav-overlay" data-sf-admin-nav-overlay data-side=${context.side}
+        aria-hidden=${two ? "true" : nothing}
+        @click=${two ? {handleEvent: (event) => context.controller.view.mirrorPress(event), capture: true} : nothing}
+        @contextmenu=${two ? {handleEvent: (event) => context.controller.view.mirrorContextMenu(event), capture: true} : nothing}>
+        ${two ? renderFirstColumn(inner) : renderOneColumn(inner)}
+    </div>`;
+}
+
+// A rail root's flyout (one panel, branches flyout, R7): its rows beside it.
+function renderFlyout(context) {
+    const {controller, flyout} = context;
+    if (!flyout || !context.compact) return nothing;
+    const root = controller.rootByKey(flyout);
+    const branch = controller.branchOf(root);
+    if (!root || !branch) return nothing;
+    return html`<div class="sf-admin-nav-flyout" data-sf-admin-nav-flyout=${root.key} role="group" aria-label=${root.label}>
+        <div class="sf-admin-nav-second-head"><div class="sf-admin-nav-second-title">
+            <span class="sf-admin-nav-second-label">${root.label}</span></div></div>
+        <div class="sf-admin-nav-scroll">${renderBranch(context, root, branch)}</div>
+    </div>`;
+}
+
+// The phone's «Меню» (R11): the button in the flow, the drawer from the
+// menu's edge in the top layer, a layer of the one stack (view.js).
+function renderMenuButton(context) {
+    const {controller, text, drawerOpen} = context;
+    return html`<button type="button" class="sf-admin-nav-menu-button" aria-haspopup="dialog"
+        aria-expanded=${drawerOpen ? "true" : "false"} aria-controls=${`${context.tipPrefix}-drawer`}
+        @click=${() => controller.view.setDrawer(!drawerOpen, "user")}>
+        ${icon("menu", "sf-admin-nav-row-icon")}<span class="sf-admin-nav-row-label">${text("menu")}</span>
+    </button>`;
+}
+
+function renderDrawer(context, screens) {
+    const {controller, text} = context;
+    return html`<div class="sf-admin-nav-drawer" data-sf-admin-nav-drawer data-side=${context.side}>
+        <div class="sf-admin-nav-drawer-scrim" @click=${() => controller.view.setDrawer(false, "user", {focusBack: true})}></div>
+        <div class="sf-admin-nav-drawer-panel" id=${`${context.tipPrefix}-drawer`} role="dialog" aria-modal="true"
+            aria-label=${text("menu")} tabindex="-1">${screens}</div>
     </div>`;
 }
 
@@ -396,20 +544,30 @@ function renderSecondColumn(context) {
 // the skeleton the whole width on a phone. The word is for a screen reader
 // only.
 export const SKELETON_ROWS = 6;
-export function renderNavigationSkeleton({text, columns = 2}) {
+export function renderNavigationSkeleton({text, columns = 2, expanded = false, button = false, side = "start", adapt = "auto"}) {
     const widths = ["w-3/4", "w-1/2", "w-2/3", "w-1/2", "w-3/4", "w-2/5"];
     const row = (width, rail) => html`<div class="sf-admin-nav-item"><div class="sf-admin-nav-row sf-admin-nav-row--first" aria-hidden="true">
         <div class="sf-skeleton sf-skeleton--animation-pulse"><div class="sf-skeleton-circle sf-skeleton-icon"></div></div>
         ${rail ? nothing : html`<div class="sf-skeleton sf-skeleton--animation-pulse" style="flex:1"><div class="sf-skeleton-text sf-skeleton-text--size-1/2 ${width}"></div></div>`}</div></div>`;
+    // The first level as it will be drawn (C436): the rail (rail, overlay) or
+    // the expanded column, the width before the sheet has arrived; on a
+    // tablet the sheet draws an expanded first level as the rail (R10).
     const column = (name) => {
-        const rail = name === "first";
+        const rail = name === "first" && !expanded;
+        const style = name === "second" ? "inline-size: var(--sf-admin-nav-skeleton-second, var(--sf-f6)); flex: none"
+            : rail ? "inline-size: var(--sf-admin-nav-skeleton-rail, var(--sf-d4)); flex: none"
+                : "inline-size: var(--sf-admin-nav-skeleton-first, var(--sf-f6)); flex: none";
         return html`<div class=${`sf-admin-nav-${name}`} data-compact=${rail ? "true" : nothing}
-            style=${rail ? "inline-size: var(--sf-admin-nav-skeleton-rail, var(--sf-d4)); flex: none" : "inline-size: var(--sf-admin-nav-skeleton-second, var(--sf-f6)); flex: none"}><div class="sf-admin-nav-scroll">
+            style=${style}><div class="sf-admin-nav-scroll">
         <div class="sf-admin-nav-rows">${Array.from({length: SKELETON_ROWS}, (_, at) => row(widths[at % widths.length], rail))}</div></div></div>`;
     };
+    // A menu no page frame hosts is a «Меню» button on a phone (R11): the
+    // skeleton holds the button's box there, by the sheet's phone rule.
     return html`<nav class="sf-admin-nav sf-admin-nav--skeleton" aria-busy="true" aria-label=${text("menu")} data-columns=${String(columns)}
+        data-first=${expanded ? "expanded" : "rail"} data-adapt=${adapt} data-side=${side} data-button=${button ? "true" : nothing}
         style="display: flex">
         ${column("first")}${columns === 1 ? nothing : column("second")}
+        ${button ? html`<span class="sf-admin-nav-menu-button" aria-hidden="true">${icon("menu", "sf-admin-nav-row-icon")}<span class="sf-admin-nav-row-label">${text("menu")}</span></span>` : nothing}
         <span class="sr-only" role="status">${text("loading")}</span></nav>`;
 }
 
@@ -424,15 +582,42 @@ export function renderNavigationTemplate(context) {
                 @sf-empty-state-action=${(event) => { if (event.detail?.id === "retry") controller.load("requested"); }}></sf-empty-state>
         </div></nav>`;
     }
-    // On a phone the two columns are two screens; the second has «←».
-    const phoneSecond = !wide && screen === "second";
-    const first = phoneSecond ? nothing : renderFirstColumn(context);
-    const second = wide || phoneSecond ? renderSecondColumn(context) : nothing;
+    const one = context.onePanel && !context.edit.on;
+    if (!wide) {
+        // On a phone the two columns are two screens; the second has «←»
+        // (two panels drill, R12). One panel keeps its branches in its column.
+        const phoneSecond = !one && screen === "second";
+        const screens = one ? renderOneColumn(context)
+            : html`${phoneSecond ? nothing : renderFirstColumn(context)}${phoneSecond ? renderSecondColumn(context) : nothing}`;
+        // A menu no page frame hosts is a «Меню» button and its drawer (R11);
+        // in sf-admin-shell the frame's phone menu is the drawer and the
+        // screens are drawn in place.
+        if (context.drawer) {
+            return html`<nav class="sf-admin-nav" aria-label=${text("menu")} data-wide="false" data-drawer="true" data-side=${context.side}>
+                ${context.pageOpens ? nothing : renderMenuButton(context)}
+                ${context.drawerOpen ? renderDrawer(context, screens) : nothing}
+                ${renderPalette(context)}
+                ${renderTips(context)}
+            </nav>`;
+        }
+        return html`<nav class="sf-admin-nav" aria-label=${text("menu")} data-wide="false" data-side=${context.side}>
+            ${screens}
+            ${renderPalette(context)}
+            ${renderTips(context)}
+        </nav>`;
+    }
+    const first = one ? renderOneColumn(context) : renderFirstColumn(context);
+    const second = one ? nothing : renderSecondColumn(context);
     // The nav is named «Меню» (AM-37); the rail's tooltips stand after the
-    // columns, collected while they were drawn.
-    return html`<nav class="sf-admin-nav" aria-label=${text("menu")} data-wide=${wide ? "true" : "false"} data-compact=${compact ? "true" : nothing}>
+    // columns, collected while they were drawn; the overlay and a flyout
+    // after them, lifted into the top layer when open.
+    return html`<nav class="sf-admin-nav" aria-label=${text("menu")} data-wide="true" data-compact=${compact ? "true" : nothing}
+        data-side=${context.side} data-panels=${one ? "one" : "two"}>
+        ${context.hosted || context.pageOpens ? nothing : renderMenuButton(context)}
         ${first}
         ${second}
+        ${renderOverlay(context)}
+        ${renderFlyout(context)}
         ${renderPalette(context)}
         ${renderTips(context)}
     </nav>`;

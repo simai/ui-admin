@@ -21,6 +21,8 @@ export async function resolve(specifier, context, next) {
   try { return await next(specifier, context); }
   catch (error) {
     if (/^\\.{1,2}\\//u.test(specifier) && !/\\.[a-z]+$/u.test(specifier)) return next(specifier + '.js', context);
+    // The bundler gives core/js/position.js its floating-ui; nothing here places a surface.
+    if (specifier === '@floating-ui/dom') return {url: 'data:text/javascript,' + encodeURIComponent('const none = () => ({}); export const autoUpdate = () => () => {}; export const computePosition = async () => ({x: 0, y: 0, placement: "bottom", middlewareData: {}}); export const flip = none; export const offset = none; export const shift = none; export const size = none; export const platform = {};'), shortCircuit: true};
     throw error;
   }
 }

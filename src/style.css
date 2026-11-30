@@ -48,13 +48,10 @@ section {
   overflow-wrap: anywhere;
 }
 
-/* A phone: the page is the screen and the menu opens over it from a button
-   at the top (src/navigation.ts adds it). Stacking the menu above the page made
-   the page unreachable: the menu filled the screen and the document did not
-   scroll past it. */
-.admin-navigation-toggle {
-  display: none;
-}
+/* A phone: the page is the screen. The menu stands at its top as its own
+   «Меню» button and opens its own drawer over the page (sf-admin-menu 1.18.0;
+   the drawer is in the top layer, so this column needs no height or stacking
+   of its own there). */
 
 /* The Framework's breakpoint ladder is in rem (sm 32rem, md 44rem, lg 60rem),
    so it follows the reader's font size rather than a pixel count; below md is
@@ -71,38 +68,11 @@ section {
   }
 
   aside.admin-navigation {
-    display: none;
-  }
-
-  /* The open menu starts under the bar that opened it. It used to fill the
-     screen from the top, and the bar, which has to stay above the menu so it
-     can close it, covered the menu's first row: the site switch could not be
-     pressed on a phone (docs review, round 4, 2026-10-20). The bar's height is
-     measured by src/navigation.ts, because it follows the button's size and
-     the reader's font size. */
-  body[data-menu-open] aside.admin-navigation {
-    display: block;
-    position: fixed;
-    inset: var(--admin-navigation-toggle-block-size, 0px) 0 auto;
-    block-size: calc(100dvh - var(--admin-navigation-toggle-block-size, 0px));
-    z-index: var(--sf-z-index-9, 90);
-    width: 100%;
-    max-width: none;
-    background-color: var(--sf-surface-0);
-  }
-
-  .admin-navigation-toggle {
-    display: flex;
-    position: sticky;
-    inset-block-start: 0;
-    z-index: var(--sf-z-index-8, 80);
+    block-size: auto;
+    inline-size: 100%;
     padding: var(--sf-a8) var(--sf-space-2);
     background-color: var(--sf-surface-0);
     border-block-end: var(--sf-px) solid var(--sf-outline-variant);
-  }
-
-  body[data-menu-open] .admin-navigation-toggle {
-    z-index: calc(var(--sf-z-index-9, 90) + 1);
   }
 }
 sf-view-table {

@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "kind": "set",
   "package": "admin",
-  "compatibilityId": "admin-45b580402884",
-  "version": "1.2.2",
-  "npm": "@simai-studio/admin@1.2.2",
-  "release": "contracts/releases/admin-45b580402884.lock.json",
+  "compatibilityId": "admin-5e9efe2d552a",
+  "version": "1.3.0",
+  "npm": "@simai-studio/admin@1.3.0",
+  "release": "contracts/releases/admin-5e9efe2d552a.lock.json",
   "requires": {
-    "framework": "ui-73df5d1b4d4c"
+    "framework": "ui-23a7f858ed53"
   },
   "build": {
-    "revision": "edcc9c7441d21257dc411be99d25330136e62e74",
+    "revision": "43aaa209f769545faa3c9433302040c9d0aa2a98",
     "path": "package/dist",
-    "tree": "205c8a090efa6be41b87d901547a6e5a8ebf3561"
+    "tree": "fbe8bebd92f56d94ca8243818782448ffa6d5e32"
   },
   "smart": {
     "targetDir": "",
@@ -31,11 +31,11 @@
       },
       {
         "path": "admin-menu/js/admin-menu.js",
-        "sha256": "ef87e1397120eed7507d43a5b3296fec7c5cf3802d6e86ded7c4e23a3fb1c7e7"
+        "sha256": "f4ac3698c3ca1623bf510325b9353e5178911042f5f23c88d814177207cd70a3"
       },
       {
         "path": "admin-menu/css/admin-menu.css",
-        "sha256": "86d049c4e5bde82e81ccc10bc1eb2095098c0cae8d38474ba4298b057a3e0386"
+        "sha256": "ffc4b765c676df1a4a558e7df0fd450be385704057701200a4a32477df69b75a"
       },
       {
         "path": "admin-notifications/js/admin-notifications.js",
@@ -47,11 +47,11 @@
       },
       {
         "path": "admin-shell/js/admin-shell.js",
-        "sha256": "5b4a49a8e2913396cb1941515a035aedbaf3648e6f648733183cdcaed54da051"
+        "sha256": "489d708066335cf404ead07a1cf9501ed9bdfbe7877f9adc7f4c0fc79b319d10"
       },
       {
         "path": "admin-shell/css/admin-shell.css",
-        "sha256": "96200485d7452eb43253c2be2ce1331cd194f557862a90cb1690cd4e2646d580"
+        "sha256": "40fd63bb94203f085a09a5e22cbb70c0005749fcd4ca18b43c30201a6d4fa5e9"
       }
     ]
   }

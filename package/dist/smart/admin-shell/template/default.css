@@ -116,11 +116,34 @@
     .sf-admin-shell__nav:not(:has(> sf-admin-menu[data-column])) {
       min-inline-size: var(--sf-admin-shell--reserve);
     }
+    /* An expanded first level (C436) holds its own width, f6, where the menu
+       draws it expanded: a desktop, or a tablet when the menu does not adapt. */
+    .sf-admin-shell[data-first-level="expanded"][data-adapt="none"][data-reserve="rail"] {
+      --sf-admin-shell--reserve: var(--sf-admin-shell-menu-reserve, var(--sf-f6));
+    }
+    .sf-admin-shell[data-first-level="expanded"][data-adapt="none"][data-reserve="rail-column"] {
+      --sf-admin-shell--reserve: var(--sf-admin-shell-menu-reserve, calc(var(--sf-f6) * 2));
+    }
+    /* The menu at the end of the row (C436, side="end"). */
+    .sf-admin-shell[data-side="end"] > .sf-admin-shell__body {
+      grid-template-columns: minmax(0, 1fr) max-content;
+    }
+    .sf-admin-shell[data-side="end"] .sf-admin-shell__nav {
+      order: 1;
+    }
     .sf-admin-shell__nav:empty {
       display: flex;
     }
     .sf-admin-shell[data-reserve="none"] .sf-admin-shell__nav:empty {
       display: none;
+    }
+  }
+  @media (min-width: 72rem) {
+    .sf-admin-shell[data-first-level="expanded"][data-reserve="rail"] {
+      --sf-admin-shell--reserve: var(--sf-admin-shell-menu-reserve, var(--sf-f6));
+    }
+    .sf-admin-shell[data-first-level="expanded"][data-reserve="rail-column"] {
+      --sf-admin-shell--reserve: var(--sf-admin-shell-menu-reserve, calc(var(--sf-f6) * 2));
     }
   }
 

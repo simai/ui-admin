@@ -20,6 +20,7 @@ import {
     NAVIGATION_TEXT,
     SUPPORTED_NAVIGATION_VERSIONS,
     skeletonColumns,
+    skeletonView,
 } from "./js/navigation/controller";
 import {renderNavigationSkeleton, renderNavigationTemplate} from "./js/navigation/template";
 
@@ -124,7 +125,7 @@ class SfAdminMenu extends AdminMenuElement {
     // The navigation skeleton before a port; its columns follow the viewport
     // in the stylesheet, as the answered menu's do (controller.js WIDE_MEDIA_QUERY).
     navigationSkeletonContext() {
-        return {text: (key) => pageText(NAVIGATION_TEXT, key, this, "sf-admin-menu"), columns: skeletonColumns(this)};
+        return {text: (key) => pageText(NAVIGATION_TEXT, key, this, "sf-admin-menu"), columns: skeletonColumns(this), ...skeletonView(this)};
     }
 
     template() {
@@ -202,6 +203,8 @@ class SfAdminMenu extends AdminMenuElement {
         }
         const open = this.hasAttribute("open") && this.getAttribute("open") !== "false";
         if (this.getAttribute("data-open") !== String(open)) this.setAttribute("data-open", String(open));
+        // On a phone the page's open opens the menu's drawer (C436 section 5).
+        this._navigation?.view?.setDrawer(open, "method");
     }
 
     get open() {

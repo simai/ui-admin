@@ -4,10 +4,13 @@
    takes before it draws (Larena, 2026-10-28): on :root, from the tokens the
    columns are drawn with, registered as lengths so a script reads them in px
    (getComputedStyle(document.documentElement).getPropertyValue(
-   '--sf-admin-menu-two-columns-inline-size')). The first level is always the
-   rail (C320): one column is the rail alone -- a page whose row has no open
-   root (expected-columns="1"), or a person who hid the column (C321) -- two
-   the rail with the section column. The columns have no width handle (C365).
+   '--sf-admin-menu-two-columns-inline-size')). The widths are those of the
+   rail, the first level of overlay (the default) and rail (C436): one column
+   is the rail alone -- a page whose row has no open root (expected-columns="1"),
+   or a person who hid the column (C321) -- two the rail with the section
+   column. An expanded first level is f6 wide instead of the rail's d4;
+   sf-admin-shell reserves it from the menu's first-level and the person's
+   choice. The columns have no width handle (C365).
    The compact names are the same widths, kept for the hosts that read them
    (aliases until 2026-12-01). */
 @property --sf-admin-menu-one-column-inline-size {
@@ -1327,5 +1330,551 @@
   }
   .sf-admin-nav-notices-body a {
     color: var(--sf-primary);
+  }
+  /* ─── the first-level view (owner decision C436) ────────────────────────── */
+  /* The menu at the page's end edge (side="end", logical, mirrored in RTL):
+     the rail stands at the edge, the section column toward the content; each
+     column's line is on its content side. */
+  .sf-admin-nav[data-side=end] {
+    flex-direction: row-reverse;
+  }
+  .sf-admin-nav[data-side=end] > .sf-admin-nav-first:where(:dir(ltr)),
+  .sf-admin-nav[data-side=end] > .sf-admin-nav-second:where(:dir(ltr)){
+    border-right-width: 0;
+  }
+  .sf-admin-nav[data-side=end] > .sf-admin-nav-first:where(:dir(rtl)),
+  .sf-admin-nav[data-side=end] > .sf-admin-nav-second:where(:dir(rtl)){
+    border-left-width: 0;
+  }
+  .sf-admin-nav[data-side=end] > .sf-admin-nav-first:where(:dir(ltr)),
+  .sf-admin-nav[data-side=end] > .sf-admin-nav-second:where(:dir(ltr)){
+    border-left: var(--sf-px) solid var(--sf-admin-menu-border-color, var(--sf-outline-variant));
+  }
+  .sf-admin-nav[data-side=end] > .sf-admin-nav-first:where(:dir(rtl)),
+  .sf-admin-nav[data-side=end] > .sf-admin-nav-second:where(:dir(rtl)){
+    border-right: var(--sf-px) solid var(--sf-admin-menu-border-color, var(--sf-outline-variant));
+  }
+  .sf-admin-nav[data-side=end] > .sf-admin-nav-first:where(:dir(ltr)),
+  .sf-admin-nav[data-side=end] > .sf-admin-nav-second:where(:dir(ltr)){
+    border-left: var(--sf-px) solid var(--sf-outline-variant);
+  }
+  .sf-admin-nav[data-side=end] > .sf-admin-nav-first:where(:dir(rtl)),
+  .sf-admin-nav[data-side=end] > .sf-admin-nav-second:where(:dir(rtl)){
+    border-right: var(--sf-px) solid var(--sf-outline-variant);
+  }
+  .sf-admin-nav[data-side=end] > .sf-admin-nav-first,
+  .sf-admin-nav[data-side=end] > .sf-admin-nav-second {
+    border-inline-end-width: 0;
+    -webkit-border-start: var(--sf-px) solid var(--sf-admin-menu-border-color, var(--sf-outline-variant));
+            border-inline-start: var(--sf-px) solid var(--sf-admin-menu-border-color, var(--sf-outline-variant));
+  }
+  .sf-admin-nav[data-side=end] > .sf-admin-nav-first[data-compact=true]:where(:dir(ltr)){
+    border-left-width: 0;
+  }
+  .sf-admin-nav[data-side=end] > .sf-admin-nav-first[data-compact=true]:where(:dir(rtl)){
+    border-right-width: 0;
+  }
+  .sf-admin-nav[data-side=end] > .sf-admin-nav-first[data-compact=true] {
+    border-inline-start-width: 0;
+    box-shadow: inset var(--sf-px) 0 0 var(--sf-admin-menu-border-color, var(--sf-outline-variant));
+  }
+  [dir=rtl] .sf-admin-nav-first[data-compact=true] {
+    box-shadow: inset var(--sf-px) 0 0 var(--sf-admin-menu-border-color, var(--sf-outline-variant));
+  }
+  [dir=rtl] .sf-admin-nav[data-side=end] > .sf-admin-nav-first[data-compact=true] {
+    box-shadow: inset calc(-1 * var(--sf-px)) 0 0 var(--sf-admin-menu-border-color, var(--sf-outline-variant));
+  }
+  /* One panel (panels="one"): a root's rows unfold under it, a step in --
+     under the root's name, as a deeper row stands under its parent's (C109). */
+  [data-sf-admin-nav-one] .sf-admin-nav-children[role=group]:where(:dir(ltr)){
+    padding-left: calc(var(--sf-text--height-1) + var(--sf-space-1\/2));
+  }
+  [data-sf-admin-nav-one] .sf-admin-nav-children[role=group]:where(:dir(rtl)){
+    padding-right: calc(var(--sf-text--height-1) + var(--sf-space-1\/2));
+  }
+  [data-sf-admin-nav-one] .sf-admin-nav-children[role=group] {
+    -webkit-padding-start: calc(var(--sf-text--height-1) + var(--sf-space-1\/2));
+            padding-inline-start: calc(var(--sf-text--height-1) + var(--sf-space-1\/2));
+  }
+  /* The pin button of one panel (C436 section 6): a row under the person. */
+  .sf-admin-nav-pin-row {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    padding: 0 var(--sf-a4) var(--sf-a4);
+  }
+  .sf-admin-nav-first[data-compact=true] .sf-admin-nav-pin-row {
+    align-items: center;
+  }
+  button.sf-admin-nav-pin:where(:dir(ltr)){
+    text-align: left;
+  }
+  button.sf-admin-nav-pin:where(:dir(rtl)){
+    text-align: right;
+  }
+  button.sf-admin-nav-pin {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+  }
+  .sf-admin-nav[data-side=end] .sf-admin-nav-pin .sf-admin-nav-row-icon,
+  [dir=rtl] .sf-admin-nav-pin .sf-admin-nav-row-icon {
+    -webkit-transform: scaleX(-1);
+            transform: scaleX(-1);
+  }
+  [dir=rtl] .sf-admin-nav[data-side=end] .sf-admin-nav-pin .sf-admin-nav-row-icon {
+    -webkit-transform: none;
+            transform: none;
+  }
+  /* The layers over the page: the overlay (first-level="overlay"), a rail
+     root's flyout (one panel) and the phone's drawer. They stand in the top
+     layer of the one stack and never move the content (C436 section 10);
+     their surface is the first column's (no new public variable, section 9);
+     widths from the size ladder: the overlay and a flyout the f6 step, the
+     drawer the f8 step with a control's height of the page beside it. A
+     popover's UA frame is cleared. */
+  .sf-admin-nav-overlay,
+  .sf-admin-nav-flyout {
+    position: fixed;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    inset: auto;
+    display: flex;
+    flex-direction: column;
+    max-width: calc(100vi - var(--sf-space-2));
+    max-inline-size: calc(100vi - var(--sf-space-2));
+    overflow: hidden;
+    color: var(--sf-admin-menu-color, var(--sf-on-surface));
+    background-color: var(--sf-admin-menu-first-background-color, var(--sf-surface-1));
+    border: var(--sf-px) solid var(--sf-admin-menu-border-color, var(--sf-outline-variant));
+    box-shadow: var(--sf-shadow-overlay);
+    font-family: var(--sf-text--family);
+    font-size: var(--sf-text--size-1);
+    line-height: var(--sf-text--height-1);
+    --sf-admin-nav-row-h: var(--sf-ui-1--control-height);
+  }
+  .sf-admin-nav-overlay:where(:dir(ltr)){
+    border-left-width: 0;
+  }
+  .sf-admin-nav-overlay:where(:dir(rtl)){
+    border-right-width: 0;
+  }
+  .sf-admin-nav-overlay {
+    width: var(--sf-f6);
+    inline-size: var(--sf-f6);
+    border-top-width: 0;
+    border-bottom-width: 0;
+    border-block-width: 0;
+    border-inline-start-width: 0;
+  }
+  .sf-admin-nav-overlay[data-side=end]:where(:dir(ltr)){
+    border-left-width: var(--sf-px);
+  }
+  .sf-admin-nav-overlay[data-side=end]:where(:dir(rtl)){
+    border-right-width: var(--sf-px);
+  }
+  .sf-admin-nav-overlay[data-side=end]:where(:dir(ltr)){
+    border-right-width: 0;
+  }
+  .sf-admin-nav-overlay[data-side=end]:where(:dir(rtl)){
+    border-left-width: 0;
+  }
+  .sf-admin-nav-overlay[data-side=end] {
+    border-inline-start-width: var(--sf-px);
+    border-inline-end-width: 0;
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first:where(:dir(ltr)){
+    border-right-width: 0;
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first:where(:dir(rtl)){
+    border-left-width: 0;
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first {
+    width: 100%;
+    inline-size: 100%;
+    height: 100%;
+    block-size: 100%;
+    border-inline-end-width: 0;
+  }
+  /* Two panels: the overlay is a picture of the expanded first level over
+     the rail's real controls. A press acts on the row it lands in, never on
+     whatever rail control stands at that point (DEV return R3): each row
+     takes the pointer over its whole box and forwards a press by its key
+     (view.js mirrorPress) -- except the square of its icon where the rail's
+     own control of the same key stands exactly under it (view.js marks
+     data-through after measuring both). There the press, a test's click or a
+     voice control's lands on that real control itself. The surface beyond the
+     rail's strip takes the pointer, so nothing under the overlay is pressed.
+     It ends on the section column's far edge, so it covers the column whole
+     and leaves no strip of it with cut words beside it (DEV note 2): the
+     column stays in the flow under it (C436 section 12, item 15), and the
+     width is the menu's own published two-column width. */
+  .sf-admin-nav-overlay[aria-hidden=true] {
+    pointer-events: none;
+  }
+  .sf-admin-nav-overlay[aria-hidden=true]::before:where(:dir(ltr)){
+    left: var(--sf-admin-nav-rail--inline-size, var(--sf-d4));
+    right: 0;
+  }
+  .sf-admin-nav-overlay[aria-hidden=true]::before:where(:dir(rtl)){
+    right: var(--sf-admin-nav-rail--inline-size, var(--sf-d4));
+    left: 0;
+  }
+  .sf-admin-nav-overlay[aria-hidden=true]::before:where(:dir(ltr)){
+    left: var(--sf-d4);
+    right: 0;
+  }
+  .sf-admin-nav-overlay[aria-hidden=true]::before:where(:dir(rtl)){
+    right: var(--sf-d4);
+    left: 0;
+  }
+  .sf-admin-nav-overlay[aria-hidden=true]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    bottom: 0;
+    inset-block: 0;
+    inset-inline: var(--sf-admin-nav-rail--inline-size, var(--sf-d4)) 0;
+    pointer-events: auto;
+  }
+  .sf-admin-nav-overlay[aria-hidden=true][data-side=end]::before:where(:dir(ltr)){
+    left: 0;
+    right: var(--sf-admin-nav-rail--inline-size, var(--sf-d4));
+  }
+  .sf-admin-nav-overlay[aria-hidden=true][data-side=end]::before:where(:dir(rtl)){
+    right: 0;
+    left: var(--sf-admin-nav-rail--inline-size, var(--sf-d4));
+  }
+  .sf-admin-nav-overlay[aria-hidden=true][data-side=end]::before:where(:dir(ltr)){
+    left: 0;
+    right: var(--sf-d4);
+  }
+  .sf-admin-nav-overlay[aria-hidden=true][data-side=end]::before:where(:dir(rtl)){
+    right: 0;
+    left: var(--sf-d4);
+  }
+  .sf-admin-nav-overlay[aria-hidden=true][data-side=end]::before {
+    inset-inline: 0 var(--sf-admin-nav-rail--inline-size, var(--sf-d4));
+  }
+  .sf-admin-nav-overlay[aria-hidden=true] [data-mirror] {
+    position: relative;
+  }
+  .sf-admin-nav-overlay[aria-hidden=true] [data-mirror]::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    inset: 0;
+    pointer-events: auto;
+  }
+  .sf-admin-nav-overlay[aria-hidden=true] [data-mirror][data-through=true]::after:where(:dir(ltr)){
+    left: var(--sf-admin-nav-row-h);
+  }
+  .sf-admin-nav-overlay[aria-hidden=true] [data-mirror][data-through=true]::after:where(:dir(rtl)){
+    right: var(--sf-admin-nav-row-h);
+  }
+  .sf-admin-nav-overlay[aria-hidden=true] [data-mirror][data-through=true]::after {
+    inset-inline-start: var(--sf-admin-nav-row-h);
+  }
+  .sf-admin-nav-overlay [data-mirror][data-hover=true]:not([data-current=true]) {
+    background-color: var(--sf-surface-state-hover);
+  }
+  .sf-admin-nav[data-panels=two]:has(> .sf-admin-nav-second) > .sf-admin-nav-overlay[aria-hidden=true] {
+    width: var(--sf-admin-menu-two-columns-inline-size);
+    inline-size: var(--sf-admin-menu-two-columns-inline-size);
+  }
+  /* The overlay's first level stands on the rail's grid (DEV return R2):
+     each row where the rail's square stands -- the square's inset from the
+     rail's edge, the rail's a2 above and below it, its glyph the square's
+     inset in -- the mark's block as tall as the rail's, the scroll box's a6
+     on top, the divider on the rail's line. Opening the overlay only adds the
+     names: no icon moves by a pixel. A name too long for one line still takes
+     a second and grows its own row. */
+  .sf-admin-nav-overlay > .sf-admin-nav-first {
+    --sf-admin-nav-rail-edge: calc((var(--sf-admin-nav-rail--inline-size, var(--sf-d4)) - var(--sf-admin-nav-row-h)) / 2);
+    --sf-admin-nav-rail-glyph: calc((var(--sf-admin-nav-row-h) - var(--sf-text--height-1)) / 2);
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first > .sf-admin-nav-scroll {
+    padding: var(--sf-a6) 0 var(--sf-a4);
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first > .sf-admin-nav-bottom {
+    padding: var(--sf-a4) 0;
+    gap: 0;
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first .sf-admin-nav-rows {
+    gap: 0;
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first :is(.sf-admin-nav-row--first, .sf-admin-nav-person) {
+    box-sizing: border-box;
+    margin: var(--sf-a2) var(--sf-admin-nav-rail-edge);
+    width: auto;
+    inline-size: auto;
+    padding-left: var(--sf-admin-nav-rail-glyph);
+    padding-right: var(--sf-admin-nav-rail-glyph);
+    padding-inline: var(--sf-admin-nav-rail-glyph);
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first .sf-admin-nav-person:where(:dir(ltr)){
+    padding-left: calc((var(--sf-admin-nav-row-h) - var(--sf-ui-1\/2--control-height)) / 2);
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first .sf-admin-nav-person:where(:dir(rtl)){
+    padding-right: calc((var(--sf-admin-nav-row-h) - var(--sf-ui-1\/2--control-height)) / 2);
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first .sf-admin-nav-person {
+    height: var(--sf-admin-nav-row-h);
+    block-size: var(--sf-admin-nav-row-h);
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-block: 0;
+    -webkit-padding-start: calc((var(--sf-admin-nav-row-h) - var(--sf-ui-1\/2--control-height)) / 2);
+            padding-inline-start: calc((var(--sf-admin-nav-row-h) - var(--sf-ui-1\/2--control-height)) / 2);
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first > .sf-admin-nav-pin-row {
+    padding-left: 0;
+    padding-right: 0;
+    padding-inline: 0;
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first hr.sf-admin-nav-divider {
+    margin-left: var(--sf-admin-nav-rail-edge);
+    margin-right: var(--sf-admin-nav-rail-edge);
+    margin-inline: var(--sf-admin-nav-rail-edge);
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first > .sf-admin-nav-site {
+    box-sizing: border-box;
+    height: var(--sf-d4);
+    block-size: var(--sf-d4);
+    padding: calc((var(--sf-d4) - var(--sf-admin-nav-row-h)) / 2) var(--sf-admin-nav-rail-edge) 0;
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first > .sf-admin-nav-site > .sf-admin-nav-site-trigger:where(:dir(ltr)){
+    padding-left: 0;
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first > .sf-admin-nav-site > .sf-admin-nav-site-trigger:where(:dir(rtl)){
+    padding-right: 0;
+  }
+  .sf-admin-nav-overlay > .sf-admin-nav-first > .sf-admin-nav-site > .sf-admin-nav-site-trigger {
+    height: var(--sf-admin-nav-row-h);
+    block-size: var(--sf-admin-nav-row-h);
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-block: 0;
+    -webkit-padding-start: 0;
+            padding-inline-start: 0;
+  }
+  /* The row a keyboard stands on, on the rail under the overlay's picture. */
+  .sf-admin-nav-overlay [data-mirror][data-focus=true] {
+    outline: var(--sf-focus--width) var(--sf-focus--style) var(--sf-focus--color);
+    outline-offset: calc(-1 * var(--sf-focus--width));
+  }
+  .sf-admin-nav-flyout {
+    width: var(--sf-f6);
+    inline-size: var(--sf-f6);
+    border-radius: var(--sf-radius--surface);
+    background-color: var(--sf-admin-menu-second-background-color, var(--sf-surface-0));
+    --sf-admin-menu-padding: var(--sf-a8);
+  }
+  /* The phone's «Меню» (R11): the button alone in the flow. */
+  .sf-admin-nav[data-drawer=true] {
+    width: -webkit-max-content;
+    width: -moz-max-content;
+    width: max-content;
+    inline-size: -webkit-max-content;
+    inline-size: -moz-max-content;
+    inline-size: max-content;
+    height: auto;
+    block-size: auto;
+    position: static;
+  }
+  .sf-admin-nav-menu-button:where(:dir(ltr)){
+    padding-left: var(--sf-space-1\/2);
+    padding-right: var(--sf-space-1);
+  }
+  .sf-admin-nav-menu-button:where(:dir(rtl)){
+    padding-right: var(--sf-space-1\/2);
+    padding-left: var(--sf-space-1);
+  }
+  .sf-admin-nav-menu-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sf-space-1\/2);
+    box-sizing: border-box;
+    height: var(--sf-hit--touch);
+    block-size: var(--sf-hit--touch);
+    padding-inline: var(--sf-space-1\/2) var(--sf-space-1);
+    border: 0;
+    border-radius: var(--sf-radius--ui);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  /* The wide drawing of a menu no frame hosts carries its phone «Меню»
+     too, hidden: printed by a server (the static markup is drawn wide), it
+     is the button's box on a phone before the code adopts it, as the
+     skeleton's is (C436 section 10). */
+  .sf-admin-nav[data-wide=true] > .sf-admin-nav-menu-button {
+    display: none;
+  }
+  @media not all and (min-width: 44rem) {
+    .sf-admin-nav[data-wide=true]:has(> .sf-admin-nav-menu-button) {
+      width: -webkit-max-content;
+      width: -moz-max-content;
+      width: max-content;
+      inline-size: -webkit-max-content;
+      inline-size: -moz-max-content;
+      inline-size: max-content;
+      height: auto;
+      block-size: auto;
+      position: static;
+    }
+    .sf-admin-nav[data-wide=true]:has(> .sf-admin-nav-menu-button) > :not(.sf-admin-nav-menu-button) {
+      display: none;
+    }
+    .sf-admin-nav[data-wide=true] > .sf-admin-nav-menu-button {
+      display: inline-flex;
+    }
+  }
+  .sf-admin-nav-menu-button:hover {
+    background-color: var(--sf-surface-state-hover);
+  }
+  .sf-admin-nav-menu-button:active {
+    background-color: var(--sf-surface-state-active);
+  }
+  .sf-admin-nav-menu-button.focus-visible {
+    outline: var(--sf-focus--width) var(--sf-focus--style) var(--sf-focus--color);
+    outline-offset: calc(-1 * var(--sf-focus--width));
+  }
+  .sf-admin-nav-menu-button:focus-visible {
+    outline: var(--sf-focus--width) var(--sf-focus--style) var(--sf-focus--color);
+    outline-offset: calc(-1 * var(--sf-focus--width));
+  }
+  .sf-admin-nav-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    width: auto;
+    inline-size: auto;
+    height: auto;
+    block-size: auto;
+    max-width: none;
+    max-inline-size: none;
+    max-height: none;
+    max-block-size: none;
+    overflow: visible;
+    background: transparent;
+    font-family: var(--sf-text--family);
+    font-size: var(--sf-text--size-1);
+    line-height: var(--sf-text--height-1);
+    color: var(--sf-admin-menu-color, var(--sf-on-surface));
+    --sf-admin-nav-row-h: var(--sf-hit--touch);
+  }
+  .sf-admin-nav-drawer-scrim {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    inset: 0;
+    background: var(--sf-scrim-color, var(--sf-black--alfa-64));
+  }
+  .sf-admin-nav-drawer-panel:where(:dir(ltr)){
+    left: 0;
+  }
+  .sf-admin-nav-drawer-panel:where(:dir(rtl)){
+    right: 0;
+  }
+  .sf-admin-nav-drawer-panel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    inset-block: 0;
+    inset-inline-start: 0;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: min(var(--sf-f8), 100vi - var(--sf-ui-1--control-height));
+    inline-size: min(var(--sf-f8), 100vi - var(--sf-ui-1--control-height));
+    overflow: hidden;
+    outline: none;
+    background-color: var(--sf-admin-menu-first-background-color, var(--sf-surface-1));
+    box-shadow: var(--sf-shadow-modal);
+  }
+  .sf-admin-nav-drawer[data-side=end] > .sf-admin-nav-drawer-panel:where(:dir(ltr)){
+    left: auto;
+    right: 0;
+  }
+  .sf-admin-nav-drawer[data-side=end] > .sf-admin-nav-drawer-panel:where(:dir(rtl)){
+    right: auto;
+    left: 0;
+  }
+  .sf-admin-nav-drawer[data-side=end] > .sf-admin-nav-drawer-panel {
+    inset-inline: auto 0;
+  }
+  .sf-admin-nav-drawer-panel > :is(.sf-admin-nav-first, .sf-admin-nav-second):where(:dir(ltr)){
+    border-right: 0;
+  }
+  .sf-admin-nav-drawer-panel > :is(.sf-admin-nav-first, .sf-admin-nav-second):where(:dir(rtl)){
+    border-left: 0;
+  }
+  .sf-admin-nav-drawer-panel > :is(.sf-admin-nav-first, .sf-admin-nav-second) {
+    width: 100%;
+    inline-size: 100%;
+    height: 100%;
+    block-size: 100%;
+    -webkit-border-end: 0;
+            border-inline-end: 0;
+  }
+  /* The panel icons point to the menu's own side (C436): drawn for the start
+     side in a left-to-right page, mirrored at the end side or right to left. */
+  .sf-admin-nav[data-side=end] .sf-admin-nav-side-icon,
+  .sf-admin-nav:dir(rtl):not([data-side=end]) .sf-admin-nav-side-icon {
+    -webkit-transform: scaleX(-1);
+            transform: scaleX(-1);
+  }
+  /* The skeleton (C436 section 10): an expanded first level is drawn as the
+     rail on a tablet (R10, adapt auto), by the sheet's step; a menu no page
+     frame hosts is its «Меню» button on a phone. */
+  .sf-admin-nav--skeleton > .sf-admin-nav-menu-button {
+    display: none;
+  }
+  @media (min-width: 44rem) and (not (min-width: 72rem)) {
+    .sf-admin-nav--skeleton[data-first=expanded][data-adapt=auto] {
+      --sf-admin-nav-skeleton-first: var(--sf-d4);
+    }
+    .sf-admin-nav--skeleton[data-first=expanded][data-adapt=auto] > .sf-admin-nav-first .sf-skeleton:not(:first-child) {
+      display: none;
+    }
+  }
+  @media not all and (min-width: 44rem) {
+    .sf-admin-nav--skeleton[data-button=true] {
+      width: -webkit-max-content;
+      width: -moz-max-content;
+      width: max-content;
+      inline-size: -webkit-max-content;
+      inline-size: -moz-max-content;
+      inline-size: max-content;
+      height: auto;
+      block-size: auto;
+    }
+    .sf-admin-nav--skeleton[data-button=true] > :is(.sf-admin-nav-first, .sf-admin-nav-second) {
+      display: none;
+    }
+    .sf-admin-nav--skeleton[data-button=true] > .sf-admin-nav-menu-button {
+      display: inline-flex;
+    }
   }
 }

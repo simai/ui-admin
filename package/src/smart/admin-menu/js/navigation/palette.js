@@ -53,7 +53,7 @@ export function renderSearchRow(context) {
     if (!controller.offers("search")) return nothing;
     // No key hints on a phone (AM-4): there is no keyboard to press them.
     return html`<a class="sf-admin-nav-row sf-admin-nav-row--first" href="#" role="button"
-        aria-haspopup="dialog"
+        aria-haspopup="dialog" data-mirror="sf:search"
         aria-keyshortcuts=${ariaKeyShortcuts(parseShortcut(shortcut)) || nothing}
         data-tooltip=${tip(context, "search", text("search"), shortcut)}
         aria-label=${compact ? text("search") : nothing}

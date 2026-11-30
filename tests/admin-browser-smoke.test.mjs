@@ -327,7 +327,9 @@ test(`Polygon palette is above the list and one delete is one intent (Vite ${mod
     { timeout: 20_000 },
   );
 
-  await page.locator('sf-admin-menu [aria-haspopup="dialog"]').first().click();
+  // Since sf-admin-menu 1.18.0 the phone's «Меню» button (hidden on a
+  // desktop) also says aria-haspopup="dialog"; the ⌘K trigger is the other.
+  await page.locator('sf-admin-menu [aria-haspopup="dialog"]:not(.sf-admin-nav-menu-button)').first().click();
   await page.keyboard.type('по');
   await page.waitForFunction(() => {
     const find = (root) => root.querySelector('.sf-search-window .sf-search-row')
@@ -437,21 +439,23 @@ test(`Polygon palette is above the list and one delete is one intent (Vite ${mod
   assert.deepEqual(pageErrors, []);
 });
 
-// On a phone the menu opens full screen under the «Меню» bar. The bar used to
-// stand over the open menu's first row, so the site switch could not be pressed
-// at 390 (docs review, round 4, 2026-10-20). Every row on screen must be the
-// topmost element at its own centre, and the bar must still close the menu.
-test(`Polygon phone menu: every row is clickable under the toggle (Vite ${mode})`, async () => {
+// On a phone the menu is its own «Меню» button and drawer (sf-admin-menu
+// 1.18.0, owner decision C436). The polygon's own bar used to stand over the
+// open menu's first row, so the site switch could not be pressed at 390 (docs
+// review, round 4, 2026-10-20): every row of the open drawer must be the
+// topmost element at its own centre, and Escape must close the drawer and give
+// the focus back to the button.
+test(`Polygon phone menu: every row is clickable in the drawer (Vite ${mode})`, async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.stack || error.message));
 
   await page.goto(new URL('/', appOrigin).href, { waitUntil: 'networkidle' });
-  const toggle = page.locator('.admin-navigation-toggle sf-button button');
-  await toggle.click();
+  const button = page.locator('sf-admin-menu .sf-admin-nav-menu-button');
+  await button.click();
   await page.waitForFunction(() => {
-    const switcher = document.querySelector('aside.admin-navigation .sf-admin-nav-site-trigger');
-    return document.body.hasAttribute('data-menu-open') && switcher && switcher.getBoundingClientRect().height > 0;
+    const switcher = document.querySelector('sf-admin-menu [data-sf-admin-nav-drawer] .sf-admin-nav-site-trigger');
+    return switcher && switcher.getBoundingClientRect().height > 0;
   }, null, { timeout: 10_000 });
 
   const menu = await page.evaluate(() => {
@@ -465,8 +469,8 @@ test(`Polygon phone menu: every row is clickable under the toggle (Vite ${mode})
       return hit;
     };
     const describe = (node) => (node ? `${node.tagName}.${String(node.className).slice(0, 60)}` : null);
-    const bar = document.querySelector('.admin-navigation-toggle').getBoundingClientRect();
-    const rows = [...document.querySelectorAll('aside.admin-navigation button, aside.admin-navigation a[href]')]
+    const panel = document.querySelector('sf-admin-menu [data-sf-admin-nav-drawer] [role="dialog"]');
+    const rows = [...panel.querySelectorAll('button, a[href]')]
       .filter((node) => {
         const box = node.getBoundingClientRect();
         return box.width > 0 && box.height > 0 && box.top >= 0 && box.bottom <= innerHeight;
@@ -481,12 +485,12 @@ test(`Polygon phone menu: every row is clickable under the toggle (Vite ${mode})
           hit: describe(hit),
         };
       });
-    const switcher = document.querySelector('aside.admin-navigation .sf-admin-nav-site-trigger');
+    const switcher = panel.querySelector('.sf-admin-nav-site-trigger');
     const box = switcher.getBoundingClientRect();
     const switchHit = deepHit(box.x + box.width / 2, box.y + box.height / 2);
     return {
-      barBottom: bar.bottom,
-      switchTop: box.top,
+      modal: panel.getAttribute('aria-modal'),
+      expanded: document.querySelector('sf-admin-menu .sf-admin-nav-menu-button').getAttribute('aria-expanded'),
       switchText: switcher.innerText.trim().replace(/\s+/gu, ' '),
       switchOnTop: switcher.contains(switchHit),
       switchHit: describe(switchHit),
@@ -494,20 +498,24 @@ test(`Polygon phone menu: every row is clickable under the toggle (Vite ${mode})
     };
   });
 
+  assert.equal(menu.modal, 'true');
+  assert.equal(menu.expanded, 'true');
   assert.match(menu.switchText, /Сайт компании/u);
-  assert.ok(menu.switchTop >= menu.barBottom, `the site switch starts below the bar: ${JSON.stringify(menu)}`);
   assert.equal(menu.switchOnTop, true, `the site switch is the topmost element at its centre, not ${menu.switchHit}`);
   assert.ok(menu.rows.length >= 3, `the open menu shows its rows: ${JSON.stringify(menu.rows)}`);
   assert.deepEqual(menu.rows.filter((row) => !row.onTop), [], 'every menu row on screen is the topmost element at its centre');
 
-  await toggle.click();
-  await page.waitForFunction(() => !document.body.hasAttribute('data-menu-open'), null, { timeout: 5_000 });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => {
+    const panel = document.querySelector('sf-admin-menu [data-sf-admin-nav-drawer] [role="dialog"]');
+    return !panel || panel.getBoundingClientRect().width === 0;
+  }, null, { timeout: 5_000 });
   const closed = await page.evaluate(() => ({
-    expanded: document.querySelector('.admin-navigation-toggle sf-button')?.getAttribute('aria-expanded'),
-    menuShown: getComputedStyle(document.querySelector('aside.admin-navigation')).display !== 'none',
+    expanded: document.querySelector('sf-admin-menu .sf-admin-nav-menu-button')?.getAttribute('aria-expanded'),
+    focusOnButton: document.activeElement === document.querySelector('sf-admin-menu .sf-admin-nav-menu-button'),
   }));
   await page.close();
 
-  assert.deepEqual(closed, { expanded: 'false', menuShown: false }, 'the bar still closes the menu');
+  assert.deepEqual(closed, { expanded: 'false', focusOnButton: true }, 'Escape closes the drawer and the focus goes back to «Меню»');
   assert.deepEqual(pageErrors, []);
 });

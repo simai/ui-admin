@@ -41,7 +41,7 @@ profile: reference
 
 ## Параметры
 
-Справочник собран из манифеста компонента в выпуске набора `admin-45b580402884` (версия 1.2.2) и обновляется вместе с выпуском. Каждому атрибуту соответствует свойство элемента с тем же именем в camelCase: `history-href` — `historyHref`.
+Справочник собран из манифеста компонента в выпуске набора `admin-5e9efe2d552a` (версия 1.3.0) и обновляется вместе с выпуском. Каждому атрибуту соответствует свойство элемента с тем же именем в camelCase: `history-href` — `historyHref`.
 
 | | |
 |:---|:---|
@@ -105,7 +105,7 @@ profile: reference
 
 ## Источник
 
-- `simai/ui-admin@45b580402884:package/src/smart/admin-notifications`
+- `simai/ui-admin@5e9efe2d552a:package/src/smart/admin-notifications`
 
 ## См. также
 

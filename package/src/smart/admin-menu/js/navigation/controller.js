@@ -31,8 +31,8 @@ import {getInitials} from "../../../helpers/text";
 import {pageText} from "../../../../core/js/page-language";
 import BundledPreferences from "../../../../core/js/preferences.js";
 import {wordsOf} from "../words.js";
-import {isEditableTarget, matchesShortcut, parseShortcut} from "../../../../component/kbd/js/shortcut";
-import {breakpointMedia} from "../../../../core/js/breakpoints.js";
+import {matchesShortcut, parseShortcut} from "../../../../component/kbd/js/shortcut";
+import {AdminMenuView, hostingShell, writtenView} from "./view.js";
 
 export const NAVIGATION_PORT = "simai.admin-navigation-port";
 
@@ -40,10 +40,11 @@ export const NAVIGATION_PORT = "simai.admin-navigation-port";
 // sf-view-properties keep theirs.
 export const SUPPORTED_NAVIGATION_VERSIONS = ["1.0.0", "1.1.0", "1.2.0"];
 
-// The width at which the rail and its column become one full screen menu
-// (C322): the SIMAI Framework ladder's md step, 44rem (core/js/breakpoints.js,
-// AM-6). The menu switched at 48rem, a width of no step of the ladder; the
-// sheet (navigation.css) switches at the same step.
+// The width at which the rail and its column become the phone's menu (C322,
+// C436 R11): the SIMAI Framework ladder's md step, 44rem, read through the
+// navigation base's step (core/js/menu-view.js menuStep: phone under md,
+// tablet from md to xl, desktop from xl). The sheet (navigation.css) switches
+// at the same steps.
 export const WIDE_STEP = "md";
 let TIP_INSTANCES = 0;
 
@@ -67,9 +68,10 @@ export function paletteShortcut(navigation) {
 }
 
 // Hiding and showing the section column (owner decision C321, AM-36): the
-// key of Linear, Notion and VS Code, owned by the menu, said on its button.
+// key of Linear, Notion and VS Code, said on its button. The key itself is
+// heard by SIMAI Framework's navigation base, one menu per page (C436
+// section 6; this menu registers with priority 1, view.js).
 export const COLUMN_SHORTCUT = "mod+b";
-const COLUMN_KEYS = parseShortcut(COLUMN_SHORTCUT);
 
 // The id prefix of the lists sf-sortable reorders in the edit mode.
 export const LIST_ID = "sf-admin-nav-list-";
@@ -87,6 +89,12 @@ export const NAVIGATION_TEXT = wordsOf({
     expand: "expand",
     hideColumn: "hide-column",
     showColumn: "show-column",
+    pinExpand: "pin-expand",
+    pinCollapse: "pin-collapse",
+    menuView: "menu-view",
+    menuViewExpanded: "menu-view-expanded",
+    menuViewOverlay: "menu-view-overlay",
+    menuViewRail: "menu-view-rail",
     allSections: "all-sections",
     back: "back",
     allSites: "all-sites",
@@ -369,15 +377,10 @@ export class NavigationController {
         };
         globalThis.addEventListener?.("resize", this._onWindowResize);
 
-        this.wideMedia = breakpointMedia(WIDE_STEP);
-        this.wide = this.wideMedia ? this.wideMedia.matches : true;
-        this._onWideChange = (event) => {
-            this.wide = event.matches;
-            // Screens are a phone idea; a desktop shows both columns at once.
-            if (this.wide) this.screen = "first";
-            this.update("viewport");
-        };
-        this.wideMedia?.addEventListener?.("change", this._onWideChange);
+        // The view (C436): the step and the input in use, the person's choice,
+        // the layers over the page and the one-panel branches (view.js).
+        this._drawn = [];
+        this.view = new AdminMenuView(this);
 
         this._onKeyDown = (event) => {
             // Ctrl or ⌘ alone is most often the first half of ⌘K: the window's
@@ -396,13 +399,9 @@ export class NavigationController {
                 this.togglePalette();
                 return;
             }
-            // ⌘B / Ctrl+B hides and shows the section column (C321, AM-36);
-            // in a text field it is the field's (bold in an editor).
-            if (matchesShortcut(event, COLUMN_KEYS) && this.wide && !this.edit?.on && !isEditableTarget(event.target)) {
-                event.preventDefault();
-                this.toggleColumn();
-                return;
-            }
+            // ⌘B / Ctrl+B is the navigation base's (view.js): it hides and
+            // shows the section column (C321, AM-36), in a text field it is
+            // the field's (bold in an editor).
             // Escape leaves the setting mode (AM-61), once what is open inside
             // it -- a menu, a window, a name being typed -- has had it.
             if (event.key === "Escape" && this.edit?.on && !event.defaultPrevented && !this.escapeTaken(event)) {
@@ -493,11 +492,51 @@ export class NavigationController {
         this.update("current");
     }
 
-    // The first level is always the rail (owner decision C320): there is no
-    // «Развернуть» and no preference for it (AM-29). The rail unfolds with
-    // its names only for the time of the setting mode (C325, AM-24).
+    // Whether the first level is drawn as the rail of squares in the flow
+    // (C436: first-level rail or overlay, the overlay's expanded first level
+    // drawn over it). The rail unfolds with its names for the time of the
+    // setting mode (C325, AM-24). Screens are a phone idea: the phone draws
+    // the first level with its names, in the drawer.
     get compact() {
-        return !this.edit?.on;
+        return !this.edit?.on && this.view.railDrawn();
+    }
+
+    get wide() {
+        return this.view.step !== "phone";
+    }
+
+    // One panel (panels="one", C436): levels 1 and 2 in the first column.
+    get onePanel() {
+        return this.view.current().panels === "one";
+    }
+
+    // The step changed (view.js): screens are a phone idea; a desktop shows
+    // both columns at once.
+    stepChanged() {
+        if (this.wide) this.screen = "first";
+    }
+
+    // What a root opens in one panel: the page's object menu when the root
+    // holds the page and the page has one, else the root's rows; null for a
+    // root that is a page.
+    branchOf(root) {
+        if (!root || root.kind !== "root") return null;
+        const object = this.objectMenu();
+        if (object && root.key !== FAVOURITES_ROOT && this.holdsCurrent(root)) return {object};
+        const rows = this.rowsOf(root);
+        if (root.key === FAVOURITES_ROOT || rows.length) return {rows};
+        return null;
+    }
+
+    // Runs once after the next drawing.
+    whenDrawn(callback) {
+        this._drawn.push(callback);
+        this.update("focus");
+    }
+
+    // The profile menu's «Вид меню» (C436 section 6).
+    chooseFirstLevel(value) {
+        return this.view.choose(value);
     }
 
     // A page was opened. The column the person has open stays when it holds
@@ -539,6 +578,7 @@ export class NavigationController {
     // choice on a wide screen.
     shownColumn() {
         if (this.edit?.on) return this.openRoot;
+        if (this.onePanel && this.wide) return null;
         if (this.wide && !this.columnOpen) return null;
         if (this.openRoot) return this.openRoot;
         if (this.objectMenu()) return OBJECT_MENU;
@@ -550,7 +590,7 @@ export class NavigationController {
     // width before the menu has drawn: open, hidden by the person, or none
     // (a page with nothing for the column, or a phone).
     columnState() {
-        if (!this.wide) return "none";
+        if (!this.wide || this.onePanel) return "none";
         if (this.shownColumn()) return "open";
         return this.pageColumn() || this.openRoot ? "hidden" : "none";
     }
@@ -572,10 +612,9 @@ export class NavigationController {
         this.element.removeEventListener("focusin", this._onPrefetch);
         globalThis.removeEventListener?.("resize", this._onWindowResize);
         cancelAnimationFrame(this._fitFrame);
-        this.wideMedia?.removeEventListener?.("change", this._onWideChange);
+        this.view.dispose();
         document.removeEventListener("keydown", this._onKeyDown, true);
         document.removeEventListener("sf-region-load", this._onRegionLoad);
-        this.wideMedia = null;
     }
 
     text(key) {
@@ -821,7 +860,7 @@ export class NavigationController {
     // the column (the person's choice, kept on every page); the page's own
     // root opens the column on it; another root is shown until a page is
     // opened. On a phone it is the second screen.
-    openRootColumn(key) {
+    openRootColumn(key, {fromOverlay = false} = {}) {
         if (this.edit?.on) {
             this.openRoot = this.openRoot === key && this.wide ? null : key;
             this.filter = "";
@@ -841,7 +880,8 @@ export class NavigationController {
         // root whose column is open hides it, which is hiding the column.
         const shown = this.shownColumn();
         const pageRoot = this.pageRoot()?.key ?? null;
-        if (shown === key || (shown === OBJECT_MENU && this.holdsCurrent(this.rootByKey(key) ?? {}) && !this.openRoot)) {
+        // A press from the overlay always shows the root (see view.markOverlayPress).
+        if (!fromOverlay && (shown === key || (shown === OBJECT_MENU && this.holdsCurrent(this.rootByKey(key) ?? {}) && !this.openRoot))) {
             this.openRoot = null;
             this.setColumnOpen(false);
         } else if (key === pageRoot && !this.objectMenu()) {
@@ -942,7 +982,12 @@ export class NavigationController {
         if (!this.port && row.kind !== "root" && row.kind !== "section") return;
         event?.preventDefault?.();
         if (row.kind === "root") {
-            this.openRootColumn(row.key);
+            if (this.onePanel && this.wide && !this.edit?.on) {
+                if (this.branchOf(row) && this.view.pressRailRoot(row, event)) return;
+                this.openBranch(row);
+                return;
+            }
+            this.openRootColumn(row.key, {fromOverlay: this.view.takeOverlayPress?.() ?? false});
             return;
         }
         if (row.kind === "section") {
@@ -964,9 +1009,48 @@ export class NavigationController {
             this.navigation = {...this.navigation, current: row.key};
             this.pageOpened();
             if (!this.wide) this.screen = "first";
+            this.leftByLink();
             this.update("open");
             if (region) globalThis.SF.RegionNavigation.navigate(new URL(href, globalThis.location.href).href);
         }
+    }
+
+    // A followed link closes what stands over the page: the overlay, a
+    // flyout and the phone's drawer (C436 section 5).
+    leftByLink() {
+        this.view.setOverlay(false, "user");
+        this.view.setFlyout("", "user");
+        this.view.setDrawer(false, "user");
+    }
+
+    // A root of one panel (C436, panels="one"): branches inline unfold it in
+    // place, drill go inside it, flyout (the rail) open its panel beside it.
+    // A root with nothing to open is the page it names.
+    openBranch(row) {
+        if (!this.branchOf(row)) {
+            this.openRootColumn(row.key);
+            return;
+        }
+        const branches = this.view.current().branches;
+        if (branches === "flyout") {
+            this.view.setFlyout(this.view.flyout === row.key ? "" : row.key, "user");
+            if (this.view.flyout) this.whenDrawn(() => this.view.flyoutElement()?.querySelector("a[href], button")?.focus({preventScroll: true}));
+            return;
+        }
+        if (branches === "drill") {
+            this.view.setDrill(row.key, "user");
+            this.whenDrawn(() => this.element.querySelector("[data-sf-admin-nav-drill-back]")?.focus({preventScroll: true}));
+            return;
+        }
+        this.view.toggleInline(row.key, "user");
+    }
+
+    drillBack() {
+        const key = this.view.drill;
+        if (!key) return false;
+        this.view.setDrill("", "user");
+        this.whenDrawn(() => this.element.querySelector(`[data-sf-admin-nav-one] a.sf-admin-nav-row--first[data-key="${CSS.escape(key)}"]`)?.focus({preventScroll: true}));
+        return true;
     }
 
     // sf-admin-menu-navigate, cancelable (AS-6): false when a listener refused.
@@ -995,6 +1079,7 @@ export class NavigationController {
             if (!this.wide) this.screen = "second";
             this.update("open");
         }
+        this.leftByLink();
         if (region) {
             event?.preventDefault?.();
             globalThis.SF.RegionNavigation.navigate(new URL(href, globalThis.location.href).href);
@@ -2159,8 +2244,12 @@ export class NavigationController {
     rendered() {
         const state = this.edit?.on ? "open" : this.columnState();
         if (this.element.getAttribute("data-column") !== state) this.element.setAttribute("data-column", state);
+        this.view.syncView();
+        this.view.syncLayers();
         this.fitRail();
         if (this.pendingFocus) this.focusPending();
+        const drawn = this._drawn.splice(0);
+        for (const callback of drawn) callback();
     }
 
     shownRoot() {
@@ -2169,7 +2258,23 @@ export class NavigationController {
     }
 
     context() {
+        const view = this.view.current();
         return {
+            view,
+            onePanel: view.panels === "one",
+            side: view.side,
+            hosted: this.view.hosted,
+            drawer: view.firstLevel === "drawer" && !this.view.hosted,
+            drawerOpen: this.view.drawerOpen,
+            overlayOpen: this.view.overlayOpen && view.firstLevel === "overlay",
+            flyout: this.view.flyout,
+            drill: this.view.drill,
+            inline: this.view.inlineState,
+            mirror: false,
+            pinLabel: this.text(view.firstLevel === "expanded" ? "pinCollapse" : "pinExpand"),
+            // A page that opens the menu from its own button (open) owns the
+            // phone's opener: the menu draws no «Меню» button of its own.
+            pageOpens: Boolean(this.element._sfOpenGiven || this.element.hasAttribute("open")),
             controller: this,
             text: (key) => this.text(key),
             status: this.status,
@@ -2206,5 +2311,20 @@ export class NavigationController {
 // (AM-20, AM-49): the skeleton is the rail, not two columns.
 export function skeletonColumns(element) {
     if (element?.getAttribute?.("expected-columns") === "1") return 1;
+    if (element?.getAttribute?.("panels") === "one") return 1;
     return preferences()?.read(MENU_PREFERENCE)?.second === false ? 1 : 2;
+}
+
+// The first paint's view (C436 section 10): the person's kept choice over the
+// first-level attribute, read before the menu has drawn (SF.Preferences reads
+// a page's printed data-sf-preferences first), so the skeleton has the
+// footprint the answered menu takes: the expanded column, or the rail; on a
+// phone the «Меню» button of a menu no page frame hosts.
+export function skeletonView(element) {
+    const written = writtenView(element, preferences()?.read(MENU_PREFERENCE)?.firstLevel);
+    let expanded = written.firstLevel === "expanded";
+    // One panel: Cmd/Ctrl+B's kept other form.
+    const kept = preferences()?.read(MENU_PREFERENCE) ?? {};
+    if (written.panels === "one" && kept.collapsed === true && kept.from === written.firstLevel) expanded = !expanded;
+    return {expanded, button: !hostingShell(element) && !element?.hasAttribute?.("open"), side: written.side, adapt: written.adapt};
 }

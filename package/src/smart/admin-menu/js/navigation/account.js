@@ -43,6 +43,26 @@ export function themeEntry(text, value) {
     }], "drill")[0];
 }
 
+// «Вид меню» (owner decision C436): how the first level is shown on a wider
+// screen -- always expanded, expanded over the page on hover and focus, or
+// the narrow rail with tooltips -- the person's choice, kept in the menu's
+// view preference (sf-admin-menu/main, firstLevel) and winning over the
+// product's default (the first-level attribute). A choice row as the theme
+// is: the options a level deeper, the value under the name.
+const MENU_VIEW_OPTIONS = [
+    {id: "expanded", icon: "view_sidebar", label: "menuViewExpanded"},
+    {id: "overlay", icon: "left_panel_open", label: "menuViewOverlay"},
+    {id: "rail", icon: "left_panel_close", label: "menuViewRail"},
+];
+
+export function menuViewEntry(text, value) {
+    const known = MENU_VIEW_OPTIONS.some((option) => option.id === value) ? value : "overlay";
+    return entriesFor([{
+        id: "menu-view", type: "choice", text: text("menuView"), icon: "side_navigation", value: known,
+        options: MENU_VIEW_OPTIONS.map((option) => ({id: option.id, text: text(option.label), icon: option.icon})),
+    }], "drill")[0];
+}
+
 // The language row is the one SIMAI Framework's app menus take
 // (SfLanguage.menuEntry, C142 (7); owner decision C176, SM-4): each language
 // named in itself, its name in the page's language beside it when that
@@ -96,6 +116,12 @@ export function openAccountMenu(context, anchor) {
             languageEntry(text, person),
         );
     }
+    // The menu's view, on a screen that shows the first level (not a phone,
+    // where the menu is a drawer).
+    if (controller.wide) {
+        if (!controller.offers("preferences")) entries.push({type: "separator"});
+        entries.push(menuViewEntry(text, controller.view.written().firstLevel));
+    }
     // Configuring the menu sits with the menu profile, in the person's menu: a
     // bare pen under the person said nothing of what it edits (owner,
     // 2026-10-13).
@@ -145,7 +171,11 @@ export function openAccountMenu(context, anchor) {
         },
         // The theme row's choice: the menu marks it and stays open, the page
         // takes the theme at once and the host keeps it (preference.theme).
-        change: (id, value) => (id === "theme" ? controller.chooseTheme(value) : null),
+        change: (id, value) => {
+            if (id === "theme") return controller.chooseTheme(value);
+            if (id === "menu-view") return controller.chooseFirstLevel(value);
+            return null;
+        },
     });
 }
 
@@ -154,7 +184,7 @@ export function renderPersonButton(context) {
     const {navigation, compact, text} = context;
     const person = navigation?.person;
     if (!person) return nothing;
-    return html`<button type="button" class="sf-admin-nav-person"
+    return html`<button type="button" class="sf-admin-nav-person" data-mirror="sf:person"
         aria-haspopup="menu" aria-expanded="false"
         aria-label=${compact ? `${person.name}. ${text("account")}` : nothing}
         data-tooltip=${tip(context, "person", person.name)}

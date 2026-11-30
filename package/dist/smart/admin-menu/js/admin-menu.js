@@ -368,6 +368,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   layoutOfWidth: () => (/* binding */ layoutOfWidth),
 /* harmony export */   layoutPlace: () => (/* binding */ layoutPlace),
 /* harmony export */   markDevices: () => (/* binding */ markDevices),
+/* harmony export */   markPageLayout: () => (/* binding */ markPageLayout),
 /* harmony export */   pointerKind: () => (/* binding */ pointerKind),
 /* harmony export */   watchLayout: () => (/* binding */ watchLayout),
 /* harmony export */   watchPointer: () => (/* binding */ watchPointer)
@@ -593,8 +594,34 @@ const Device = Object.freeze({
 if (typeof globalThis !== 'undefined') {
   globalThis.SF = globalThis.SF || {};
   if (!globalThis.SF.device) globalThis.SF.device = Device;
-}
+} // The page's layout word on <html> (data-sf-layout="phone" | "desktop"),
+// written while core boots and followed on resize (DEV answer 3 on group
+// build 20): static first-paint markup printed at one width carries its
+// items' scope (data-sf-devices), and core.styles hides the other layout's
+// items by this word until their element draws -- the signal's own width,
+// PHONE_BELOW of the page, not a width rule of the sheets. One mark per
+// page: a second copy of this module finds it and leaves it.
 
+
+const LAYOUT_MARK = Symbol.for('sf.device.page-layout');
+function markPageLayout(doc = globalThis.document) {
+  const root = doc?.documentElement;
+  const view = doc?.defaultView; // One mark per page, kept on the document under a registry symbol: every
+  // bundle carries its own copy of this module, the document is shared.
+
+  if (!root || !view || doc[LAYOUT_MARK]) return;
+  doc[LAYOUT_MARK] = true;
+
+  const write = () => {
+    const word = layoutOfWidth(root.clientWidth || view.innerWidth || 0);
+    if (root.getAttribute('data-sf-layout') !== word) root.setAttribute('data-sf-layout', word);
+  };
+
+  write();
+  view.addEventListener?.('resize', write, {
+    passive: true
+  });
+}
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (Device);
 
 /***/ },
@@ -694,11 +721,610 @@ __webpack_async_result__();
 
 /***/ },
 
+/***/ "a28baf77341d"
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   MENU_ADAPT: () => (/* binding */ MENU_ADAPT),
+/* harmony export */   MENU_BRANCHES: () => (/* binding */ MENU_BRANCHES),
+/* harmony export */   MENU_CLOSE_GRACE: () => (/* binding */ MENU_CLOSE_GRACE),
+/* harmony export */   MENU_DRAWN_BRANCHES: () => (/* binding */ MENU_DRAWN_BRANCHES),
+/* harmony export */   MENU_DRAWN_FIRST_LEVELS: () => (/* binding */ MENU_DRAWN_FIRST_LEVELS),
+/* harmony export */   MENU_FIRST_LEVELS: () => (/* binding */ MENU_FIRST_LEVELS),
+/* harmony export */   MENU_LAYERS: () => (/* binding */ MENU_LAYERS),
+/* harmony export */   MENU_PANELS: () => (/* binding */ MENU_PANELS),
+/* harmony export */   MENU_REST_DELAY: () => (/* binding */ MENU_REST_DELAY),
+/* harmony export */   MENU_RULES: () => (/* binding */ MENU_RULES),
+/* harmony export */   MENU_SIDES: () => (/* binding */ MENU_SIDES),
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__),
+/* harmony export */   isEditableTarget: () => (/* binding */ isEditableTarget),
+/* harmony export */   isMenuShortcut: () => (/* binding */ isMenuShortcut),
+/* harmony export */   menuMemoryKey: () => (/* binding */ menuMemoryKey),
+/* harmony export */   menuRuleText: () => (/* binding */ menuRuleText),
+/* harmony export */   menuShortcutOwner: () => (/* binding */ menuShortcutOwner),
+/* harmony export */   menuStep: () => (/* binding */ menuStep),
+/* harmony export */   noteMenuResolution: () => (/* binding */ noteMenuResolution),
+/* harmony export */   readMenuMemory: () => (/* binding */ readMenuMemory),
+/* harmony export */   reflectMenuView: () => (/* binding */ reflectMenuView),
+/* harmony export */   registerMenuShortcut: () => (/* binding */ registerMenuShortcut),
+/* harmony export */   resolveMenuView: () => (/* binding */ resolveMenuView),
+/* harmony export */   sameMenuView: () => (/* binding */ sameMenuView),
+/* harmony export */   watchMenuStep: () => (/* binding */ watchMenuStep),
+/* harmony export */   watchPointerKind: () => (/* binding */ watchPointerKind),
+/* harmony export */   watchRestIntent: () => (/* binding */ watchRestIntent),
+/* harmony export */   writeMenuMemory: () => (/* binding */ writeMenuMemory)
+/* harmony export */ });
+/* harmony import */ var _breakpoints_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("1373e294ec38");
+/* harmony import */ var _preferences_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("51250bf01ab0");
+// The navigation base (owner decision C436, normative text
+// control/smart-architecture/standard/menu-c436.md): one vocabulary for every
+// navigation menu of SIMAI Framework -- sf-menu here, sf-admin-menu in the
+// admin set over it -- and the parts both draw the same way: how the written
+// view resolves into the drawn one (rules R1-R15), the width step it is
+// drawn at, the one Cmd/Ctrl+B of the page and its memory, the rest intent
+// a mouse opens layers with, and the reflected state probes and sheets read.
+//
+// The module holds no element. A tag hands in what it was written with and
+// what the page is like now, and draws what resolveMenuView answers. A fix to
+// a rule, a timing or the shortcut is made here, once, for both tags (C178:
+// fix in the lowest owning layer).
+//
+// Kept on a shared global where it must be one per page (the shortcut's
+// registry, the notes already printed): every Smart bundle carries its own
+// copy of this module.
+
+ // The vocabulary (section 3). Each tag accepts the values it states.
+
+const MENU_FIRST_LEVELS = Object.freeze(['expanded', 'overlay', 'rail']);
+const MENU_PANELS = Object.freeze(['one', 'two']);
+const MENU_BRANCHES = Object.freeze(['inline', 'flyout', 'drill']);
+const MENU_SIDES = Object.freeze(['start', 'end']);
+const MENU_ADAPT = Object.freeze(['auto', 'none']); // What the element can reflect beyond the written values.
+
+const MENU_DRAWN_FIRST_LEVELS = Object.freeze(['expanded', 'overlay', 'rail', 'drawer']);
+const MENU_DRAWN_BRANCHES = Object.freeze(['inline', 'flyout', 'drill', 'column', 'row']); // The layers sf-menu-toggle names (section 8).
+
+const MENU_LAYERS = Object.freeze(['overlay', 'drawer', 'flyout', 'panel', 'inline']);
+const MENU_RULES = Object.freeze(['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R14', 'R15']); // Timing (section 7): one rest delay for everything a resting mouse opens,
+// and the grace after it leaves the opener and its layer.
+
+const MENU_REST_DELAY = 300;
+const MENU_CLOSE_GRACE = Object.freeze({
+  overlay: 150,
+  flyout: 300,
+  panel: 500
+}); // What each rule does, for the console line and the docs.
+
+const RULE_TEXT = Object.freeze({
+  R1: 'panels="two" is the admin\'s: drawn as panels="one"',
+  R2: 'two panels never stand on top: orientation vertical, side start',
+  R3: 'two panels: level 2 is the column, branches ignored',
+  R4: 'the top row shows words only: first-level expanded',
+  R5: 'the top row draws no first-level icons',
+  R6: 'the top row: branches and side ignored, its branches are panels under the item',
+  R7: 'a rail cannot unfold in place: branches flyout',
+  R8: 'flyouts only with the narrow rail: branches inline',
+  R9: 'the documentation tree has no icons: first-level expanded',
+  R10: 'tablet, adapt auto: expanded is drawn as overlay',
+  R11: 'phone: the menu is a drawer',
+  R12: 'phone: no room for a side panel, branches drill',
+  R13: 'collapse always: a drawer at every width',
+  R14: 'touch: the overlay acts as the rail',
+  R15: 'a first-level item without an icon shows its first letter in the rail'
+});
+
+const pick = (value, values, fallback) => values.includes(value) ? value : fallback;
+/**
+ * The width step a menu is drawn at, by the viewport (media queries, so the
+ * static markup follows it with CSS alone): phone under md (44rem), tablet
+ * from md up to xl (72rem), desktop from xl.
+ */
+
+
+function menuStep(view = globalThis) {
+  if ((0,_breakpoints_js__WEBPACK_IMPORTED_MODULE_0__.breakpointMedia)('md', {
+    below: true,
+    view
+  })?.matches === true) return 'phone';
+  if ((0,_breakpoints_js__WEBPACK_IMPORTED_MODULE_0__.breakpointMedia)('xl', {
+    below: true,
+    view
+  })?.matches === true) return 'tablet';
+  return 'desktop';
+}
+/** Calls back on every change of the step; answers the function that stops. */
+
+function watchMenuStep(callback, view = globalThis) {
+  const lists = [(0,_breakpoints_js__WEBPACK_IMPORTED_MODULE_0__.breakpointMedia)('md', {
+    below: true,
+    view
+  }), (0,_breakpoints_js__WEBPACK_IMPORTED_MODULE_0__.breakpointMedia)('xl', {
+    below: true,
+    view
+  })].filter(Boolean);
+  let last = menuStep(view);
+
+  const run = () => {
+    const next = menuStep(view);
+    if (next === last) return;
+    last = next;
+    callback(next);
+  };
+
+  for (const list of lists) list.addEventListener?.('change', run);
+
+  return () => {
+    for (const list of lists) list.removeEventListener?.('change', run);
+  };
+}
+/**
+ * Resolves what a menu was written with into what it draws (section 4). No
+ * combination is an error: every one draws a working menu.
+ *
+ * written: {tag, firstLevel, panels, branches, side, orientation, adapt,
+ *           collapse, appearance, written: {firstLevel, branches, side}}
+ *   (the inner written flags say which attributes the author set)
+ * env:     {step: phone|tablet|desktop, touch, hosted, collapsed,
+ *           rowCollapsed, iconless}
+ *   hosted: the menu stands in a layer that hosts it (a site header's panel,
+ *           a drawer): it draws its drawer content in place, never a second
+ *           drawer (resolved ambiguity 3);
+ *   collapsed: Cmd/Ctrl+B (or the pin button) holds it in its other form;
+ *   rowCollapsed: a top row that does not fit has become its button;
+ *   iconless: a first-level item has no icon.
+ *
+ * Answers {firstLevel, branches, panels, side, orientation, icons, letters,
+ * collapsed, resolved: [rule ids]}.
+ */
+
+function resolveMenuView(written = {}, env = {}) {
+  const tag = written.tag || 'sf-menu';
+  const admin = tag === 'sf-admin-menu';
+  const set = written.written || {};
+  const step = pick(env.step, ['phone', 'tablet', 'desktop'], 'desktop');
+  const resolved = [];
+
+  const hit = id => {
+    if (!resolved.includes(id)) resolved.push(id);
+  };
+
+  let panels = pick(written.panels, MENU_PANELS, admin ? 'two' : 'one');
+  let orientation = pick(written.orientation, ['vertical', 'horizontal'], 'vertical');
+  let side = pick(written.side, MENU_SIDES, 'start');
+  let firstLevel = pick(written.firstLevel, MENU_FIRST_LEVELS, admin ? 'overlay' : 'expanded');
+  let branches = pick(written.branches, MENU_BRANCHES, 'inline');
+  const collapse = pick(written.collapse, ['auto', 'always', 'narrow', 'none'], 'auto');
+  const adapt = pick(written.adapt, MENU_ADAPT, 'auto');
+  const appearance = written.appearance || 'default';
+  let icons = true;
+  let collapsed = false; // R1: two panels are the admin's.
+
+  if (!admin && panels === 'two') {
+    panels = 'one';
+    hit('R1');
+  } // R2: two panels never on top.
+
+
+  if (panels === 'two' && orientation === 'horizontal') {
+    orientation = 'vertical';
+    side = 'start';
+    hit('R2');
+  }
+
+  const horizontal = orientation === 'horizontal';
+
+  if (horizontal) {
+    // R4: the top row shows words only.
+    if (firstLevel !== 'expanded') {
+      firstLevel = 'expanded';
+      hit('R4');
+    } // R5: no first-level icons in the row (only when there are icons to drop).
+
+
+    icons = false;
+    if (env.rowIcons) hit('R5'); // R6: branches and side of a row are its panels under the item.
+
+    if (set.branches && branches !== 'inline' || set.side && side !== 'start') hit('R6');
+    branches = 'row';
+    side = 'start';
+  } else if (panels === 'two') {
+    // R3: level 2 is the column.
+    if (set.branches) hit('R3');
+    branches = 'column';
+  } // R13: hidden behind a «Меню» button at every width; R11: the phone. A
+  // menu a layer hosts draws its content in place (no second drawer), and an
+  // explicit collapse none keeps the column on a phone (resolved ambiguity 1).
+
+
+  let drawer = false;
+
+  if (!env.hosted) {
+    if (collapse === 'always') {
+      drawer = true;
+      hit('R13');
+    } else if (step === 'phone' && (horizontal ? env.rowCollapsed === true : collapse !== 'none')) {
+      drawer = true;
+      hit('R11');
+    }
+  }
+
+  if (drawer) {
+    firstLevel = 'drawer'; // R12: no room for a side panel; two panels go inside.
+
+    if (branches === 'flyout' || branches === 'column') {
+      branches = 'drill';
+      hit('R12');
+    } else if (branches === 'row') {
+      branches = 'inline';
+    }
+  } else if (!horizontal) {
+    // R9: the documentation tree keeps its words.
+    if (appearance === 'documentation-tree' && firstLevel !== 'expanded') {
+      firstLevel = 'expanded';
+      hit('R9');
+    } // R10: the tablet keeps the content's room (R9 has fixed the tree).
+
+
+    if (step === 'tablet' && adapt === 'auto' && firstLevel === 'expanded' && !resolved.includes('R9') && appearance !== 'documentation-tree' && !env.hosted) {
+      firstLevel = 'overlay';
+      hit('R10');
+    } // Cmd/Ctrl+B and the pin button: the other form of the view.
+
+
+    if (env.collapsed && appearance !== 'documentation-tree') {
+      collapsed = true;
+      firstLevel = firstLevel === 'expanded' ? 'rail' : 'expanded';
+    } // R14: no hover on touch.
+
+
+    if (env.touch && firstLevel === 'overlay') {
+      firstLevel = 'rail';
+      hit('R14');
+    }
+
+    if (branches !== 'column') {
+      // R7: a rail cannot unfold in place.
+      if (firstLevel === 'rail' && branches !== 'flyout') {
+        branches = 'flyout';
+        hit('R7');
+      } else if (firstLevel !== 'rail' && branches === 'flyout') {
+        // R8: flyouts only with the narrow rail.
+        branches = 'inline';
+        hit('R8');
+      } // R12 holds on a phone column kept by collapse none as well.
+
+
+      if (step === 'phone' && branches === 'flyout') {
+        branches = 'drill';
+        hit('R12');
+      }
+    }
+  } // R15: the rail stays one width.
+
+
+  const letters = (firstLevel === 'rail' || firstLevel === 'overlay') && env.iconless === true;
+  if (letters) hit('R15');
+  return {
+    firstLevel,
+    branches,
+    panels,
+    side,
+    orientation,
+    icons,
+    letters,
+    collapsed,
+    resolved
+  };
+} // One console.info line per element and rule, once, naming the rule and the
+// fallback (section 3.1). The element keeps which it has printed.
+
+const printed = new WeakMap();
+function noteMenuResolution(element, ids = [], tag = element?.localName || 'sf-menu') {
+  if (!element || !ids.length) return;
+  let seen = printed.get(element);
+
+  if (!seen) {
+    seen = new Set();
+    printed.set(element, seen);
+  }
+
+  for (const id of ids) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const name = element.id ? `#${element.id}` : '';
+    console.info(`${tag}${name}: ${id}, ${RULE_TEXT[id] || 'resolved'} (C436)`);
+  }
+}
+/** The words of a rule, for docs and probes. */
+
+function menuRuleText(id) {
+  return RULE_TEXT[id] || '';
+}
+/**
+ * Writes the reflected state on the host (section 3.1) and answers whether
+ * anything changed.
+ */
+
+function reflectMenuView(element, view) {
+  if (!element) return false;
+  const values = {
+    'data-first-level': view.firstLevel,
+    'data-branches': view.branches,
+    'data-side': view.side,
+    'data-panels': view.panels,
+    'data-collapsed': view.collapsed ? 'true' : 'false',
+    'data-resolved': (view.resolved || []).join(' ')
+  };
+  let changed = false;
+
+  for (const [name, value] of Object.entries(values)) {
+    if (element.getAttribute(name) === value) continue;
+    element.setAttribute(name, value);
+    changed = true;
+  }
+
+  return changed;
+}
+/** Whether two views draw the same. */
+
+function sameMenuView(a, b) {
+  if (!a || !b) return false;
+  return a.firstLevel === b.firstLevel && a.branches === b.branches && a.panels === b.panels && a.side === b.side && a.collapsed === b.collapsed && (a.resolved || []).join(' ') === (b.resolved || []).join(' ');
+} // --- Cmd/Ctrl+B, one menu per document (section 6) -----------------------
+
+function shortcutState(doc = globalThis.document) {
+  const root = globalThis.SF = globalThis.SF || {};
+  if (!(root.__menuShortcuts instanceof Map)) Object.defineProperty(root, '__menuShortcuts', {
+    value: new Map(),
+    configurable: true
+  });
+
+  let state = root.__menuShortcuts.get(doc);
+
+  if (!state) {
+    state = {
+      menus: new Map(),
+      bound: false
+    };
+
+    root.__menuShortcuts.set(doc, state);
+  }
+
+  return state;
+}
+
+const isMac = () => {
+  const nav = globalThis.navigator;
+  const platform = nav?.userAgentData?.platform || nav?.platform || '';
+  return /mac|iphone|ipad/iu.test(platform);
+};
+/** Whether a key press is the menu shortcut: Cmd+B on macOS (Ctrl+B too), Ctrl+B elsewhere. */
+
+
+function isMenuShortcut(event) {
+  if (!event || event.altKey || event.shiftKey) return false;
+  if (String(event.key).toLowerCase() !== 'b' && event.code !== 'KeyB') return false;
+  return isMac() ? event.metaKey || event.ctrlKey : event.ctrlKey && !event.metaKey;
+}
+/** Whether a node takes text: there Cmd/Ctrl+B is bold. */
+
+function isEditableTarget(node) {
+  const element = node?.nodeType === 1 ? node : node?.parentElement;
+  if (!element) return false;
+  if (element.closest?.('input, textarea, select')) return true;
+  return Boolean(element.isContentEditable || element.closest?.('[contenteditable]:not([contenteditable="false"])'));
+} // Inside a layer that hosts navigation: there the page's menu does not react.
+
+const HOSTING = '[data-sf-drawer-panel], [data-sf-modal-panel], dialog, [role="dialog"], .sf-site-header-panel, [data-sf-menu-drawer]';
+/** The one menu of the document that reacts to the shortcut now, or null. */
+
+function menuShortcutOwner(doc = globalThis.document) {
+  const {
+    menus
+  } = shortcutState(doc);
+  const candidates = [...menus.entries()].filter(([element, entry]) => element.isConnected && entry.accepts()).sort(([a, one], [b, two]) => {
+    if (one.priority !== two.priority) return two.priority - one.priority; // Document order.
+
+    return a.compareDocumentPosition(b) & 4 ? -1 : 1;
+  });
+
+  for (const [element] of candidates) {
+    if (element.parentElement?.closest?.(HOSTING)) continue;
+    return element;
+  }
+
+  return null;
+}
+
+function bindShortcut(doc, state) {
+  if (state.bound) return;
+  state.bound = true;
+  doc.addEventListener('keydown', event => {
+    if (event.defaultPrevented || !isMenuShortcut(event)) return;
+    if (isEditableTarget(event.target) || isEditableTarget(doc.activeElement)) return;
+    const owner = menuShortcutOwner(doc);
+    if (!owner) return;
+    const entry = state.menus.get(owner);
+    event.preventDefault();
+    entry.toggle({
+      source: 'user',
+      via: 'shortcut'
+    });
+  });
+}
+/**
+ * Registers a menu for Cmd/Ctrl+B. entry: {priority (sf-admin-menu 1,
+ * sf-menu 0), accepts() (a vertical menu now), toggle({source})}. Answers the
+ * function that leaves.
+ */
+
+
+function registerMenuShortcut(element, entry = {}) {
+  const doc = element?.ownerDocument || globalThis.document;
+  if (!element || !doc) return () => {};
+  const state = shortcutState(doc);
+  state.menus.set(element, {
+    priority: 0,
+    accepts: () => true,
+    toggle: () => {},
+    ...entry
+  });
+  bindShortcut(doc, state);
+  return () => {
+    if (state.menus.get(element)?.toggle === entry.toggle) state.menus.delete(element);
+  };
+} // --- Memory (section 6) ----------------------------------------------------
+
+const MEMORY_VERSION = 1;
+
+function preferences() {
+  return globalThis.SF?.Preferences || _preferences_js__WEBPACK_IMPORTED_MODULE_1__["default"];
+}
+/** The key sf-menu keeps a remember name under. Empty name: none. */
+
+
+function menuMemoryKey(name, tag = 'sf-menu') {
+  const clean = String(name ?? '').trim();
+  return clean ? `${tag}/${clean}` : '';
+}
+/**
+ * The kept collapsed state for a remember name, or null. A kept value whose
+ * `from` is not the written first level is dropped: a product that changes
+ * its default is not overridden by an old flip.
+ */
+
+function readMenuMemory(name, from, tag = 'sf-menu') {
+  const key = menuMemoryKey(name, tag);
+  if (!key) return null;
+  const value = preferences().read(key);
+  if (!value || typeof value !== 'object' || value.v !== MEMORY_VERSION || typeof value.collapsed !== 'boolean') return null;
+
+  if (value.from !== from) {
+    preferences().remove(key);
+    return null;
+  }
+
+  return value.collapsed;
+}
+function writeMenuMemory(name, collapsed, from, tag = 'sf-menu') {
+  const key = menuMemoryKey(name, tag);
+  if (!key) return false;
+  return preferences().write(key, {
+    v: MEMORY_VERSION,
+    collapsed: Boolean(collapsed),
+    from
+  });
+} // --- Rest intent (section 7) -------------------------------------------------
+
+/**
+ * A mouse resting on an opener: open() after `delay` while it stays inside,
+ * close() after `grace` once it has left every root. Touch and pen never open
+ * by resting (R14, decided per pointer event). A sweep that leaves before the
+ * delay opens nothing.
+ *
+ * roots(): the elements that count as inside (the opener and its layer).
+ * Answers {destroy(), cancel(), opening()}.
+ */
+// The input in use over an element (C436 R14): a press or a move of a touch
+// or a pen is touch, a mouse move or press is a mouse. A touch's own moves
+// say nothing new. Answers the stop.
+
+function watchPointerKind(element, change) {
+  const listen = event => {
+    const touch = event.pointerType === 'touch' || event.pointerType === 'pen';
+    if (event.type === 'pointermove' && touch) return;
+    change(touch);
+  };
+
+  for (const type of ['pointerdown', 'pointermove']) element.addEventListener(type, listen, true);
+
+  return () => {
+    for (const type of ['pointerdown', 'pointermove']) element.removeEventListener(type, listen, true);
+  };
+}
+function watchRestIntent({
+  roots,
+  open,
+  close,
+  delay = MENU_REST_DELAY,
+  grace = MENU_CLOSE_GRACE.overlay,
+  isOpen = () => false,
+  allowed = () => true
+}) {
+  let openTimer = 0;
+  let closeTimer = 0;
+
+  const inside = node => node instanceof Node && roots().some(root => root?.contains(node));
+
+  const clear = () => {
+    clearTimeout(openTimer);
+    clearTimeout(closeTimer);
+    openTimer = 0;
+    closeTimer = 0;
+  };
+
+  const over = event => {
+    if (event.pointerType !== 'mouse' || !inside(event.target)) return;
+    clearTimeout(closeTimer);
+    closeTimer = 0;
+    if (isOpen() || openTimer || !allowed()) return;
+    openTimer = setTimeout(() => {
+      openTimer = 0;
+      if (allowed()) open();
+    }, delay);
+  };
+
+  const out = event => {
+    if (event.pointerType !== 'mouse') return;
+    if (inside(event.relatedTarget)) return;
+    if (!inside(event.target)) return;
+    clearTimeout(openTimer);
+    openTimer = 0;
+    if (!isOpen() || closeTimer) return;
+    closeTimer = setTimeout(() => {
+      closeTimer = 0;
+      close();
+    }, grace);
+  };
+
+  const doc = globalThis.document;
+  doc.addEventListener('pointerover', over, true);
+  doc.addEventListener('pointerout', out, true);
+  return {
+    cancel: clear,
+    opening: () => Boolean(openTimer),
+
+    destroy() {
+      clear();
+      doc.removeEventListener('pointerover', over, true);
+      doc.removeEventListener('pointerout', out, true);
+    }
+
+  };
+}
+const MenuView = Object.freeze({
+  resolve: resolveMenuView,
+  step: menuStep,
+  rules: MENU_RULES,
+  ruleText: menuRuleText,
+  restDelay: MENU_REST_DELAY,
+  closeGrace: MENU_CLOSE_GRACE,
+  shortcutOwner: menuShortcutOwner
+}); // Imported by the tags that draw navigation (sf-menu, and sf-admin-menu in
+// the admin set); not published on SF: no page calls it.
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (MenuView);
+
+/***/ },
+
 /***/ "51250bf01ab0"
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   PREPAINT_READER: () => (/* binding */ PREPAINT_READER),
+/* harmony export */   STORAGE_PREFIX: () => (/* binding */ STORAGE_PREFIX),
 /* harmony export */   createPreferences: () => (/* binding */ createPreferences),
 /* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
 /* harmony export */ });
@@ -955,7 +1581,17 @@ if (typeof globalThis !== 'undefined') {
 
 const Preferences = globalThis.SF?.Preferences;
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (Preferences);
+ // Before the first paint (GB21, Docara K-13, decision C438): the browser's
+// copy of a preference is a public format -- localStorage `sf-pref:<key>`,
+// the JSON of its value -- so a page reads it in <head>, before the Framework
+// has run, and applies it without a copy of its own (the theme-first-paint
+// pattern). PREPAINT_READER is the reader to print there, word for word (ES5,
+// no module): sfPreference(key) answers the kept value or null. It reads the
+// browser's copy only: a host that keeps preferences for its user prints them
+// with the page (preload, the data-sf-preferences block).
 
+const STORAGE_PREFIX = PREFIX;
+const PREPAINT_READER = "function sfPreference(key){try{return JSON.parse(localStorage.getItem('sf-pref:'+key)||'null')}catch(e){return null}}";
 
 /***/ },
 
@@ -1130,7 +1766,8 @@ class SfAdminMenu extends AdminMenuElement {
   navigationSkeletonContext() {
     return {
       text: key => (0,_core_js_page_language__WEBPACK_IMPORTED_MODULE_15__.pageText)(_js_navigation_controller__WEBPACK_IMPORTED_MODULE_16__.NAVIGATION_TEXT, key, this, "sf-admin-menu"),
-      columns: (0,_js_navigation_controller__WEBPACK_IMPORTED_MODULE_16__.skeletonColumns)(this)
+      columns: (0,_js_navigation_controller__WEBPACK_IMPORTED_MODULE_16__.skeletonColumns)(this),
+      ...(0,_js_navigation_controller__WEBPACK_IMPORTED_MODULE_16__.skeletonView)(this)
     };
   }
 
@@ -1234,7 +1871,9 @@ class SfAdminMenu extends AdminMenuElement {
     }
 
     const open = this.hasAttribute("open") && this.getAttribute("open") !== "false";
-    if (this.getAttribute("data-open") !== String(open)) this.setAttribute("data-open", String(open));
+    if (this.getAttribute("data-open") !== String(open)) this.setAttribute("data-open", String(open)); // On a phone the page's open opens the menu's drawer (C436 section 5).
+
+    this._navigation?.view?.setDrawer(open, "method");
   }
 
   get open() {
@@ -1355,6 +1994,7 @@ __webpack_require__.a(module, async (__webpack_handle_async_dependencies__, __we
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   languageEntry: () => (/* binding */ languageEntry),
+/* harmony export */   menuViewEntry: () => (/* binding */ menuViewEntry),
 /* harmony export */   openAccountMenu: () => (/* binding */ openAccountMenu),
 /* harmony export */   renderPersonButton: () => (/* binding */ renderPersonButton),
 /* harmony export */   themeEntry: () => (/* binding */ themeEntry)
@@ -1420,6 +2060,40 @@ function themeEntry(text, value) {
     icon: "contrast",
     value: known,
     options: THEME_OPTIONS.map(option => ({
+      id: option.id,
+      text: text(option.label),
+      icon: option.icon
+    }))
+  }], "drill")[0];
+} // «Вид меню» (owner decision C436): how the first level is shown on a wider
+// screen -- always expanded, expanded over the page on hover and focus, or
+// the narrow rail with tooltips -- the person's choice, kept in the menu's
+// view preference (sf-admin-menu/main, firstLevel) and winning over the
+// product's default (the first-level attribute). A choice row as the theme
+// is: the options a level deeper, the value under the name.
+
+const MENU_VIEW_OPTIONS = [{
+  id: "expanded",
+  icon: "view_sidebar",
+  label: "menuViewExpanded"
+}, {
+  id: "overlay",
+  icon: "left_panel_open",
+  label: "menuViewOverlay"
+}, {
+  id: "rail",
+  icon: "left_panel_close",
+  label: "menuViewRail"
+}];
+function menuViewEntry(text, value) {
+  const known = MENU_VIEW_OPTIONS.some(option => option.id === value) ? value : "overlay";
+  return (0,_settings_js_settings__WEBPACK_IMPORTED_MODULE_2__.entriesFor)([{
+    id: "menu-view",
+    type: "choice",
+    text: text("menuView"),
+    icon: "side_navigation",
+    value: known,
+    options: MENU_VIEW_OPTIONS.map(option => ({
       id: option.id,
       text: text(option.label),
       icon: option.icon
@@ -1504,6 +2178,15 @@ function openAccountMenu(context, anchor) {
     // menu profile are (owner, 2026-10-14): three glyphs side by side
     // said less than the words.
     themeEntry(text, person.theme), languageEntry(text, person));
+  } // The menu's view, on a screen that shows the first level (not a phone,
+  // where the menu is a drawer).
+
+
+  if (controller.wide) {
+    if (!controller.offers("preferences")) entries.push({
+      type: "separator"
+    });
+    entries.push(menuViewEntry(text, controller.view.written().firstLevel));
   } // Configuring the menu sits with the menu profile, in the person's menu: a
   // bare pen under the person said nothing of what it edits (owner,
   // 2026-10-13).
@@ -1583,7 +2266,11 @@ function openAccountMenu(context, anchor) {
     },
     // The theme row's choice: the menu marks it and stays open, the page
     // takes the theme at once and the host keeps it (preference.theme).
-    change: (id, value) => id === "theme" ? controller.chooseTheme(value) : null
+    change: (id, value) => {
+      if (id === "theme") return controller.chooseTheme(value);
+      if (id === "menu-view") return controller.chooseFirstLevel(value);
+      return null;
+    }
   });
 } // The person at the bottom: a button that opens the menu above it.
 
@@ -1595,7 +2282,7 @@ function renderPersonButton(context) {
   } = context;
   const person = navigation?.person;
   if (!person) return lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
-  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<button type="button" class="sf-admin-nav-person"
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<button type="button" class="sf-admin-nav-person" data-mirror="sf:person"
         aria-haspopup="menu" aria-expanded="false"
         aria-label=${compact ? `${person.name}. ${text("account")}` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
         data-tooltip=${(0,_tips_js__WEBPACK_IMPORTED_MODULE_6__.tip)(context, "person", person.name)}
@@ -1660,7 +2347,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   objectMenuOf: () => (/* binding */ objectMenuOf),
 /* harmony export */   paletteShortcut: () => (/* binding */ paletteShortcut),
 /* harmony export */   setNoticesPanel: () => (/* binding */ setNoticesPanel),
-/* harmony export */   skeletonColumns: () => (/* binding */ skeletonColumns)
+/* harmony export */   skeletonColumns: () => (/* binding */ skeletonColumns),
+/* harmony export */   skeletonView: () => (/* binding */ skeletonView)
 /* harmony export */ });
 /* harmony import */ var _menu__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("fa118548e966");
 /* harmony import */ var _notices_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("ef6a2b4af2c6");
@@ -1669,10 +2357,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _core_js_preferences_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("51250bf01ab0");
 /* harmony import */ var _words_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__("188c7bc61b17");
 /* harmony import */ var _component_kbd_js_shortcut__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__("151a293c8c90");
-/* harmony import */ var _core_js_breakpoints_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__("1373e294ec38");
-var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_core_js_page_language__WEBPACK_IMPORTED_MODULE_3__]);
-var __webpack_async_dependencies_result__ = (__webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
-_core_js_page_language__WEBPACK_IMPORTED_MODULE_3__ = __webpack_async_dependencies_result__[0];
+/* harmony import */ var _view_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__("36582c23aac7");
+var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_core_js_page_language__WEBPACK_IMPORTED_MODULE_3__, _view_js__WEBPACK_IMPORTED_MODULE_7__]);
+([_core_js_page_language__WEBPACK_IMPORTED_MODULE_3__, _view_js__WEBPACK_IMPORTED_MODULE_7__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
 /* harmony import */ var _core_js_page_language__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(_core_js_page_language__WEBPACK_IMPORTED_MODULE_3__);
 // The admin menu that replaced the admin's top bar, driven by
 // simai.admin-navigation-port (larena-specs frontend-interface-program,
@@ -1712,10 +2399,11 @@ _core_js_page_language__WEBPACK_IMPORTED_MODULE_3__ = __webpack_async_dependenci
 const NAVIGATION_PORT = "simai.admin-navigation-port"; // Every port version this shell accepts, in one place, the way sf-view and
 // sf-view-properties keep theirs.
 
-const SUPPORTED_NAVIGATION_VERSIONS = ["1.0.0", "1.1.0", "1.2.0"]; // The width at which the rail and its column become one full screen menu
-// (C322): the SIMAI Framework ladder's md step, 44rem (core/js/breakpoints.js,
-// AM-6). The menu switched at 48rem, a width of no step of the ladder; the
-// sheet (navigation.css) switches at the same step.
+const SUPPORTED_NAVIGATION_VERSIONS = ["1.0.0", "1.1.0", "1.2.0"]; // The width at which the rail and its column become the phone's menu (C322,
+// C436 R11): the SIMAI Framework ladder's md step, 44rem, read through the
+// navigation base's step (core/js/menu-view.js menuStep: phone under md,
+// tablet from md to xl, desktop from xl). The sheet (navigation.css) switches
+// at the same steps.
 
 const WIDE_STEP = "md";
 let TIP_INSTANCES = 0; // «Найти в разделе» is offered only above 12 pages (owner decision C364,
@@ -1734,10 +2422,11 @@ function paletteShortcut(navigation) {
   const named = typeof navigation?.search_shortcut === "string" ? navigation.search_shortcut.trim() : "";
   return named && (0,_component_kbd_js_shortcut__WEBPACK_IMPORTED_MODULE_6__.parseShortcut)(named) ? named : PALETTE_SHORTCUT;
 } // Hiding and showing the section column (owner decision C321, AM-36): the
-// key of Linear, Notion and VS Code, owned by the menu, said on its button.
+// key of Linear, Notion and VS Code, said on its button. The key itself is
+// heard by SIMAI Framework's navigation base, one menu per page (C436
+// section 6; this menu registers with priority 1, view.js).
 
-const COLUMN_SHORTCUT = "mod+b";
-const COLUMN_KEYS = (0,_component_kbd_js_shortcut__WEBPACK_IMPORTED_MODULE_6__.parseShortcut)(COLUMN_SHORTCUT); // The id prefix of the lists sf-sortable reorders in the edit mode.
+const COLUMN_SHORTCUT = "mod+b"; // The id prefix of the lists sf-sortable reorders in the edit mode.
 
 const LIST_ID = "sf-admin-nav-list-";
 const NAVIGATION_TEXT = (0,_words_js__WEBPACK_IMPORTED_MODULE_5__.wordsOf)({
@@ -1753,6 +2442,12 @@ const NAVIGATION_TEXT = (0,_words_js__WEBPACK_IMPORTED_MODULE_5__.wordsOf)({
   expand: "expand",
   hideColumn: "hide-column",
   showColumn: "show-column",
+  pinExpand: "pin-expand",
+  pinCollapse: "pin-collapse",
+  menuView: "menu-view",
+  menuViewExpanded: "menu-view-expanded",
+  menuViewOverlay: "menu-view-overlay",
+  menuViewRail: "menu-view-rail",
   allSections: "all-sections",
   back: "back",
   allSites: "all-sites",
@@ -2103,18 +2798,11 @@ class NavigationController {
       this._fitFrame = requestAnimationFrame(() => this.fitRail());
     };
 
-    globalThis.addEventListener?.("resize", this._onWindowResize);
-    this.wideMedia = (0,_core_js_breakpoints_js__WEBPACK_IMPORTED_MODULE_7__.breakpointMedia)(WIDE_STEP);
-    this.wide = this.wideMedia ? this.wideMedia.matches : true;
+    globalThis.addEventListener?.("resize", this._onWindowResize); // The view (C436): the step and the input in use, the person's choice,
+    // the layers over the page and the one-panel branches (view.js).
 
-    this._onWideChange = event => {
-      this.wide = event.matches; // Screens are a phone idea; a desktop shows both columns at once.
-
-      if (this.wide) this.screen = "first";
-      this.update("viewport");
-    };
-
-    this.wideMedia?.addEventListener?.("change", this._onWideChange);
+    this._drawn = [];
+    this.view = new _view_js__WEBPACK_IMPORTED_MODULE_7__.AdminMenuView(this);
 
     this._onKeyDown = event => {
       // Ctrl or ⌘ alone is most often the first half of ⌘K: the window's
@@ -2132,15 +2820,10 @@ class NavigationController {
         event.stopPropagation();
         this.togglePalette();
         return;
-      } // ⌘B / Ctrl+B hides and shows the section column (C321, AM-36);
-      // in a text field it is the field's (bold in an editor).
-
-
-      if ((0,_component_kbd_js_shortcut__WEBPACK_IMPORTED_MODULE_6__.matchesShortcut)(event, COLUMN_KEYS) && this.wide && !this.edit?.on && !(0,_component_kbd_js_shortcut__WEBPACK_IMPORTED_MODULE_6__.isEditableTarget)(event.target)) {
-        event.preventDefault();
-        this.toggleColumn();
-        return;
-      } // Escape leaves the setting mode (AM-61), once what is open inside
+      } // ⌘B / Ctrl+B is the navigation base's (view.js): it hides and
+      // shows the section column (C321, AM-36), in a text field it is
+      // the field's (bold in an editor).
+      // Escape leaves the setting mode (AM-61), once what is open inside
       // it -- a menu, a window, a name being typed -- has had it.
 
 
@@ -2257,13 +2940,58 @@ class NavigationController {
     };
     this.pageOpened();
     this.update("current");
-  } // The first level is always the rail (owner decision C320): there is no
-  // «Развернуть» and no preference for it (AM-29). The rail unfolds with
-  // its names only for the time of the setting mode (C325, AM-24).
+  } // Whether the first level is drawn as the rail of squares in the flow
+  // (C436: first-level rail or overlay, the overlay's expanded first level
+  // drawn over it). The rail unfolds with its names for the time of the
+  // setting mode (C325, AM-24). Screens are a phone idea: the phone draws
+  // the first level with its names, in the drawer.
 
 
   get compact() {
-    return !this.edit?.on;
+    return !this.edit?.on && this.view.railDrawn();
+  }
+
+  get wide() {
+    return this.view.step !== "phone";
+  } // One panel (panels="one", C436): levels 1 and 2 in the first column.
+
+
+  get onePanel() {
+    return this.view.current().panels === "one";
+  } // The step changed (view.js): screens are a phone idea; a desktop shows
+  // both columns at once.
+
+
+  stepChanged() {
+    if (this.wide) this.screen = "first";
+  } // What a root opens in one panel: the page's object menu when the root
+  // holds the page and the page has one, else the root's rows; null for a
+  // root that is a page.
+
+
+  branchOf(root) {
+    if (!root || root.kind !== "root") return null;
+    const object = this.objectMenu();
+    if (object && root.key !== FAVOURITES_ROOT && this.holdsCurrent(root)) return {
+      object
+    };
+    const rows = this.rowsOf(root);
+    if (root.key === FAVOURITES_ROOT || rows.length) return {
+      rows
+    };
+    return null;
+  } // Runs once after the next drawing.
+
+
+  whenDrawn(callback) {
+    this._drawn.push(callback);
+
+    this.update("focus");
+  } // The profile menu's «Вид меню» (C436 section 6).
+
+
+  chooseFirstLevel(value) {
+    return this.view.choose(value);
   } // A page was opened. The column the person has open stays when it holds
   // the page -- a row clicked in it only moves the current mark, the column
   // is not drawn again (AM-58: it vanished for 2-3 frames and the page slid
@@ -2306,6 +3034,7 @@ class NavigationController {
 
   shownColumn() {
     if (this.edit?.on) return this.openRoot;
+    if (this.onePanel && this.wide) return null;
     if (this.wide && !this.columnOpen) return null;
     if (this.openRoot) return this.openRoot;
     if (this.objectMenu()) return OBJECT_MENU;
@@ -2317,7 +3046,7 @@ class NavigationController {
 
 
   columnState() {
-    if (!this.wide) return "none";
+    if (!this.wide || this.onePanel) return "none";
     if (this.shownColumn()) return "open";
     return this.pageColumn() || this.openRoot ? "hidden" : "none";
   } // What the second column would hold if it were open: the button that
@@ -2339,10 +3068,9 @@ class NavigationController {
     this.element.removeEventListener("focusin", this._onPrefetch);
     globalThis.removeEventListener?.("resize", this._onWindowResize);
     cancelAnimationFrame(this._fitFrame);
-    this.wideMedia?.removeEventListener?.("change", this._onWideChange);
+    this.view.dispose();
     document.removeEventListener("keydown", this._onKeyDown, true);
     document.removeEventListener("sf-region-load", this._onRegionLoad);
-    this.wideMedia = null;
   }
 
   text(key) {
@@ -2624,7 +3352,9 @@ class NavigationController {
   // opened. On a phone it is the second screen.
 
 
-  openRootColumn(key) {
+  openRootColumn(key, {
+    fromOverlay = false
+  } = {}) {
     if (this.edit?.on) {
       this.openRoot = this.openRoot === key && this.wide ? null : key;
       this.filter = "";
@@ -2645,9 +3375,9 @@ class NavigationController {
 
 
     const shown = this.shownColumn();
-    const pageRoot = this.pageRoot()?.key ?? null;
+    const pageRoot = this.pageRoot()?.key ?? null; // A press from the overlay always shows the root (see view.markOverlayPress).
 
-    if (shown === key || shown === OBJECT_MENU && this.holdsCurrent(this.rootByKey(key) ?? {}) && !this.openRoot) {
+    if (!fromOverlay && (shown === key || shown === OBJECT_MENU && this.holdsCurrent(this.rootByKey(key) ?? {}) && !this.openRoot)) {
       this.openRoot = null;
       this.setColumnOpen(false);
     } else if (key === pageRoot && !this.objectMenu()) {
@@ -2758,7 +3488,15 @@ class NavigationController {
     event?.preventDefault?.();
 
     if (row.kind === "root") {
-      this.openRootColumn(row.key);
+      if (this.onePanel && this.wide && !this.edit?.on) {
+        if (this.branchOf(row) && this.view.pressRailRoot(row, event)) return;
+        this.openBranch(row);
+        return;
+      }
+
+      this.openRootColumn(row.key, {
+        fromOverlay: this.view.takeOverlayPress?.() ?? false
+      });
       return;
     }
 
@@ -2793,9 +3531,58 @@ class NavigationController {
       };
       this.pageOpened();
       if (!this.wide) this.screen = "first";
+      this.leftByLink();
       this.update("open");
       if (region) globalThis.SF.RegionNavigation.navigate(new URL(href, globalThis.location.href).href);
     }
+  } // A followed link closes what stands over the page: the overlay, a
+  // flyout and the phone's drawer (C436 section 5).
+
+
+  leftByLink() {
+    this.view.setOverlay(false, "user");
+    this.view.setFlyout("", "user");
+    this.view.setDrawer(false, "user");
+  } // A root of one panel (C436, panels="one"): branches inline unfold it in
+  // place, drill go inside it, flyout (the rail) open its panel beside it.
+  // A root with nothing to open is the page it names.
+
+
+  openBranch(row) {
+    if (!this.branchOf(row)) {
+      this.openRootColumn(row.key);
+      return;
+    }
+
+    const branches = this.view.current().branches;
+
+    if (branches === "flyout") {
+      this.view.setFlyout(this.view.flyout === row.key ? "" : row.key, "user");
+      if (this.view.flyout) this.whenDrawn(() => this.view.flyoutElement()?.querySelector("a[href], button")?.focus({
+        preventScroll: true
+      }));
+      return;
+    }
+
+    if (branches === "drill") {
+      this.view.setDrill(row.key, "user");
+      this.whenDrawn(() => this.element.querySelector("[data-sf-admin-nav-drill-back]")?.focus({
+        preventScroll: true
+      }));
+      return;
+    }
+
+    this.view.toggleInline(row.key, "user");
+  }
+
+  drillBack() {
+    const key = this.view.drill;
+    if (!key) return false;
+    this.view.setDrill("", "user");
+    this.whenDrawn(() => this.element.querySelector(`[data-sf-admin-nav-one] a.sf-admin-nav-row--first[data-key="${CSS.escape(key)}"]`)?.focus({
+      preventScroll: true
+    }));
+    return true;
   } // sf-admin-menu-navigate, cancelable (AS-6): false when a listener refused.
 
 
@@ -2838,6 +3625,8 @@ class NavigationController {
       if (!this.wide) this.screen = "second";
       this.update("open");
     }
+
+    this.leftByLink();
 
     if (region) {
       event?.preventDefault?.();
@@ -4398,8 +5187,14 @@ class NavigationController {
   rendered() {
     const state = this.edit?.on ? "open" : this.columnState();
     if (this.element.getAttribute("data-column") !== state) this.element.setAttribute("data-column", state);
+    this.view.syncView();
+    this.view.syncLayers();
     this.fitRail();
     if (this.pendingFocus) this.focusPending();
+
+    const drawn = this._drawn.splice(0);
+
+    for (const callback of drawn) callback();
   }
 
   shownRoot() {
@@ -4408,7 +5203,23 @@ class NavigationController {
   }
 
   context() {
+    const view = this.view.current();
     return {
+      view,
+      onePanel: view.panels === "one",
+      side: view.side,
+      hosted: this.view.hosted,
+      drawer: view.firstLevel === "drawer" && !this.view.hosted,
+      drawerOpen: this.view.drawerOpen,
+      overlayOpen: this.view.overlayOpen && view.firstLevel === "overlay",
+      flyout: this.view.flyout,
+      drill: this.view.drill,
+      inline: this.view.inlineState,
+      mirror: false,
+      pinLabel: this.text(view.firstLevel === "expanded" ? "pinCollapse" : "pinExpand"),
+      // A page that opens the menu from its own button (open) owns the
+      // phone's opener: the menu draws no «Меню» button of its own.
+      pageOpens: Boolean(this.element._sfOpenGiven || this.element.hasAttribute("open")),
       controller: this,
       text: key => this.text(key),
       status: this.status,
@@ -4445,7 +5256,26 @@ class NavigationController {
 
 function skeletonColumns(element) {
   if (element?.getAttribute?.("expected-columns") === "1") return 1;
+  if (element?.getAttribute?.("panels") === "one") return 1;
   return preferences()?.read(MENU_PREFERENCE)?.second === false ? 1 : 2;
+} // The first paint's view (C436 section 10): the person's kept choice over the
+// first-level attribute, read before the menu has drawn (SF.Preferences reads
+// a page's printed data-sf-preferences first), so the skeleton has the
+// footprint the answered menu takes: the expanded column, or the rail; on a
+// phone the «Меню» button of a menu no page frame hosts.
+
+function skeletonView(element) {
+  const written = (0,_view_js__WEBPACK_IMPORTED_MODULE_7__.writtenView)(element, preferences()?.read(MENU_PREFERENCE)?.firstLevel);
+  let expanded = written.firstLevel === "expanded"; // One panel: Cmd/Ctrl+B's kept other form.
+
+  const kept = preferences()?.read(MENU_PREFERENCE) ?? {};
+  if (written.panels === "one" && kept.collapsed === true && kept.from === written.firstLevel) expanded = !expanded;
+  return {
+    expanded,
+    button: !(0,_view_js__WEBPACK_IMPORTED_MODULE_7__.hostingShell)(element) && !element?.hasAttribute?.("open"),
+    side: written.side,
+    adapt: written.adapt
+  };
 }
 __webpack_async_result__();
 } catch(e) { __webpack_async_result__(e); } });
@@ -5313,7 +6143,7 @@ function renderSearchRow(context) {
   if (!controller.offers("search")) return lit__WEBPACK_IMPORTED_MODULE_0__.nothing; // No key hints on a phone (AM-4): there is no keyboard to press them.
 
   return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<a class="sf-admin-nav-row sf-admin-nav-row--first" href="#" role="button"
-        aria-haspopup="dialog"
+        aria-haspopup="dialog" data-mirror="sf:search"
         aria-keyshortcuts=${(0,_component_kbd_js_shortcut__WEBPACK_IMPORTED_MODULE_2__.ariaKeyShortcuts)((0,_component_kbd_js_shortcut__WEBPACK_IMPORTED_MODULE_2__.parseShortcut)(shortcut)) || lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
         data-tooltip=${(0,_tips_js__WEBPACK_IMPORTED_MODULE_1__.tip)(context, "search", text("search"), shortcut)}
         aria-label=${compact ? text("search") : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
@@ -5456,7 +6286,7 @@ function renderSite(context) {
   const switchable = controller.canSwitchSite();
   const tipId = (0,_tips_js__WEBPACK_IMPORTED_MODULE_9__.tip)(context, "site", site.label);
   const trigger = (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`
-        <button type="button" class="sf-admin-nav-site-trigger"
+        <button type="button" class="sf-admin-nav-site-trigger" data-mirror="sf:site"
             aria-haspopup=${switchable ? "menu" : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
             aria-expanded=${switchable ? "false" : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
             aria-label=${compact ? site.label : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
@@ -5509,15 +6339,20 @@ function renderFirstRow(context, row) {
 
   if (row.kind === "link") {
     return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<a class="sf-admin-nav-row sf-admin-nav-row--first" href=${row.href ?? "#"} target="_blank" rel="noopener"
-            data-key=${row.key} data-tooltip=${(0,_tips_js__WEBPACK_IMPORTED_MODULE_9__.tip)(context, row.key, row.label)} aria-label=${compact ? `${row.label}, ${text("external")}` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}>
+            data-key=${row.key} data-mirror=${row.key} data-tooltip=${(0,_tips_js__WEBPACK_IMPORTED_MODULE_9__.tip)(context, row.key, row.label)} aria-label=${compact ? `${row.label}, ${text("external")}` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}>
             ${icon(row.icon, "sf-admin-nav-row-icon")}
             ${compact ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-admin-nav-row-label">${row.label}</span>
                 ${icon("north_east", "sf-admin-nav-row-chevron")}<span class="sr-only">, ${text("external")}</span>`}
         </a>`;
   }
 
-  const opens = row.kind === "root";
-  const open = opens && openRoot?.key === row.key; // One current mark (AM-26): the page's own row takes the plate; a root
+  const opens = row.kind === "root"; // One panel (C436): a root unfolds in place (inline), goes inside (drill)
+  // or opens its flyout beside the rail; two panels: its column.
+
+  const branches = context.onePanel ? context.view?.branches : "column";
+  const branch = context.onePanel && opens ? controller.branchOf(row) : null;
+  const open = opens && (context.onePanel ? branches === "inline" ? context.inline?.has(row.key) : branches === "flyout" && context.flyout === row.key : openRoot?.key === row.key);
+  const chevron = !opens || context.onePanel && !branch ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : icon(branches === "inline" ? open ? "expand_less" : "expand_more" : "chevron_right", "sf-admin-nav-row-chevron"); // One current mark (AM-26): the page's own row takes the plate; a root
   // whose rows hold the page is told as current to a screen reader
   // (aria-current="true", AM-37) and on the rail takes the filled square
   // (C354), unless another root's column holds the page. Its glyph is the
@@ -5529,13 +6364,14 @@ function renderFirstRow(context, row) {
   return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<a class="sf-admin-nav-row sf-admin-nav-row--first"
         href=${row.href ?? "#"}
         role=${opens ? "button" : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
-        aria-expanded=${opens ? String(open) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+        aria-expanded=${opens && branches !== "drill" && (!context.onePanel || branch) ? String(Boolean(open)) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
         aria-current=${current ? "page" : holds ? "true" : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
         data-key=${row.key}
+        data-mirror=${row.key}
         data-current=${current ? "true" : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
         data-holds-current=${holds ? "true" : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
         data-open=${open ? "true" : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
-        data-tooltip=${(0,_tips_js__WEBPACK_IMPORTED_MODULE_9__.tip)(context, row.key, row.label)}
+        data-tooltip=${(0,_tips_js__WEBPACK_IMPORTED_MODULE_9__.tip)(context, row.key, (0,_counter_js__WEBPACK_IMPORTED_MODULE_4__.nameWithCounter)(row.label, railCounter(row)))}
         aria-label=${compact ? (0,_counter_js__WEBPACK_IMPORTED_MODULE_4__.nameWithCounter)(row.label, railCounter(row)) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
         @contextmenu=${event => onRootContextMenu(context, row, event)}
         @keydown=${event => onRootKeydown(context, row, event)}
@@ -5548,7 +6384,7 @@ function renderFirstRow(context, row) {
   })}
             <span class="sf-admin-nav-row-label">${row.label}</span>
             ${attention(row)}
-            ${opens ? icon("chevron_right", "sf-admin-nav-row-chevron") : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}`}
+            ${chevron}`}
     </a>`;
 } // «…» (AM-27): the roots the rail has no room for, in a short menu; the
 // current page's root always stays on the rail.
@@ -5562,7 +6398,7 @@ function renderOverflow(context) {
     overflowRoots
   } = context;
   if (!compact || !overflowRoots.length) return lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
-  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<button type="button" class="sf-admin-nav-row sf-admin-nav-row--first sf-admin-nav-more"
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<button type="button" class="sf-admin-nav-row sf-admin-nav-row--first sf-admin-nav-more" data-mirror="sf:more"
         aria-haspopup="menu" aria-expanded="false" aria-label=${text("moreSections")}
         data-tooltip=${(0,_tips_js__WEBPACK_IMPORTED_MODULE_9__.tip)(context, "more", text("moreSections"))}
         @click=${event => controller.openOverflow(event.currentTarget)}>
@@ -5585,7 +6421,7 @@ function renderNotifications(context, notifications) {
   const name = (0,_counter_js__WEBPACK_IMPORTED_MODULE_4__.nameWithCounter)(text("notifications"), counter);
   return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<button type="button" class="sf-admin-nav-row sf-admin-nav-row--first sf-admin-nav-bell"
         aria-haspopup="dialog" aria-expanded="false" aria-label=${compact ? name : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
-        data-key="sf:notifications" data-tooltip=${(0,_tips_js__WEBPACK_IMPORTED_MODULE_9__.tip)(context, "notifications", text("notifications"))}
+        data-key="sf:notifications" data-mirror="sf:notifications" data-tooltip=${(0,_tips_js__WEBPACK_IMPORTED_MODULE_9__.tip)(context, "notifications", name)}
         @click=${event => controller.toggleNotifications(event.currentTarget)}>
         ${compact ? railIcon("notifications", counter, {
     count: true
@@ -5723,7 +6559,7 @@ function renderHideColumn(context) {
     always: true,
     arrow: "top-center"
   })}
-        @click=${() => controller.hideColumn()}>${icon("left_panel_close", "sf-admin-nav-row-icon")}</button>`;
+        @click=${() => controller.hideColumn()}>${icon("left_panel_close", "sf-admin-nav-row-icon sf-admin-nav-side-icon")}</button>`;
 } // The object menu (navigation.context): «← back» to the list it came from,
 // the object's title, under it its status and subtitle, then its groups of
 // rows. On a phone it is the screen the menu opens on, with a button to the
@@ -5801,9 +6637,183 @@ function renderSecondColumn(context) {
                 @input=${event => controller.setFilter(event.target?.value ?? event.detail?.value ?? "")}></sf-input>
         </div>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
         ${context.edit.on ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-admin-nav-scroll">
-            ${rows.length ? rows.map(row => renderRow(context, row)) : (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<sf-empty-state class="sf-admin-nav-empty" layout="inline" kind=${favourites && !filter ? "empty" : "nothing-found"} size="1/2"
+            ${rows.length ? rows.map(row => renderRow(context, row)) : (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<sf-empty-state class="sf-admin-nav-empty" layout="inline" kind=${favourites && !filter ? "no-data" : "nothing-found"} size="1/2"
                     text=${favourites && !filter ? text("favouritesEmpty") : text("nothingFound")}></sf-empty-state>`}
         </div>`}
+    </div>`;
+} // ─── C436: one panel, the overlay, the flyout and the phone drawer ─────────
+// What a root opens in one panel: the page's object menu when the root holds
+// the page, else the root's rows (levels 3-4 unfold in place in them, C24).
+
+
+function renderBranch(context, root, branch) {
+  if (branch?.object) {
+    const menu = branch.object;
+    return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`${menu.groups.map((group, index) => (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`
+            ${group.label ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-admin-nav-heading">${group.label}</div>` : index > 0 ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<hr class="sf-admin-nav-divider">` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+            ${group.items.map(item => renderObjectRow(context, item, menu.current))}`)}`;
+  }
+
+  const rows = branch?.rows ?? [];
+
+  if (!rows.length) {
+    return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<sf-empty-state class="sf-admin-nav-empty" layout="inline" kind="no-data" size="1/2"
+            text=${context.text("favouritesEmpty")}></sf-empty-state>`;
+  }
+
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`${rows.map(row => renderRow(context, row))}`;
+} // The first column of one panel (panels="one"): the roots, a root's rows
+// unfolded under it (inline), or a root gone inside with «Назад» (drill).
+// Narrow (rail, the overlay's rail) it is the rail of squares, a root's rows
+// in a flyout beside it.
+
+
+function renderOneColumn(context) {
+  const {
+    controller,
+    compact,
+    text,
+    view
+  } = context;
+  const drilled = !compact && view.branches === "drill" && context.drill ? controller.rootByKey(context.drill) : null;
+  const drilledBranch = drilled ? controller.branchOf(drilled) : null;
+
+  if (drilled && drilledBranch) {
+    return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-admin-nav-first" data-sf-admin-nav-one>
+            ${renderSite(context)}
+            <div class="sf-admin-nav-scroll" role="group" aria-label=${drilled.label}>
+                <div class="sf-admin-nav-item" data-depth="0"><a class="sf-admin-nav-row" href="#" role="button"
+                    data-sf-admin-nav-drill-back
+                    @click=${event => {
+      event.preventDefault();
+      controller.drillBack();
+    }}>
+                    ${icon("arrow_back", "sf-admin-nav-row-icon")}
+                    <span class="sf-admin-nav-row-label">${text("back")}</span>
+                </a></div>
+                <div class="sf-admin-nav-heading">${drilled.label}</div>
+                ${renderBranch(context, drilled, drilledBranch)}
+            </div>
+            ${renderBottom(context)}
+        </div>`;
+  }
+
+  const row = one => {
+    const unfolded = !compact && view.branches === "inline" && one.kind === "root" && context.inline?.has(one.key);
+    const branch = unfolded ? controller.branchOf(one) : null;
+    return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`${renderFirstRow(context, one)}${branch ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-admin-nav-children" role="group" aria-label=${one.label}>${renderBranch(context, one, branch)}</div>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}`;
+  };
+
+  const site = controller.siteRoots();
+  const install = controller.installRoots();
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-admin-nav-first" data-sf-admin-nav-one data-compact=${compact ? "true" : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}>
+        ${renderSite(context)}
+        <div class="sf-admin-nav-scroll">
+            <div class="sf-admin-nav-rows">
+                ${(0,_palette__WEBPACK_IMPORTED_MODULE_3__.renderSearchRow)(context)}
+                ${site.map(row)}
+            </div>
+            ${install.length ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<hr class="sf-admin-nav-divider">
+                <div class="sf-admin-nav-rows">${install.map(row)}</div>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+            ${renderOverflow(context)}
+        </div>
+        ${renderBottom(context)}
+        ${context.wide ? renderPin(context) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+    </div>`;
+} // The pin button of one panel (C436 section 6): the same as Cmd/Ctrl+B for a
+// mouse and a finger, aria-pressed while the menu stands in its other form.
+
+
+function renderPin(context) {
+  const {
+    controller,
+    view,
+    compact
+  } = context;
+  const expanded = view.firstLevel === "expanded";
+  const label = context.pinLabel;
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-admin-nav-pin-row"><button type="button" class="sf-admin-nav-row sf-admin-nav-row--first sf-admin-nav-pin"
+        aria-pressed=${view.collapsed ? "true" : "false"} aria-label=${label}
+        data-mirror="sf:pin"
+        data-tooltip=${compact ? (0,_tips_js__WEBPACK_IMPORTED_MODULE_9__.tip)(context, "pin", label, context.columnShortcut) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+        @click=${() => controller.view.shortcut("user")}>
+        ${icon(expanded ? "left_panel_close" : "left_panel_open", "sf-admin-nav-row-icon sf-admin-nav-side-icon")}
+        ${compact ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-admin-nav-row-label">${label}</span>`}
+    </button></div>`;
+} // The overlay (first-level="overlay"): the expanded first level drawn over
+// the content from the rail's own area, in the top layer, so the content does
+// not move (C436 section 10). Its first-level rows stand where the rail's
+// squares stand (navigation.css). Two panels: a picture of the rail's
+// controls (aria-hidden, the rail keeps the focus and the names with the
+// counts; a press on a row presses the rail control of that row's key). One
+// panel: the real menu, the focus moves into it.
+
+
+function renderOverlay(context) {
+  if (!context.overlayOpen) return lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
+  const two = !context.onePanel;
+  const inner = { ...context,
+    compact: false,
+    mirror: two,
+    tips: null
+  };
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-admin-nav-overlay" data-sf-admin-nav-overlay data-side=${context.side}
+        aria-hidden=${two ? "true" : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+        @click=${two ? {
+    handleEvent: event => context.controller.view.mirrorPress(event),
+    capture: true
+  } : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+        @contextmenu=${two ? {
+    handleEvent: event => context.controller.view.mirrorContextMenu(event),
+    capture: true
+  } : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}>
+        ${two ? renderFirstColumn(inner) : renderOneColumn(inner)}
+    </div>`;
+} // A rail root's flyout (one panel, branches flyout, R7): its rows beside it.
+
+
+function renderFlyout(context) {
+  const {
+    controller,
+    flyout
+  } = context;
+  if (!flyout || !context.compact) return lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
+  const root = controller.rootByKey(flyout);
+  const branch = controller.branchOf(root);
+  if (!root || !branch) return lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-admin-nav-flyout" data-sf-admin-nav-flyout=${root.key} role="group" aria-label=${root.label}>
+        <div class="sf-admin-nav-second-head"><div class="sf-admin-nav-second-title">
+            <span class="sf-admin-nav-second-label">${root.label}</span></div></div>
+        <div class="sf-admin-nav-scroll">${renderBranch(context, root, branch)}</div>
+    </div>`;
+} // The phone's «Меню» (R11): the button in the flow, the drawer from the
+// menu's edge in the top layer, a layer of the one stack (view.js).
+
+
+function renderMenuButton(context) {
+  const {
+    controller,
+    text,
+    drawerOpen
+  } = context;
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<button type="button" class="sf-admin-nav-menu-button" aria-haspopup="dialog"
+        aria-expanded=${drawerOpen ? "true" : "false"} aria-controls=${`${context.tipPrefix}-drawer`}
+        @click=${() => controller.view.setDrawer(!drawerOpen, "user")}>
+        ${icon("menu", "sf-admin-nav-row-icon")}<span class="sf-admin-nav-row-label">${text("menu")}</span>
+    </button>`;
+}
+
+function renderDrawer(context, screens) {
+  const {
+    controller,
+    text
+  } = context;
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-admin-nav-drawer" data-sf-admin-nav-drawer data-side=${context.side}>
+        <div class="sf-admin-nav-drawer-scrim" @click=${() => controller.view.setDrawer(false, "user", {
+    focusBack: true
+  })}></div>
+        <div class="sf-admin-nav-drawer-panel" id=${`${context.tipPrefix}-drawer`} role="dialog" aria-modal="true"
+            aria-label=${text("menu")} tabindex="-1">${screens}</div>
     </div>`;
 } // The menu until the host answers (and before a host is connected, for a menu
 // whose entries come from the port): its own rows with bars where the icon and
@@ -5820,26 +6830,38 @@ function renderSecondColumn(context) {
 const SKELETON_ROWS = 6;
 function renderNavigationSkeleton({
   text,
-  columns = 2
+  columns = 2,
+  expanded = false,
+  button = false,
+  side = "start",
+  adapt = "auto"
 }) {
   const widths = ["w-3/4", "w-1/2", "w-2/3", "w-1/2", "w-3/4", "w-2/5"];
 
   const row = (width, rail) => (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-admin-nav-item"><div class="sf-admin-nav-row sf-admin-nav-row--first" aria-hidden="true">
         <div class="sf-skeleton sf-skeleton--animation-pulse"><div class="sf-skeleton-circle sf-skeleton-icon"></div></div>
-        ${rail ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-skeleton sf-skeleton--animation-pulse" style="flex:1"><div class="sf-skeleton-text sf-skeleton-text--size-1/2 ${width}"></div></div>`}</div></div>`;
+        ${rail ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-skeleton sf-skeleton--animation-pulse" style="flex:1"><div class="sf-skeleton-text sf-skeleton-text--size-1/2 ${width}"></div></div>`}</div></div>`; // The first level as it will be drawn (C436): the rail (rail, overlay) or
+  // the expanded column, the width before the sheet has arrived; on a
+  // tablet the sheet draws an expanded first level as the rail (R10).
+
 
   const column = name => {
-    const rail = name === "first";
+    const rail = name === "first" && !expanded;
+    const style = name === "second" ? "inline-size: var(--sf-admin-nav-skeleton-second, var(--sf-f6)); flex: none" : rail ? "inline-size: var(--sf-admin-nav-skeleton-rail, var(--sf-d4)); flex: none" : "inline-size: var(--sf-admin-nav-skeleton-first, var(--sf-f6)); flex: none";
     return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class=${`sf-admin-nav-${name}`} data-compact=${rail ? "true" : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
-            style=${rail ? "inline-size: var(--sf-admin-nav-skeleton-rail, var(--sf-d4)); flex: none" : "inline-size: var(--sf-admin-nav-skeleton-second, var(--sf-f6)); flex: none"}><div class="sf-admin-nav-scroll">
+            style=${style}><div class="sf-admin-nav-scroll">
         <div class="sf-admin-nav-rows">${Array.from({
       length: SKELETON_ROWS
     }, (_, at) => row(widths[at % widths.length], rail))}</div></div></div>`;
-  };
+  }; // A menu no page frame hosts is a «Меню» button on a phone (R11): the
+  // skeleton holds the button's box there, by the sheet's phone rule.
+
 
   return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<nav class="sf-admin-nav sf-admin-nav--skeleton" aria-busy="true" aria-label=${text("menu")} data-columns=${String(columns)}
+        data-first=${expanded ? "expanded" : "rail"} data-adapt=${adapt} data-side=${side} data-button=${button ? "true" : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
         style="display: flex">
         ${column("first")}${columns === 1 ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : column("second")}
+        ${button ? (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-admin-nav-menu-button" aria-hidden="true">${icon("menu", "sf-admin-nav-row-icon")}<span class="sf-admin-nav-row-label">${text("menu")}</span></span>` : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
         <span class="sr-only" role="status">${text("loading")}</span></nav>`;
 }
 function renderNavigationTemplate(context) {
@@ -5862,17 +6884,46 @@ function renderNavigationTemplate(context) {
       if (event.detail?.id === "retry") controller.load("requested");
     }}></sf-empty-state>
         </div></nav>`;
-  } // On a phone the two columns are two screens; the second has «←».
+  }
 
+  const one = context.onePanel && !context.edit.on;
 
-  const phoneSecond = !wide && screen === "second";
-  const first = phoneSecond ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : renderFirstColumn(context);
-  const second = wide || phoneSecond ? renderSecondColumn(context) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing; // The nav is named «Меню» (AM-37); the rail's tooltips stand after the
-  // columns, collected while they were drawn.
+  if (!wide) {
+    // On a phone the two columns are two screens; the second has «←»
+    // (two panels drill, R12). One panel keeps its branches in its column.
+    const phoneSecond = !one && screen === "second";
+    const screens = one ? renderOneColumn(context) : (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`${phoneSecond ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : renderFirstColumn(context)}${phoneSecond ? renderSecondColumn(context) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}`; // A menu no page frame hosts is a «Меню» button and its drawer (R11);
+    // in sf-admin-shell the frame's phone menu is the drawer and the
+    // screens are drawn in place.
 
-  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<nav class="sf-admin-nav" aria-label=${text("menu")} data-wide=${wide ? "true" : "false"} data-compact=${compact ? "true" : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}>
+    if (context.drawer) {
+      return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<nav class="sf-admin-nav" aria-label=${text("menu")} data-wide="false" data-drawer="true" data-side=${context.side}>
+                ${context.pageOpens ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : renderMenuButton(context)}
+                ${context.drawerOpen ? renderDrawer(context, screens) : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+                ${(0,_palette__WEBPACK_IMPORTED_MODULE_3__.renderPalette)(context)}
+                ${(0,_tips_js__WEBPACK_IMPORTED_MODULE_9__.renderTips)(context)}
+            </nav>`;
+    }
+
+    return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<nav class="sf-admin-nav" aria-label=${text("menu")} data-wide="false" data-side=${context.side}>
+            ${screens}
+            ${(0,_palette__WEBPACK_IMPORTED_MODULE_3__.renderPalette)(context)}
+            ${(0,_tips_js__WEBPACK_IMPORTED_MODULE_9__.renderTips)(context)}
+        </nav>`;
+  }
+
+  const first = one ? renderOneColumn(context) : renderFirstColumn(context);
+  const second = one ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : renderSecondColumn(context); // The nav is named «Меню» (AM-37); the rail's tooltips stand after the
+  // columns, collected while they were drawn; the overlay and a flyout
+  // after them, lifted into the top layer when open.
+
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<nav class="sf-admin-nav" aria-label=${text("menu")} data-wide="true" data-compact=${compact ? "true" : lit__WEBPACK_IMPORTED_MODULE_0__.nothing}
+        data-side=${context.side} data-panels=${one ? "one" : "two"}>
+        ${context.hosted || context.pageOpens ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : renderMenuButton(context)}
         ${first}
         ${second}
+        ${renderOverlay(context)}
+        ${renderFlyout(context)}
         ${(0,_palette__WEBPACK_IMPORTED_MODULE_3__.renderPalette)(context)}
         ${(0,_tips_js__WEBPACK_IMPORTED_MODULE_9__.renderTips)(context)}
     </nav>`;
@@ -5903,26 +6954,1033 @@ lit__WEBPACK_IMPORTED_MODULE_0__ = __webpack_async_dependencies_result__[0];
 // surfaces are collected while the menu draws and stand together at its end;
 // they are placed fixed, so the rail's scroll box does not cut them. Off the
 // rail nothing has a tooltip: the names are written.
+//
+// The tooltip says what the control's name says (C436 section 11, DEV
+// msg-b9e6adf0): a rail row whose name carries a count or a status
+// («История, 12 непрочитанных») shows the same words, not the bare label. It
+// stands on the side away from the menu's edge: the end of a menu at the
+// start, the start of a menu at the end (side="end").
+//
+// While the overlay stands open over the rail (first-level="overlay") the
+// rail has no tooltips: the overlay already writes each name with its count,
+// and a rail tooltip rising under a resting pointer covered the very name the
+// pointer was on (DEV return R1, 2026-11-29). The control's link is not drawn
+// (data-tooltip absent), so SIMAI Framework's controller drops it with its
+// pending timer; it is linked again when the overlay closes or is held
+// closed. The surfaces stay where they are, hidden from the start (hidden is
+// what the controller gives back when it lets a control go), so nothing is
+// added to the menu's row while it draws.
 
 function tip(context, key, text, shortcut = null, {
   always = false,
-  arrow = "inline-start"
+  arrow = null
 } = {}) {
   if (!context.compact && !always || !text || !Array.isArray(context.tips)) return lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
   const id = `${context.tipPrefix}-${context.tips.length + 1}`;
+  const away = context.side === "end" ? "inline-end" : "inline-start";
   context.tips.push({
     id,
     key,
     text,
     shortcut,
-    arrow
+    arrow: arrow ?? away
   });
-  return id;
+  return context.overlayOpen && !always ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : id;
 }
 function renderTips(context) {
   if (!context.tips?.length) return lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
-  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-admin-nav-tips">${context.tips.map(entry => (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<sf-tooltip id=${entry.id}
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-admin-nav-tips">${context.tips.map(entry => (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<sf-tooltip id=${entry.id} hidden
         appearance="dark" arrow=${entry.arrow || "inline-start"} text=${entry.text} shortcut=${entry.shortcut || lit__WEBPACK_IMPORTED_MODULE_0__.nothing}></sf-tooltip>`)}</div>`;
+}
+__webpack_async_result__();
+} catch(e) { __webpack_async_result__(e); } });
+
+/***/ },
+
+/***/ "36582c23aac7"
+(module, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.a(module, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   AdminMenuView: () => (/* binding */ AdminMenuView),
+/* harmony export */   MENU_FIRST_LEVELS: () => (/* reexport safe */ _core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_0__.MENU_FIRST_LEVELS),
+/* harmony export */   hostingShell: () => (/* binding */ hostingShell),
+/* harmony export */   writtenView: () => (/* binding */ writtenView)
+/* harmony export */ });
+/* harmony import */ var _core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("a28baf77341d");
+/* harmony import */ var _core_js_position_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("116963e5e31b");
+/* harmony import */ var _core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("18003344cff0");
+var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_core_js_position_js__WEBPACK_IMPORTED_MODULE_1__, _core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_2__]);
+([_core_js_position_js__WEBPACK_IMPORTED_MODULE_1__, _core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_2__] = __webpack_async_dependencies__.then ? (await __webpack_async_dependencies__)() : __webpack_async_dependencies__);
+/* harmony import */ var _core_js_position_js__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(_core_js_position_js__WEBPACK_IMPORTED_MODULE_1__);
+/* harmony import */ var _core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_2___default = /*#__PURE__*/__webpack_require__.n(_core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_2__);
+// The first-level view of sf-admin-menu (owner decision C436, normative text
+// ui-control control/smart-architecture/standard/menu-c436.md, the admin
+// part): the menu takes SIMAI Framework's navigation base
+// (core/js/menu-view.js) -- the resolution of the written view into the drawn
+// one (rules R1-R15), the width step, the one Cmd/Ctrl+B of the page, the
+// rest intent a mouse opens layers with, the reflected state -- and the
+// Framework's layer stack and top layer for what it draws over the page. It
+// keeps none of their logic: a fix to a rule, a timing or the shortcut is the
+// base's (C178, fix in the lowest owning layer).
+//
+// What is the admin's own here: the person's choice of the view in the
+// profile menu («Вид меню», SF.Preferences key sf-admin-menu/main, field
+// firstLevel; the person's choice beats the first-level attribute, which is
+// the product's default), the two panels (the rail and the section column),
+// the overlay over the rail, the one-panel branches and the phone drawer of
+// a menu no page frame hosts.
+
+
+
+ // A page frame that hosts the menu on a phone: sf-admin-shell's phone menu is
+// the drawer (its top line's button opens it), so the menu draws its screens
+// in place there and never a second drawer (C436 resolved ambiguity 3).
+
+function hostingShell(element) {
+  return element?.closest?.("sf-admin-shell") ?? null;
+}
+/** The written view of the element, in the base's vocabulary. */
+
+function writtenView(element, choice = "") {
+  const person = _core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_0__.MENU_FIRST_LEVELS.includes(choice) ? choice : "";
+  const attribute = element?.getAttribute?.("first-level") ?? "";
+  return {
+    tag: "sf-admin-menu",
+    firstLevel: person || (_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_0__.MENU_FIRST_LEVELS.includes(attribute) ? attribute : "overlay"),
+    panels: element?.getAttribute?.("panels") === "one" ? "one" : "two",
+    branches: element?.getAttribute?.("branches") ?? "inline",
+    side: element?.getAttribute?.("side") === "end" ? "end" : "start",
+    adapt: element?.getAttribute?.("adapt") === "none" ? "none" : "auto",
+    orientation: "vertical",
+    collapse: "auto",
+    written: {
+      firstLevel: Boolean(person) || element?.hasAttribute?.("first-level"),
+      branches: Boolean(element?.hasAttribute?.("branches")),
+      side: Boolean(element?.hasAttribute?.("side"))
+    }
+  };
+} // The view state the controller keeps: the step and the input in use (watched
+// through the base), the open layers, and the one-panel branches.
+
+class AdminMenuView {
+  constructor(controller) {
+    this.controller = controller;
+    const element = controller.element;
+    this.step = (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_0__.menuStep)();
+    this.touch = false;
+    this.overlayOpen = false; // After Escape the overlay rests closed until the focus has left the
+    // rail (section 6).
+
+    this.overlayHold = false;
+    this.drawerOpen = false; // One panel: the roots unfolded in place, the root gone inside (drill),
+    // the root whose flyout is open (rail only).
+
+    this.inline = new Set(); // One panel, inline: the root that holds the page stands open until
+    // the person folds it (inlineClosed); others open when pressed.
+
+    this.inlineClosed = new Set();
+    this.inlineState = {
+      has: key => this.inlineOpen(key)
+    };
+    this.drill = "";
+    this.flyout = "";
+    this.source = "";
+    this.reported = null;
+    this.layers = new Map(); // The page's open at connection opens the drawer on a phone.
+
+    this.drawerOpen = Boolean(element.open) && this.step === "phone" && !this.hosted;
+    this.stopStep = (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_0__.watchMenuStep)(step => {
+      this.step = step;
+      controller.stepChanged?.();
+      this.relayout("adapt");
+    });
+    this.stopPointer = (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_0__.watchPointerKind)(element, touch => {
+      if (touch === this.touch) return;
+      this.touch = touch;
+      this.relayout("adapt");
+    });
+    this.rest = (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_0__.watchRestIntent)({
+      roots: () => [this.railColumn(), this.overlayElement()].filter(Boolean),
+      open: () => this.setOverlay(true, "user"),
+      close: () => this.setOverlay(false, "user"),
+      grace: _core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_0__.MENU_CLOSE_GRACE.overlay,
+      isOpen: () => this.overlayOpen,
+      allowed: () => this.overlayAllowed()
+    });
+    this.flyoutRest = (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_0__.watchRestIntent)({
+      roots: () => [this.flyoutOpener(), this.flyoutElement()].filter(Boolean),
+      open: () => {},
+      close: () => this.setFlyout("", "user"),
+      grace: _core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_0__.MENU_CLOSE_GRACE.flyout,
+      isOpen: () => Boolean(this.flyout),
+      allowed: () => false
+    });
+
+    this.onPointerOver = event => this.restOnRoot(event);
+
+    element.addEventListener("pointerover", this.onPointerOver); // A press on the rail's real control (under the overlay, its strip
+    // lets the pointer through) closes the overlay and keeps it closed:
+    // what the control opens stands beside the rail, and the overlay waits
+    // until the pointer has left the rail.
+
+    this.pressHold = false;
+
+    this.onRailPress = event => {
+      if (!this.railColumn()?.contains(event.target)) return; // A pointer's press is an act, not a rest: the overlay does not
+      // open over what it opens until the pointer has left the rail. A
+      // key's press holds it as an Escape does: until the focus leaves.
+
+      if (event.detail > 0) this.pressHold = true;else if (this.overlayOpen) this.overlayHold = true;
+
+      if (this.overlayOpen) {
+        // A pointer pressed through the overlay's icon square; a key's
+        // press is on the focused rail control itself (AM-49 holds).
+        if (event.detail > 0) this.markOverlayPress();
+        this.setOverlay(false, "user");
+      }
+    };
+
+    this.onPointerOut = event => {
+      if (!this.pressHold) return;
+      const to = event.relatedTarget;
+      if (to && this.onRailOrOverlay(to)) return;
+      this.pressHold = false;
+    }; // The pointer seen anywhere off the rail and the overlay has left the
+    // rail, wherever it came from: a press made in the overlay closes it
+    // under the pointer, and the closed overlay sends no pointerout, so
+    // the section column the pointer then crosses releases the hold (DEV
+    // return R6, 2026-11-29: a press on a row's name held the overlay
+    // closed until the pointer left the whole menu).
+
+
+    this.onPointerSeen = event => {
+      if (this.pressHold && !this.onRailOrOverlay(event.target)) this.pressHold = false;
+    };
+
+    element.addEventListener("click", this.onRailPress, true);
+    element.addEventListener("pointerout", this.onPointerOut);
+    document.addEventListener("pointerover", this.onPointerSeen, true);
+
+    this.onKeyDown = event => this.keyDown(event);
+
+    element.addEventListener("keydown", this.onKeyDown);
+
+    this.onFocusIn = event => this.focusIn(event);
+
+    this.onFocusOut = event => this.focusOut(event);
+
+    document.addEventListener("focusin", this.onFocusIn);
+    document.addEventListener("focusout", this.onFocusOut);
+    this.leaveShortcut = (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_0__.registerMenuShortcut)(element, {
+      priority: 1,
+      accepts: () => controller.status === "ready" && this.current().firstLevel !== "drawer" && !controller.edit?.on,
+      toggle: ({
+        source
+      }) => this.shortcut(source)
+    });
+
+    this.onPlace = () => this.placeLayers();
+
+    globalThis.addEventListener?.("resize", this.onPlace);
+    globalThis.addEventListener?.("scroll", this.onPlace, true);
+  }
+
+  dispose() {
+    this.stopStep?.();
+    this.stopPointer?.();
+    this.rest?.destroy();
+    this.flyoutRest?.destroy();
+    this.leaveShortcut?.();
+    this.controller.element.removeEventListener("pointerover", this.onPointerOver);
+    this.controller.element.removeEventListener("click", this.onRailPress, true);
+    this.controller.element.removeEventListener("pointerout", this.onPointerOut);
+    document.removeEventListener("pointerover", this.onPointerSeen, true);
+    this.controller.element.removeEventListener("keydown", this.onKeyDown);
+    document.removeEventListener("focusin", this.onFocusIn);
+    document.removeEventListener("focusout", this.onFocusOut);
+    globalThis.removeEventListener?.("resize", this.onPlace);
+    globalThis.removeEventListener?.("scroll", this.onPlace, true);
+    clearTimeout(this.flyoutTimer);
+
+    for (const owner of [...this.layers.keys()]) this.leave(owner);
+  }
+
+  get element() {
+    return this.controller.element;
+  } // ─── what the menu draws ────────────────────────────────────────────────
+  // The person's choice in the profile menu, or "" (section 6).
+
+
+  choice() {
+    const kept = this.controller.preference?.firstLevel;
+    return _core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_0__.MENU_FIRST_LEVELS.includes(kept) ? kept : "";
+  }
+
+  written() {
+    return writtenView(this.element, this.choice());
+  } // Cmd/Ctrl+B's other form of a one-panel menu, kept with the view
+  // preference (key sf-admin-menu/main, fields collapsed and from). A kept
+  // value whose from is not the written first level now is dropped, as the
+  // base keeps sf-menu's (readMenuMemory): a changed default is not
+  // overridden by an old flip.
+
+
+  collapsed(from) {
+    const kept = this.controller.preference;
+    if (typeof kept.collapsed !== "boolean") return false;
+    if (kept.from !== from) return false;
+    return kept.collapsed;
+  } // The view the menu draws now (section 4).
+
+
+  current() {
+    const written = this.written();
+    const controller = this.controller;
+    const iconless = controller.roots?.().some(row => !["divider", "heading"].includes(row.kind) && !row.icon) ?? false;
+    return (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_0__.resolveMenuView)(written, {
+      step: this.step,
+      touch: this.touch,
+      hosted: false,
+      collapsed: written.panels === "one" && this.collapsed(written.firstLevel),
+      iconless
+    });
+  } // On a phone the menu is a drawer: a page frame's (sf-admin-shell) or its own.
+
+
+  get hosted() {
+    return Boolean(hostingShell(this.element));
+  } // Whether the first level stands in the flow as a rail of squares.
+
+
+  railDrawn(view = this.current()) {
+    return view.firstLevel === "rail" || view.firstLevel === "overlay";
+  }
+
+  overlayAllowed() {
+    const view = this.current();
+    return view.firstLevel === "overlay" && !this.controller.edit?.on && !this.touch && !this.overlayHold && !this.pressHold && !this.otherLayerOpen() && this.controller.status === "ready";
+  } // A layer that is not the menu's own (the person's menu, a row's menu,
+  // the bell's panel, the ⌘K window) is open: the overlay stays closed, so
+  // it never covers what the rail opened.
+
+
+  otherLayerOpen() {
+    const toasts = new Set((0,_core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_2__.openLayers)("toast"));
+    return (0,_core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_2__.openLayers)().some(owner => !this.layers.has(owner) && !toasts.has(owner) && owner?.isConnected !== false);
+  }
+
+  onRailOrOverlay(node) {
+    return node instanceof Node && Boolean(this.railColumn()?.contains(node) || this.overlayElement()?.contains(node));
+  }
+
+  railColumn() {
+    return this.element.querySelector(":scope > nav > .sf-admin-nav-first[data-compact='true']");
+  }
+
+  overlayElement() {
+    return this.element.querySelector(":scope > nav > [data-sf-admin-nav-overlay]");
+  }
+
+  flyoutElement() {
+    return this.element.querySelector(":scope > nav > [data-sf-admin-nav-flyout]");
+  }
+
+  flyoutOpener() {
+    if (!this.flyout) return null;
+    return this.railColumn()?.querySelector(`a.sf-admin-nav-row--first[data-key="${CSS.escape(this.flyout)}"]`) ?? null;
+  }
+
+  drawerElement() {
+    return this.element.querySelector(":scope > nav > [data-sf-admin-nav-drawer]");
+  }
+
+  drawerButton() {
+    return this.element.querySelector(":scope > nav > .sf-admin-nav-menu-button");
+  } // ─── changes ────────────────────────────────────────────────────────────
+
+
+  relayout(source) {
+    this.source = source;
+    this.closeLayers(source);
+    this.controller.update("view");
+  } // Every open layer closes: a change of the view starts from closed layers.
+
+
+  closeLayers(source = "adapt") {
+    if (this.overlayOpen) this.setOverlay(false, source);
+    if (this.flyout) this.setFlyout("", source);
+    if (this.drawerOpen && this.current().firstLevel !== "drawer") this.setDrawer(false, source);
+  } // The profile menu's «Вид меню» (section 6): the person's view, kept.
+
+
+  choose(firstLevel) {
+    if (!_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_0__.MENU_FIRST_LEVELS.includes(firstLevel)) return false;
+    this.controller.keepPreference({
+      firstLevel
+    });
+    this.relayout("user");
+    return true;
+  } // Cmd/Ctrl+B for this menu (section 6): two panels hide or show the
+  // section column (C321, column-change); one panel toggles the first level
+  // between its two forms, kept with the view preference.
+
+
+  shortcut(source = "user") {
+    const view = this.current();
+    if (view.firstLevel === "drawer") return {
+      outcome: "refused",
+      reason: "drawer"
+    };
+
+    if (view.panels === "two") {
+      this.controller.toggleColumn();
+      return {
+        outcome: "applied"
+      };
+    }
+
+    const from = this.written().firstLevel;
+    const next = !this.collapsed(from);
+    this.controller.keepPreference({
+      collapsed: next,
+      from
+    });
+    this.relayout(source === "method" ? "method" : "user");
+    return {
+      outcome: "applied"
+    };
+  }
+
+  setOverlay(open, source = "user") {
+    const next = Boolean(open) && this.current().firstLevel === "overlay" && !this.controller.edit?.on;
+    if (next === this.overlayOpen) return false;
+    this.overlayOpen = next;
+    if (!next) this.rest?.cancel();
+    this.controller.update("overlay");
+    this.element.sfEmit?.("toggle", {
+      kind: "layer",
+      layer: "overlay",
+      open: next,
+      source,
+      id: null
+    });
+    return true;
+  }
+
+  setFlyout(key, source = "user") {
+    const view = this.current();
+    const next = key && view.panels === "one" && view.branches === "flyout" ? String(key) : "";
+    if (next === this.flyout) return false;
+    const before = this.flyout;
+    this.flyout = next;
+    this.controller.update("flyout");
+    if (before) this.element.sfEmit?.("toggle", {
+      kind: "layer",
+      layer: "flyout",
+      open: false,
+      source,
+      id: before
+    });
+    if (next) this.element.sfEmit?.("toggle", {
+      kind: "layer",
+      layer: "flyout",
+      open: true,
+      source,
+      id: next
+    });
+    return true;
+  }
+
+  setDrill(key, source = "user") {
+    const next = key ? String(key) : "";
+    if (next === this.drill) return false;
+    const before = this.drill;
+    this.drill = next;
+    this.controller.update("drill");
+    this.element.sfEmit?.("toggle", {
+      kind: "layer",
+      layer: "inline",
+      open: Boolean(next),
+      source,
+      id: next || before
+    });
+    return true;
+  }
+
+  inlineOpen(key) {
+    if (this.inline.has(key)) return true;
+    if (this.inlineClosed.has(key)) return false;
+    const root = this.controller.rootByKey(key);
+    return Boolean(root && root.kind === "root" && this.controller.holdsCurrent(root));
+  }
+
+  toggleInline(key, source = "user") {
+    const open = !this.inlineOpen(key);
+
+    if (open) {
+      this.inline.add(key);
+      this.inlineClosed.delete(key);
+    } else {
+      this.inline.delete(key);
+      this.inlineClosed.add(key);
+    }
+
+    this.controller.update("inline");
+    this.element.sfEmit?.("toggle", {
+      kind: "layer",
+      layer: "inline",
+      open,
+      source,
+      id: key
+    });
+  } // The drawer of a menu no frame hosts (R11): the «Меню» button opens it,
+  // the page's open writes it.
+
+
+  setDrawer(open, source = "user", {
+    focusBack = false
+  } = {}) {
+    const next = Boolean(open) && this.current().firstLevel === "drawer" && !this.hosted;
+    if (next === this.drawerOpen) return false;
+    this.drawerOpen = next;
+    this.drawerFocusBack = !next && focusBack;
+    this.controller.update("drawer");
+    this.element.sfEmit?.("toggle", {
+      kind: "layer",
+      layer: "drawer",
+      open: next,
+      source,
+      id: null
+    }); // A page that writes open hears the drawer closed the same way.
+
+    if (!next && this.element._sfOpenGiven && this.element.open) this.element.open = false;
+    return true;
+  } // ─── input ──────────────────────────────────────────────────────────────
+  // A mouse resting on a rail root with rows opens its flyout after the
+  // rest delay; the neighbour root switches at once (section 7).
+
+
+  restOnRoot(event) {
+    this.markHover(event);
+    if (event.pointerType !== "mouse") return;
+    const view = this.current();
+    if (view.panels !== "one" || view.branches !== "flyout" || view.firstLevel !== "rail") return;
+    const row = event.target?.closest?.(".sf-admin-nav-first[data-compact='true'] a.sf-admin-nav-row--first[data-key]");
+    clearTimeout(this.flyoutTimer);
+    if (!row) return;
+    const root = this.controller.rootByKey(row.dataset.key);
+    if (!root || root.kind !== "root" || !this.controller.branchOf(root)) return;
+    if (this.flyout === root.key) return;
+
+    if (this.flyout) {
+      this.setFlyout(root.key, "user");
+      return;
+    }
+
+    this.flyoutTimer = setTimeout(() => {
+      if (row.matches(":hover")) this.setFlyout(root.key, "user");
+    }, _core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_0__.MENU_REST_DELAY);
+  } // The flyout's keys (section 6): ArrowRight (ArrowLeft in RTL) on a rail
+  // root opens it and moves the focus to its first row; ArrowLeft and
+  // Escape close it and give the focus back to the root. Drill: Escape and
+  // ArrowLeft in a root gone inside come back to it.
+
+
+  keyDown(event) {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    const view = this.current();
+    if (view.panels !== "one") return;
+    const rtl = getComputedStyle(this.element.querySelector(":scope > nav") ?? this.element).direction === "rtl";
+    const inward = rtl ? "ArrowLeft" : "ArrowRight";
+    const outward = rtl ? "ArrowRight" : "ArrowLeft";
+    const target = event.target;
+
+    if (view.branches === "flyout") {
+      const row = target?.closest?.(".sf-admin-nav-first[data-compact='true'] a.sf-admin-nav-row--first[data-key]");
+
+      if (row && event.key === inward) {
+        const root = this.controller.rootByKey(row.dataset.key);
+        if (!root || !this.controller.branchOf(root)) return;
+        event.preventDefault();
+        this.setFlyout(root.key, "user");
+        this.controller.whenDrawn(() => this.flyoutElement()?.querySelector("a[href], button")?.focus({
+          preventScroll: true
+        }));
+        return;
+      }
+
+      if (this.flyoutElement()?.contains(target) && event.key === outward) {
+        event.preventDefault();
+        this.flyoutEscape();
+      }
+
+      return;
+    }
+
+    if (view.branches === "drill" && this.drill && (event.key === "Escape" || event.key === outward) && target?.closest?.("[data-sf-admin-nav-one]") && !target.closest("input, textarea")) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.controller.drillBack();
+    }
+  }
+
+  focusIn(event) {
+    const target = event.target;
+    const view = this.current();
+    const rail = this.railColumn();
+    const overlay = this.overlayElement();
+    if (view.firstLevel !== "overlay") return;
+    const inRail = Boolean(rail?.contains(target));
+    const inOverlay = Boolean(overlay?.contains(target));
+
+    if (!inRail && !inOverlay) {
+      this.overlayHold = false;
+      if (this.overlayOpen) this.setOverlay(false, "user");
+      return;
+    }
+
+    if (inRail && !this.overlayHold && !this.overlayOpen && this.overlayAllowed() && target.matches?.(":focus-visible")) {
+      this.setOverlay(true, "user"); // One panel: the overlay is the real menu, the focus goes into it.
+
+      if (view.panels === "one") this.controller.whenDrawn(() => this.focusOverlayRow(target));
+    }
+
+    this.markFocus();
+  }
+
+  focusOut(event) {
+    const to = event.relatedTarget;
+
+    if (!this.overlayOpen || !to) {
+      this.markFocus();
+      return;
+    }
+
+    const rail = this.railColumn();
+    const overlay = this.overlayElement();
+    if (!rail?.contains(to) && !overlay?.contains(to) && !this.element.contains(to)) this.setOverlay(false, "user");
+    this.markFocus();
+  } // Two panels: the overlay over the rail is a picture of the expanded first
+  // level (aria-hidden); the rail's real controls keep the focus, and the
+  // overlay marks the row they stand for.
+
+
+  markFocus() {
+    const overlay = this.overlayElement();
+    if (!overlay || this.current().panels !== "two") return;
+    const active = document.activeElement;
+    const key = active?.closest?.("[data-mirror]")?.dataset.mirror ?? "";
+    const visible = Boolean(active?.matches?.(":focus-visible")) && this.railColumn()?.contains(active);
+
+    for (const row of overlay.querySelectorAll("[data-mirror]")) {
+      const on = visible && row.dataset.mirror === key ? "true" : "false";
+      if (row.dataset.focus !== on) row.dataset.focus = on;
+    }
+  } // Two panels: where a row's icon square lets the pointer through to the
+  // rail's own control of that key, the row it stands for is marked as
+  // under the pointer.
+
+
+  markHover(event) {
+    const overlay = this.overlayElement();
+    if (!overlay || this.current().panels !== "two") return;
+    const holder = event.target?.closest?.("[data-mirror]");
+    const key = holder && this.railColumn()?.contains(holder) ? holder.dataset.mirror : "";
+
+    for (const row of overlay.querySelectorAll("[data-mirror]")) {
+      const on = row.dataset.mirror === key ? "true" : "false";
+      if (row.dataset.hover !== on) row.dataset.hover = on;
+    }
+  } // Two panels: a row's icon square lets the pointer through only where the
+  // rail's control of the same key stands exactly under it -- the same box
+  // on the rail's grid (navigation.css). A row that stands anywhere else (a
+  // root the rail keeps under «…», a row after a name on two lines, the
+  // menu at the end side) takes the pointer whole and forwards the press by
+  // its key: a press never reaches another item (DEV return R3).
+
+
+  markThrough() {
+    const overlay = this.overlayElement();
+    const rail = this.railColumn();
+    if (!overlay || !rail || this.current().panels !== "two") return;
+
+    const near = (a, b) => Math.abs(a - b) < 0.5;
+
+    for (const row of overlay.querySelectorAll("[data-mirror]")) {
+      const real = rail.querySelector(`[data-mirror="${CSS.escape(row.dataset.mirror)}"]`);
+      let through = false;
+
+      if (real && real.getClientRects().length) {
+        const a = real.getBoundingClientRect();
+        const b = row.getBoundingClientRect();
+        const rtl = getComputedStyle(row).direction === "rtl";
+        through = near(a.top, b.top) && near(a.height, b.height) && near(a.width, a.height) && (rtl ? near(a.right, b.right) : near(a.left, b.left)) && a.width <= b.width;
+      }
+
+      const value = through ? "true" : "false";
+      if (row.dataset.through !== value) row.dataset.through = value;
+    }
+  } // Whether a pointer event's point stands on the rail's strip (where the
+  // pointer is, for the hold only; a press acts by its target, R3).
+
+
+  pointOnRail(event) {
+    const box = this.railColumn()?.getBoundingClientRect();
+    const {
+      clientX: x,
+      clientY: y
+    } = event;
+    return Boolean(box) && x >= box.left && x < box.right && y >= box.top && y < box.bottom;
+  }
+
+  focusOverlayRow(from) {
+    const overlay = this.overlayElement();
+    if (!overlay) return;
+    const key = from?.closest?.("[data-mirror]")?.dataset.mirror ?? "";
+    const target = key && overlay.querySelector(`[data-mirror="${CSS.escape(key)}"]`) || (0,_core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_2__.focusablesIn)(overlay)[0];
+    target?.focus?.({
+      preventScroll: true
+    });
+  } // A press in the two-panel overlay acts on the row it lands in -- the
+  // event's target, never the point under it (DEV return R3, 2026-11-29: a
+  // strip that let the pointer through to the rail pressed whatever rail
+  // control stood at that point, «Сайт» for the icon of «Люди»). The row's
+  // key names the rail control it stands for; that control is pressed, with
+  // the press's keys and count, so the menus it opens anchor to the rail.
+  // The overlay rests closed while the pointer stays on the rail, as after
+  // a press on the rail itself; a press that lands off the rail's strip
+  // (a row's name over the section column) holds nothing: the pointer is
+  // not on the rail, and a rest there later opens the overlay (DEV R6).
+
+
+  mirrorPress(event) {
+    const holder = event.target?.closest?.("[data-mirror]");
+    if (!holder) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const key = holder.dataset.mirror;
+    const real = this.railColumn()?.querySelector(`[data-mirror="${CSS.escape(key)}"]`);
+    this.markOverlayPress();
+    this.setOverlay(false, "user");
+
+    if (real) {
+      const {
+        detail,
+        ctrlKey,
+        metaKey,
+        shiftKey,
+        altKey
+      } = event;
+      real.dispatchEvent(new MouseEvent("click", {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        view: globalThis,
+        button: 0,
+        detail,
+        ctrlKey,
+        metaKey,
+        shiftKey,
+        altKey
+      }));
+      if (!this.pointOnRail(event)) this.pressHold = false;
+      return;
+    } // A root the rail keeps under «…»: opened as its row would be.
+
+
+    const row = this.controller.rootByKey(key);
+    if (row) this.controller.openRow(row, null);
+  } // A right click in the two-panel overlay: the short menu of the rail root
+  // the row stands for (C325), beside the rail control, as on the rail.
+
+
+  mirrorContextMenu(event) {
+    const holder = event.target?.closest?.("[data-mirror]");
+    if (!holder || event.shiftKey) return;
+    const key = holder.dataset.mirror;
+    const real = this.railColumn()?.querySelector(`a.sf-admin-nav-row--first[data-mirror="${CSS.escape(key)}"]`);
+    const row = this.controller.rootByKey(key);
+    if (!real || !row) return;
+    event.stopPropagation();
+    this.pressHold = true;
+    this.setOverlay(false, "user");
+    if (this.controller.openRootMenu(row, real)) event.preventDefault();
+  } // One panel, overlay: a press on a rail root that has rows opens the
+  // overlay with that root open the way the branches say -- unfolded in
+  // place (inline) or gone inside (drill) -- as a rest on the rail would,
+  // and a pressed root is the answer the person sees (DEV return R4,
+  // 2026-11-29: the press held the overlay closed and only flipped
+  // aria-expanded on the rail). False when the press is not one of these.
+  // A press made in the overlay (on its row, or through a row's icon square
+  // to the rail control) reads what the overlay showed: the person pressed
+  // a labelled root over a covered column, so the root's column opens; it is
+  // never the rail's «press the shown root to hide its column» (AM-49),
+  // which would hide a column the person could not see (register AMR-31).
+  // The mark lives for the one press that is being dispatched.
+
+
+  markOverlayPress() {
+    this.overlayPress = true;
+    setTimeout(() => {
+      this.overlayPress = false;
+    }, 0);
+  }
+
+  takeOverlayPress() {
+    const pressed = Boolean(this.overlayPress);
+    this.overlayPress = false;
+    return pressed;
+  }
+
+  pressRailRoot(row, event) {
+    const view = this.current();
+    const from = event?.currentTarget;
+    if (view.panels !== "one" || view.firstLevel !== "overlay" || this.touch) return false;
+    if (!from || !this.railColumn()?.contains(from)) return false;
+    if (this.controller.edit?.on || this.otherLayerOpen()) return false;
+    this.pressHold = false;
+    this.overlayHold = false;
+
+    if (view.branches === "drill") {
+      this.drill = row.key;
+    } else {
+      this.inline.add(row.key);
+      this.inlineClosed.delete(row.key);
+    }
+
+    this.setOverlay(true, "user");
+    this.element.sfEmit?.("toggle", {
+      kind: "layer",
+      layer: "inline",
+      open: true,
+      source: "user",
+      id: row.key
+    }); // A key's press (Enter, Space) takes the focus into the overlay, the
+    // real menu here (section 6); a pointer's leaves it where it was.
+
+    if (!event.detail) {
+      this.controller.whenDrawn(() => {
+        const overlay = this.overlayElement();
+        const target = view.branches === "drill" ? overlay?.querySelector("[data-sf-admin-nav-drill-back]") : overlay?.querySelector(`a.sf-admin-nav-row--first[data-key="${CSS.escape(row.key)}"]`);
+        target?.focus?.({
+          preventScroll: true
+        });
+      });
+    }
+
+    return true;
+  }
+
+  overlayEscape() {
+    if (!this.overlayOpen) return false;
+    const active = document.activeElement;
+    const key = active?.closest?.("[data-mirror]")?.dataset.mirror ?? ""; // Opened by the focus: closed until the focus leaves the rail
+    // (section 6). Opened by a resting mouse, the focus elsewhere: closed
+    // until the pointer leaves, as after a press -- a hold that waited for
+    // a focus that never came kept the overlay shut for the whole page.
+
+    if (this.railColumn()?.contains(active) || this.overlayElement()?.contains(active)) this.overlayHold = true;else this.pressHold = true;
+    this.setOverlay(false, "user");
+    const real = key ? this.railColumn()?.querySelector(`[data-mirror="${CSS.escape(key)}"]`) : null;
+    if (real && !this.railColumn()?.contains(active)) this.controller.whenDrawn(() => real.focus({
+      preventScroll: true
+    }));
+    return true;
+  }
+
+  flyoutEscape() {
+    if (!this.flyout) return false;
+    const key = this.flyout;
+    this.setFlyout("", "user");
+    this.controller.whenDrawn(() => this.railColumn()?.querySelector(`a.sf-admin-nav-row--first[data-key="${CSS.escape(key)}"]`)?.focus({
+      preventScroll: true
+    }));
+    return true;
+  }
+
+  drawerEscape() {
+    if (!this.drawerOpen) return false; // Two panels in the drawer drill: the second screen steps back first.
+
+    if (this.controller.screen === "second") {
+      this.controller.back();
+      this.controller.whenDrawn(() => this.focusDrawer());
+      return true;
+    }
+
+    this.setDrawer(false, "user", {
+      focusBack: true
+    });
+    return true;
+  }
+
+  drawerTab(event) {
+    const panel = this.drawerElement()?.querySelector(".sf-admin-nav-drawer-panel");
+    const items = (0,_core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_2__.focusablesIn)(panel);
+
+    if (!items.length) {
+      event.preventDefault();
+      panel?.focus();
+      return;
+    }
+
+    const at = items.indexOf(document.activeElement);
+
+    if (event.shiftKey && at <= 0) {
+      event.preventDefault();
+      items[items.length - 1].focus();
+    } else if (!event.shiftKey && at === items.length - 1) {
+      event.preventDefault();
+      items[0].focus();
+    }
+  }
+
+  focusDrawer() {
+    const panel = this.drawerElement()?.querySelector(".sf-admin-nav-drawer-panel");
+    if (!panel || !this.drawerOpen) return;
+    if (panel.contains(document.activeElement) && document.activeElement !== panel) return;
+    const current = panel.querySelector("[aria-current='page']");
+    (current || (0,_core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_2__.focusablesIn)(panel)[0] || panel).focus({
+      preventScroll: true
+    });
+  } // ─── layers, after each drawing ─────────────────────────────────────────
+
+
+  enter(owner, options) {
+    this.layers.set(owner, options.lift ? (0,_core_js_position_js__WEBPACK_IMPORTED_MODULE_1__.liftToTopLayer)(owner) : null);
+    (0,_core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_2__.openLayer)(owner, options);
+  }
+
+  leave(owner) {
+    if (!this.layers.has(owner)) return false;
+    const lift = this.layers.get(owner);
+    this.layers.delete(owner);
+    const wasTop = (0,_core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_2__.closeLayer)(owner, {
+      restoreFocus: false
+    });
+    lift?.();
+    return wasTop;
+  }
+
+  syncLayers() {
+    const overlay = this.overlayElement();
+
+    for (const owner of [...this.layers.keys()]) {
+      if (!owner.isConnected || owner !== overlay && owner !== this.flyoutElement() && owner !== this.drawerElement()) this.leave(owner);
+    }
+
+    if (overlay && this.overlayOpen && !this.layers.has(overlay)) {
+      this.enter(overlay, {
+        kind: "surface",
+        lift: true,
+        root: () => this.element,
+        onEscape: () => this.overlayEscape(),
+        onOutsidePress: () => this.setOverlay(false, "user")
+      });
+    }
+
+    const flyout = this.flyoutElement();
+
+    if (flyout && this.flyout && !this.layers.has(flyout)) {
+      this.enter(flyout, {
+        kind: "surface",
+        lift: true,
+        root: () => this.element,
+        onEscape: () => this.flyoutEscape(),
+        onOutsidePress: () => this.setFlyout("", "user")
+      });
+    }
+
+    const drawer = this.drawerElement();
+
+    if (drawer && this.drawerOpen && !this.layers.has(drawer)) {
+      this.enter(drawer, {
+        kind: "panel",
+        lift: true,
+        locksPage: true,
+        trapsFocus: true,
+        returnTo: this.drawerButton(),
+        root: () => drawer.querySelector(".sf-admin-nav-drawer-panel"),
+        focusIn: () => this.focusDrawer(),
+        onEscape: () => this.drawerEscape(),
+        onTab: event => this.drawerTab(event)
+      });
+      requestAnimationFrame(() => this.focusDrawer());
+    }
+
+    if (!this.drawerOpen && this.drawerFocusBack) {
+      this.drawerFocusBack = false;
+      const button = this.drawerButton() ?? this.element.closest("sf-admin-shell")?.menuButton;
+      (0,_core_js_layer_stack_js__WEBPACK_IMPORTED_MODULE_2__.returnLayerFocus)(true, button, []);
+    }
+
+    this.placeLayers();
+    this.markFocus();
+  } // The overlay over the rail's own area, away from the menu's edge; a
+  // flyout beside its root; both fixed in the top layer, so the content
+  // under them does not move by a pixel (section 10).
+
+
+  placeLayers() {
+    const rail = this.railColumn();
+    const end = this.current().side === "end";
+    const rtl = getComputedStyle(this.element.querySelector(":scope > nav") ?? this.element).direction === "rtl";
+    const atLeft = end === rtl;
+
+    const set = (node, name, value) => {
+      if (node.style.getPropertyValue(name) !== value) node.style.setProperty(name, value);
+    };
+
+    const overlay = this.overlayElement();
+
+    if (overlay && rail) {
+      const box = rail.getBoundingClientRect();
+      const width = overlay.getBoundingClientRect().width;
+      set(overlay, "left", `${Math.round(atLeft ? box.left : box.right - width)}px`);
+      set(overlay, "top", `${Math.round(box.top)}px`);
+      set(overlay, "height", `${Math.round(box.height)}px`);
+      this.markThrough();
+    }
+
+    const flyout = this.flyoutElement();
+    const opener = this.flyoutOpener();
+
+    if (flyout && opener && rail) {
+      const box = rail.getBoundingClientRect();
+      const row = opener.getBoundingClientRect();
+      const width = flyout.getBoundingClientRect().width;
+      const height = flyout.getBoundingClientRect().height;
+      const room = document.documentElement.clientHeight;
+      const top = Math.max(0, Math.min(row.top, room - height));
+      set(flyout, "left", `${Math.round(atLeft ? box.right : box.left - width)}px`);
+      set(flyout, "top", `${Math.round(top)}px`);
+      set(flyout, "max-height", `${Math.round(room)}px`);
+    }
+  } // After each drawing: the reflected state, the rules' console lines and
+  // the layout event for a change that is not the first drawing (section 8).
+
+
+  syncView() {
+    const view = this.current();
+    (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_0__.reflectMenuView)(this.element, view);
+    (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_0__.noteMenuResolution)(this.element, view.resolved, "sf-admin-menu");
+    const before = this.reported;
+    this.reported = view;
+    const source = this.source || "adapt";
+    this.source = "";
+    if (!before || (0,_core_js_menu_view_js__WEBPACK_IMPORTED_MODULE_0__.sameMenuView)(before, view)) return;
+    this.element.sfEmit?.("layout", {
+      firstLevel: view.firstLevel,
+      branches: view.branches,
+      panels: view.panels,
+      side: view.side,
+      collapsed: view.collapsed,
+      resolved: [...view.resolved],
+      source
+    });
+  }
+
 }
 __webpack_async_result__();
 } catch(e) { __webpack_async_result__(e); } });
@@ -6787,6 +8845,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   choiceOrder: () => (/* binding */ choiceOrder),
 /* harmony export */   colorCode: () => (/* binding */ colorCode),
 /* harmony export */   colorFill: () => (/* binding */ colorFill),
+/* harmony export */   cssSupports: () => (/* binding */ cssSupports),
 /* harmony export */   entriesFor: () => (/* binding */ entriesFor),
 /* harmony export */   fieldOptions: () => (/* binding */ fieldOptions),
 /* harmony export */   findItem: () => (/* binding */ findItem),
@@ -6800,11 +8859,14 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   optionMoves: () => (/* binding */ optionMoves),
 /* harmony export */   optionPhones: () => (/* binding */ optionPhones),
 /* harmony export */   optionPins: () => (/* binding */ optionPins),
+/* harmony export */   optionSwatch: () => (/* binding */ optionSwatch),
 /* harmony export */   orderMap: () => (/* binding */ orderMap),
 /* harmony export */   orderPatch: () => (/* binding */ orderPatch),
 /* harmony export */   panelGroups: () => (/* binding */ panelGroups),
 /* harmony export */   panelLayout: () => (/* binding */ panelLayout),
 /* harmony export */   placedField: () => (/* binding */ placedField),
+/* harmony export */   rememberedKey: () => (/* binding */ rememberedKey),
+/* harmony export */   rememberedValues: () => (/* binding */ rememberedValues),
 /* harmony export */   rewriteValues: () => (/* binding */ rewriteValues),
 /* harmony export */   sameValue: () => (/* binding */ sameValue),
 /* harmony export */   toggledField: () => (/* binding */ toggledField),
@@ -6819,7 +8881,7 @@ __webpack_require__.r(__webpack_exports__);
 // An item is a setting or what stands between settings:
 //
 //   {id, type: 'switch', text, value: true}                         a boolean
-//   {id, type: 'choice', text, value: 'dark', options: [{id, text}]} one of a few
+//   {id, type: 'choice', text, value: 'dark', options: [{id, text, icon?, swatch?}]} one of a few
 //   {id, type: 'range', text, value: 100, min, max, step, unit}      a number
 //   {id, type: 'color', text, value: 'blue', options?, custom?}       a colour
 //   {type: 'heading', text}, {type: 'separator'}
@@ -6888,7 +8950,56 @@ function colorCode(value) {
 }
 /** The CSS colour a colour value paints: a hue's tone for the theme (50 light, 70 dark), or the code. */
 
-const colorFill = value => HUES.includes(value) ? `light-dark(var(--sf-${value}-50), var(--sf-${value}-70))` : colorCode(value); // The hues a colour row offers: its options (names, or {id, text}) that are
+const colorFill = value => HUES.includes(value) ? `light-dark(var(--sf-${value}-50), var(--sf-${value}-70))` : colorCode(value); // ─── an option's swatch (GB22, owner remark 2026-11-28) ──────────────────
+//
+// A choice's option may carry `swatch`: the colour it stands for -- a
+// reader's accent colour, a site's theme -- drawn as a filled circle on the
+// outline hairline before its name, where its icon would stand, in every
+// look (drill and rows through sf-menu-context, panel in this element's own
+// markup). The value is one CSS colour ('#2563eb', 'oklch(60% 0.2 260)',
+// 'var(--sf-blue-50)') or {light, dark}: one per theme, painted
+// light-dark(light, dark), so the circle follows the resolved theme -- an
+// area's too -- and changes the moment the theme does. A colour the browser
+// does not take (CSS.supports('color', ...)) is no swatch: the option shows
+// its icon, or nothing, as before; of {light, dark} both must be colours.
+// With an icon, the swatch wins. The circle is decorative (aria-hidden): the
+// name stays the option's label. The value reaches CSS as a custom property
+// set by style.setProperty, never written into a declaration.
+// Where there is no CSS.supports (a server printing entries, the contract
+// test), a colour is what could not close a declaration: letters, digits,
+// #, %, spaces and the punctuation of a colour function.
+
+const SWATCH_TEXT = /^[#\w\s(),.%/-]+$/u;
+
+function cssColor(value, supports) {
+  if (typeof value !== 'string') return '';
+  const text = value.trim();
+  if (!text || text.length > 200) return '';
+  return supports('color', text) ? text : '';
+}
+/** Whether a property takes a value: CSS.supports in a browser, the plain-text test elsewhere. */
+
+
+function cssSupports(property, value) {
+  const css = globalThis.CSS;
+  if (css && typeof css.supports === 'function') return css.supports(property, value);
+  return SWATCH_TEXT.test(value);
+}
+/**
+ * An option's swatch as the CSS colour it paints: one colour as it is,
+ * {light, dark} as light-dark(light, dark) (the light one alone where the
+ * browser has no light-dark()), '' for anything that is not a colour.
+ */
+
+function optionSwatch(swatch, supports = cssSupports) {
+  if (typeof swatch === 'string') return cssColor(swatch, supports);
+  if (!swatch || typeof swatch !== 'object' || Array.isArray(swatch)) return '';
+  const light = cssColor(swatch.light, supports);
+  const dark = cssColor(swatch.dark, supports);
+  if (!light || !dark) return '';
+  const both = `light-dark(${light}, ${dark})`;
+  return supports('color', both) ? both : light;
+} // The hues a colour row offers: its options (names, or {id, text}) that are
 // palette hues, else the default ten.
 
 function colorOptions(item) {
@@ -7189,12 +9300,18 @@ function settingEntry(item, look, word = plainWord, folded = NONE) {
     value: itemValue(item)
   };
   const value = itemValue(item);
-  const options = optionsOf(item).map(option => ({ ...own(option, ['id', 'text', 'icon']),
-    ...(option.disabled ? {
-      disabled: true
-    } : {}),
-    checked: option.id === value
-  }));
+  const options = optionsOf(item).map(option => {
+    const swatch = optionSwatch(option.swatch);
+    return { ...own(option, swatch ? ['id', 'text'] : ['id', 'text', 'icon']),
+      ...(swatch ? {
+        swatch
+      } : {}),
+      ...(option.disabled ? {
+        disabled: true
+      } : {}),
+      checked: option.id === value
+    };
+  });
   return { ...base,
     ...(look === 'drill' ? {
       view: 'drill'
@@ -7476,6 +9593,42 @@ function toggledField(item, optionId, key = 'checked') {
   return arranged(item, options.map(one => one.id === optionId ? { ...one,
     [key]: !one[key]
   } : one));
+} // ─── remembered values before the first paint (GB21, Docara K-13) ─────────
+//
+// remember="<name>" keeps the values as one SF.Preferences value under the
+// key sf-settings/<name>; the browser's copy (core preferences.js, a public
+// format) is sf-pref:sf-settings/<name>, the JSON of {<id>: <value>} -- a
+// switch's boolean, a choice's option id, a range's number, a colour's hue
+// name or #rrggbb, a fields list's [{id, checked, pinned}] -- written whole
+// after every change. A site reads it in <head> with core's PREPAINT_READER,
+// sfPreference('sf-settings/<name>'), before the Framework has run and before
+// the first paint, and applies what the values mean (a reader's text size, a
+// theme). The docs print the reader word for word
+// (tests/settings-window-c438.contract.test.mjs).
+
+/** The SF.Preferences key a remember name keeps the values under. */
+
+const rememberedKey = name => {
+  const text = String(name ?? '').trim();
+  return text ? `sf-settings/${text}` : '';
+};
+/**
+ * The values a remember name keeps in a storage (an object with getItem: the
+ * browser's copy SF.Preferences writes), {id: value}, or null: nothing kept,
+ * storage refused, or not an object. What the head reader answers for the
+ * name, as a module function.
+ */
+
+function rememberedValues(name, storage) {
+  const key = rememberedKey(name);
+  if (!key || typeof storage?.getItem !== 'function') return null;
+
+  try {
+    const value = JSON.parse(storage.getItem(`sf-pref:${key}`) ?? 'null');
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 /***/ },
@@ -7493,6 +9646,13 @@ __webpack_require__.r(__webpack_exports__);
 (module) {
 
 module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.runtimeModule("element-manifest", 1) : new Promise((resolve, reject) => globalThis.addEventListener("sf-runtime-ready", () => globalThis.SF.runtimeModule("element-manifest", 1).then(resolve, reject), { once: true })));
+
+/***/ },
+
+/***/ "18003344cff0"
+(module) {
+
+module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.runtimeModule("layer-stack", 1) : new Promise((resolve, reject) => globalThis.addEventListener("sf-runtime-ready", () => globalThis.SF.runtimeModule("layer-stack", 1).then(resolve, reject), { once: true })));
 
 /***/ },
 
@@ -7514,6 +9674,13 @@ module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.r
 (module) {
 
 module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.runtimeModule("page-language", 1) : new Promise((resolve, reject) => globalThis.addEventListener("sf-runtime-ready", () => globalThis.SF.runtimeModule("page-language", 1).then(resolve, reject), { once: true })));
+
+/***/ },
+
+/***/ "116963e5e31b"
+(module) {
+
+module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.runtimeModule("position", 1) : new Promise((resolve, reject) => globalThis.addEventListener("sf-runtime-ready", () => globalThis.SF.runtimeModule("position", 1).then(resolve, reject), { once: true })));
 
 /***/ },
 
@@ -7648,84 +9815,84 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-admin
 /***/ "827a6156cb91"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.admin-menu","tag":"sf-admin-menu","version":"1.17.2","kind":"leaf","settings":{"search-shortcut":{"type":"string","default":"mod+k"},"current":{"type":"string","default":""},"expected-columns":{"type":"number","default":2,"integer":true,"min":1,"max":2},"first-answer":{"type":"object","optional":true},"open":{"type":"boolean","optional":true}},"values":{"favourite":{"type":"boolean"}},"events":{"query":{"carries":{"kind":{"type":"enum","values":["site","search"]},"query":"string","request-id":{"type":"string","optional":true},"intent":{"type":"string","optional":true},"payload":{"type":"object","optional":true}}},"reset":{"carries":{"kind":{"type":"enum","values":["view"]},"id":{"type":"id","optional":true},"intent":{"type":"string","optional":true},"payload":{"type":"object","optional":true}}},"navigate":{"carries":{"id":"id","key":"string","href":{"type":"string","nullable":true},"region":{"type":"boolean","optional":true}},"cancelable":true},"refresh":{"carries":{"kind":"string","intent":"string","payload":"object","reason":{"type":"string","nullable":true,"optional":true},"site":{"type":"id","nullable":true,"optional":true}}},"open":{"carries":{"kind":"string","intent":"string","payload":"object","id":"id","href":{"type":"string","nullable":true,"optional":true},"group":{"type":"string","nullable":true,"optional":true}}},"toggle":{"carries":{"kind":"string","intent":"string","payload":"object","id":"id","on":"boolean"}},"save":{"carries":{"kind":"string","intent":"string","payload":"object","values":{"type":"object","optional":true},"id":{"type":"id","nullable":true,"optional":true},"revision":{"type":"number","nullable":true,"optional":true}}},"create":{"carries":{"kind":"string","intent":"string","payload":"object"}},"rename":{"carries":{"kind":"string","intent":"string","payload":"object","id":"id","title":"string"}},"delete":{"carries":{"kind":"string","intent":"string","payload":"object","ids":"list"}},"read":{"carries":{"kind":"string","intent":"string","payload":"object","ids":"list"}},"sign-out":{"carries":{"kind":"string","intent":"string","payload":"object"},"own-verb":true},"column-change":{"carries":{"open":"boolean"}}},"actions":{"refresh":{"concurrency":"latest"},"toggle":{"with":{"id":"id","on":"boolean"},"waits":true},"show-column":{},"hide-column":{},"toggle-column":{}},"port":{"id":"simai.admin-navigation-port","version":"1.1.0","contract":"src/core/contracts/ports/simai.admin-navigation-port/1.1.0/port.json"},"host-states":{},"css-variables":{"--sf-admin-menu-color":{"type":"color","state":"default"},"--sf-admin-menu-first-background-color":{"type":"color","state":"default"},"--sf-admin-menu-second-background-color":{"type":"color","state":"default"},"--sf-admin-menu-border-color":{"type":"color","state":"default"},"--sf-admin-menu-padding":{"type":"length","state":"default"},"--sf-admin-menu-one-column-inline-size":{"type":"length","state":"default"},"--sf-admin-menu-two-columns-inline-size":{"type":"length","state":"default"},"--sf-admin-menu-compact-one-column-inline-size":{"type":"length","state":"default"},"--sf-admin-menu-compact-two-columns-inline-size":{"type":"length","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.admin-menu","tag":"sf-admin-menu","version":"1.18.0","kind":"leaf","settings":{"search-shortcut":{"type":"string","default":"mod+k"},"current":{"type":"string","default":""},"expected-columns":{"type":"number","default":2,"integer":true,"min":1,"max":2},"first-answer":{"type":"object","optional":true},"open":{"type":"boolean","optional":true},"first-level":{"type":"enum","values":["expanded","overlay","rail"],"default":"overlay","optional":true},"panels":{"type":"enum","values":["one","two"],"default":"two","optional":true},"branches":{"type":"enum","values":["inline","flyout","drill"],"default":"inline","optional":true},"side":{"type":"enum","values":["start","end"],"default":"start","optional":true},"adapt":{"type":"enum","values":["auto","none"],"default":"auto","optional":true}},"values":{"favourite":{"type":"boolean"}},"events":{"query":{"carries":{"kind":{"type":"enum","values":["site","search"]},"query":"string","request-id":{"type":"string","optional":true},"intent":{"type":"string","optional":true},"payload":{"type":"object","optional":true}}},"reset":{"carries":{"kind":{"type":"enum","values":["view"]},"id":{"type":"id","optional":true},"intent":{"type":"string","optional":true},"payload":{"type":"object","optional":true}}},"navigate":{"carries":{"id":"id","key":"string","href":{"type":"string","nullable":true},"region":{"type":"boolean","optional":true}},"cancelable":true},"refresh":{"carries":{"kind":"string","intent":"string","payload":"object","reason":{"type":"string","nullable":true,"optional":true},"site":{"type":"id","nullable":true,"optional":true}}},"open":{"carries":{"kind":"string","intent":"string","payload":"object","id":"id","href":{"type":"string","nullable":true,"optional":true},"group":{"type":"string","nullable":true,"optional":true}}},"toggle":{"carries":{"kind":"string","intent":"string","payload":"object","id":"id","on":"boolean","layer":{"type":"enum","values":["overlay","drawer","flyout","inline"],"optional":true},"open":{"type":"boolean","optional":true},"source":{"type":"enum","values":["user","method","adapt"],"optional":true}}},"save":{"carries":{"kind":"string","intent":"string","payload":"object","values":{"type":"object","optional":true},"id":{"type":"id","nullable":true,"optional":true},"revision":{"type":"number","nullable":true,"optional":true}}},"create":{"carries":{"kind":"string","intent":"string","payload":"object"}},"rename":{"carries":{"kind":"string","intent":"string","payload":"object","id":"id","title":"string"}},"delete":{"carries":{"kind":"string","intent":"string","payload":"object","ids":"list"}},"read":{"carries":{"kind":"string","intent":"string","payload":"object","ids":"list"}},"sign-out":{"carries":{"kind":"string","intent":"string","payload":"object"},"own-verb":true},"column-change":{"carries":{"open":"boolean"}},"layout":{"carries":{"firstLevel":{"type":"enum","values":["expanded","overlay","rail","drawer"]},"branches":{"type":"enum","values":["inline","flyout","drill","column"]},"panels":{"type":"enum","values":["one","two"]},"side":{"type":"enum","values":["start","end"]},"collapsed":"boolean","resolved":{"type":"list","of":"string"},"source":{"type":"enum","values":["user","adapt","method"]}}}},"actions":{"refresh":{"concurrency":"latest"},"toggle":{"with":{"id":"id","on":"boolean"},"waits":true},"show-column":{},"hide-column":{},"toggle-column":{}},"port":{"id":"simai.admin-navigation-port","version":"1.1.0","contract":"src/core/contracts/ports/simai.admin-navigation-port/1.1.0/port.json"},"host-states":{"data-first-level":"string","data-branches":"string","data-side":"string","data-panels":"string","data-collapsed":"string","data-resolved":"string"},"css-variables":{"--sf-admin-menu-color":{"type":"color","state":"default"},"--sf-admin-menu-first-background-color":{"type":"color","state":"default"},"--sf-admin-menu-second-background-color":{"type":"color","state":"default"},"--sf-admin-menu-border-color":{"type":"color","state":"default"},"--sf-admin-menu-padding":{"type":"length","state":"default"},"--sf-admin-menu-one-column-inline-size":{"type":"length","state":"default"},"--sf-admin-menu-two-columns-inline-size":{"type":"length","state":"default"},"--sf-admin-menu-compact-one-column-inline-size":{"type":"length","state":"default"},"--sf-admin-menu-compact-two-columns-inline-size":{"type":"length","state":"default"}}}');
 
 /***/ },
 
 /***/ "84d79a7cc4a2"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"title":"قائمة الإدارة","runtime":{"account":"الحساب","add":"إضافة","add-divider":"فاصل","add-heading":"عنوان فرعي","add-link":"رابط","add-section":"قسم","all-sections":"كل الأقسام","all-sites":"مشترك بين كل المواقع","back":"رجوع","cancel":"إلغاء","choose-icon":"اختيار أيقونة","choose-site":"اختيار موقع","collapse":"طي","column-width":"عرض العمود","configure-menu":"إعداد القائمة","conflict":"تغيّرت القائمة في مكان آخر. المعروض الآن هو المحفوظ حاليًا.","count":"لا شيء غير مقروء|{count} غير مقروء|{count} غير مقروءين|{count} غير مقروءة|{count} غير مقروء|{count} غير مقروء","create":"إنشاء","delete-profile":"حذف","delete-row":"حذف","done":"تم","dot":"جديد","draft-drop":"الخروج دون حفظ","draft-leave":"التغييرات للجميع غير محفوظة. هل تريد الخروج دونها؟","drag":"نقل","edit-menu":"تعديل القائمة","expand":"توسيع","external":"يُفتح في علامة تبويب جديدة","favourites":"المفضلة","favourites-empty":"اضغط النجمة بجانب عنوان الصفحة لإضافتها هنا.","find-in-section":"البحث في القسم","find-language":"البحث عن لغة","find-site":"البحث عن موقع","finish-configure":"إنهاء الإعداد","fold":"طي","hide":"إخفاء","hide-column":"إخفاء العمود","hide-from-menu":"إخفاء من القائمة","href-insecure":"عناوين https:// فقط: لا يُحفظ رابط http://.","href-invalid":"العنوان مسار في هذا الموقع (/admin/...) أو عنوان https:// كامل.","language":"اللغة","language-note":"لغة واجهة الإدارة. لغات الموقع في إعدادات الموقع.","level-everyone":"للجميع","level-label":"لمن","level-personal":"شخصي","level-role":"ملف الإعدادات","link-href":"العنوان","link-label":"الاسم","link-name-empty":"أعطِ الرابط اسمًا.","loading":"جارٍ تحميل القائمة…","lock-for-all":"تثبيت للجميع","locked-by":"ثبّته مسؤول للجميع:","locked-hide":"ثبّته مسؤول","locked-reason":"ثبّته مسؤول للجميع","manage-sites":"إدارة المواقع","menu":"القائمة","menu-profile":"ملف القائمة","menu-width":"عرض القائمة","more":"المزيد","more-sections":"أقسام أخرى","more-sites":"عرض المزيد","move-down":"إلى الأسفل","move-up":"إلى الأعلى","new-heading":"عنوان فرعي","new-profile":"ملف جديد…","new-section":"قسم جديد","note-dirty":"توجد تغييرات غير محفوظة","note-everyone":"كل من على الخادم، بالزر","note-personal":"أنت فقط، يُحفظ فورًا","note-role":"أصحاب هذا الملف، بالزر","note-shared":"ملف مشترك: يتغيّر لكل من في الموقع. يُطبَّق فورًا.","nothing-found":"لم يُعثر على شيء","notice-open":"فتح","notices-history":"كل السجل","notices-new":"جديدة","notices-none":"لا جديد","notices-read-all":"تعليم الكل كمقروء","notices-settings":"إعدادات الإشعارات","notifications":"الإشعارات","package-name":"استعادة اسم الحزمة","palette-hint":"أقسام، سجلات، إجراءات…","personal-name":"شخصي","profile-label":"الملف:","profile-name":"اسم الملف","profile-name-empty":"أعطِ الملف اسمًا.","refused":"لم يُحفظ: {reason}.","rename":"إعادة تسمية","rename-profile":"إعادة تسمية","reset":"إعادة الضبط","reset-to-packages":"العودة إلى الحزم","retry":"إعادة المحاولة","save":"حفظ","save-for-all":"حفظ للجميع","saved-for-all":"حُفظ للجميع.","search":"بحث","setting-title":"إعداد القائمة","shared-profile":"لكل من في الموقع","show":"إظهار","show-column":"إظهار العمود","sign-out":"تسجيل الخروج","star":"إضافة إلى المفضلة","theme":"المظهر","theme-dark":"داكن","theme-light":"فاتح","theme-system":"مثل النظام","unavailable":"القائمة غير متاحة الآن.","unfold":"عرض الكل","unlock":"إلغاء التثبيت","unstar":"إزالة من المفضلة"},"events":{"sign-out":{"label":"تسجيل الخروج"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"title":"قائمة الإدارة","runtime":{"account":"الحساب","add":"إضافة","add-divider":"فاصل","add-heading":"عنوان فرعي","add-link":"رابط","add-section":"قسم","all-sections":"كل الأقسام","all-sites":"مشترك بين كل المواقع","back":"رجوع","cancel":"إلغاء","choose-icon":"اختيار أيقونة","choose-site":"اختيار موقع","collapse":"طي","column-width":"عرض العمود","configure-menu":"إعداد القائمة","conflict":"تغيّرت القائمة في مكان آخر. المعروض الآن هو المحفوظ حاليًا.","count":"لا شيء غير مقروء|{count} غير مقروء|{count} غير مقروءين|{count} غير مقروءة|{count} غير مقروء|{count} غير مقروء","create":"إنشاء","delete-profile":"حذف","delete-row":"حذف","done":"تم","dot":"جديد","draft-drop":"الخروج دون حفظ","draft-leave":"التغييرات للجميع غير محفوظة. هل تريد الخروج دونها؟","drag":"نقل","edit-menu":"تعديل القائمة","expand":"توسيع","external":"يُفتح في علامة تبويب جديدة","favourites":"المفضلة","favourites-empty":"اضغط النجمة بجانب عنوان الصفحة لإضافتها هنا.","find-in-section":"البحث في القسم","find-language":"البحث عن لغة","find-site":"البحث عن موقع","finish-configure":"إنهاء الإعداد","fold":"طي","hide":"إخفاء","hide-column":"إخفاء العمود","hide-from-menu":"إخفاء من القائمة","href-insecure":"عناوين https:// فقط: لا يُحفظ رابط http://.","href-invalid":"العنوان مسار في هذا الموقع (/admin/...) أو عنوان https:// كامل.","language":"اللغة","language-note":"لغة واجهة الإدارة. لغات الموقع في إعدادات الموقع.","level-everyone":"للجميع","level-label":"لمن","level-personal":"شخصي","level-role":"ملف الإعدادات","link-href":"العنوان","link-label":"الاسم","link-name-empty":"أعطِ الرابط اسمًا.","loading":"جارٍ تحميل القائمة…","lock-for-all":"تثبيت للجميع","locked-by":"ثبّته مسؤول للجميع:","locked-hide":"ثبّته مسؤول","locked-reason":"ثبّته مسؤول للجميع","manage-sites":"إدارة المواقع","menu":"القائمة","menu-profile":"ملف القائمة","menu-view":"عرض القائمة","menu-view-expanded":"موسّعة دائمًا","menu-view-overlay":"توسيع عند التمرير","menu-view-rail":"شريط ضيق","menu-width":"عرض القائمة","more":"المزيد","more-sections":"أقسام أخرى","more-sites":"عرض المزيد","move-down":"إلى الأسفل","move-up":"إلى الأعلى","new-heading":"عنوان فرعي","new-profile":"ملف جديد…","new-section":"قسم جديد","note-dirty":"توجد تغييرات غير محفوظة","note-everyone":"كل من على الخادم، بالزر","note-personal":"أنت فقط، يُحفظ فورًا","note-role":"أصحاب هذا الملف، بالزر","note-shared":"ملف مشترك: يتغيّر لكل من في الموقع. يُطبَّق فورًا.","nothing-found":"لم يُعثر على شيء","notice-open":"فتح","notices-history":"كل السجل","notices-new":"جديدة","notices-none":"لا جديد","notices-read-all":"تعليم الكل كمقروء","notices-settings":"إعدادات الإشعارات","notifications":"الإشعارات","package-name":"استعادة اسم الحزمة","palette-hint":"أقسام، سجلات، إجراءات…","personal-name":"شخصي","pin-collapse":"طي القائمة","pin-expand":"تثبيت القائمة","profile-label":"الملف:","profile-name":"اسم الملف","profile-name-empty":"أعطِ الملف اسمًا.","refused":"لم يُحفظ: {reason}.","rename":"إعادة تسمية","rename-profile":"إعادة تسمية","reset":"إعادة الضبط","reset-to-packages":"العودة إلى الحزم","retry":"إعادة المحاولة","save":"حفظ","save-for-all":"حفظ للجميع","saved-for-all":"حُفظ للجميع.","search":"بحث","setting-title":"إعداد القائمة","shared-profile":"لكل من في الموقع","show":"إظهار","show-column":"إظهار العمود","sign-out":"تسجيل الخروج","star":"إضافة إلى المفضلة","theme":"المظهر","theme-dark":"داكن","theme-light":"فاتح","theme-system":"مثل النظام","unavailable":"القائمة غير متاحة الآن.","unfold":"عرض الكل","unlock":"إلغاء التثبيت","unstar":"إزالة من المفضلة"},"events":{"sign-out":{"label":"تسجيل الخروج"}}}');
 
 /***/ },
 
 /***/ "724f233c6209"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"title":"Admin-Menü","runtime":{"account":"Konto","add":"Hinzufügen","add-divider":"Trennlinie","add-heading":"Zwischenüberschrift","add-link":"Link","add-section":"Bereich","all-sections":"Alle Bereiche","all-sites":"Für alle Websites","back":"Zurück","cancel":"Abbrechen","choose-icon":"Symbol wählen","choose-site":"Website wählen","collapse":"Einklappen","column-width":"Spaltenbreite","configure-menu":"Menü einrichten","conflict":"Das Menü wurde an anderer Stelle geändert. Angezeigt wird der aktuell gespeicherte Stand.","count":"{count} ungelesen|{count} ungelesen","create":"Erstellen","delete-profile":"Löschen","delete-row":"Löschen","done":"Fertig","dot":"neu","draft-drop":"Ohne Speichern verlassen","draft-leave":"Änderungen für alle sind nicht gespeichert. Ohne sie verlassen?","drag":"Verschieben","edit-menu":"Menü bearbeiten","expand":"Ausklappen","external":"öffnet in einem neuen Tab","favourites":"Favoriten","favourites-empty":"Klicken Sie auf den Stern neben dem Seitentitel, um die Seite hier hinzuzufügen.","find-in-section":"Im Bereich suchen","find-language":"Sprache suchen","find-site":"Website suchen","finish-configure":"Einrichtung beenden","fold":"einklappen","hide":"Ausblenden","hide-column":"Spalte ausblenden","hide-from-menu":"Aus dem Menü ausblenden","href-insecure":"Nur https://-Adressen: ein http://-Link wird nicht gespeichert.","href-invalid":"Eine Adresse ist ein Pfad auf dieser Website (/admin/...) oder eine vollständige https://-Adresse.","language":"Sprache","language-note":"Die Sprache der Verwaltung. Die Sprachen der Website stehen in den Website-Einstellungen.","level-everyone":"Für alle","level-label":"Für wen","level-personal":"Persönlich","level-role":"Einstellungsprofil","link-href":"Adresse","link-label":"Name","link-name-empty":"Geben Sie dem Link einen Namen.","loading":"Menü wird geladen…","lock-for-all":"Für alle fixieren","locked-by":"Von einem Administrator für alle fixiert:","locked-hide":"Von einem Administrator fixiert","locked-reason":"Von einem Administrator für alle fixiert","manage-sites":"Websites verwalten","menu":"Menü","menu-profile":"Menüprofil","menu-width":"Menübreite","more":"Mehr","more-sections":"Weitere Bereiche","more-sites":"Mehr anzeigen","move-down":"Nach unten","move-up":"Nach oben","new-heading":"Zwischenüberschrift","new-profile":"Neues Profil…","new-section":"Neuer Bereich","note-dirty":"Es gibt ungespeicherte Änderungen","note-everyone":"Alle auf dem Server, per Schaltfläche","note-personal":"Nur Sie, sofort gespeichert","note-role":"Personen dieses Profils, per Schaltfläche","note-shared":"Gemeinsames Profil: es ändert sich für alle auf der Website. Wird sofort angewendet.","nothing-found":"Nichts gefunden","notice-open":"Öffnen","notices-history":"Gesamter Verlauf","notices-new":"Neu","notices-none":"Nichts Neues","notices-read-all":"Alle als gelesen markieren","notices-settings":"Benachrichtigungseinstellungen","notifications":"Benachrichtigungen","package-name":"Paketnamen wiederherstellen","palette-hint":"Bereiche, Einträge, Aktionen…","personal-name":"Persönlich","profile-label":"Profil:","profile-name":"Profilname","profile-name-empty":"Geben Sie dem Profil einen Namen.","refused":"Nicht gespeichert: {reason}.","rename":"Umbenennen","rename-profile":"Umbenennen","reset":"Zurücksetzen","reset-to-packages":"Auf die Pakete zurücksetzen","retry":"Erneut versuchen","save":"Speichern","save-for-all":"Für alle speichern","saved-for-all":"Für alle gespeichert.","search":"Suche","setting-title":"Menü einrichten","shared-profile":"Für alle auf der Website","show":"Anzeigen","show-column":"Spalte anzeigen","sign-out":"Abmelden","star":"Zu Favoriten hinzufügen","theme":"Design","theme-dark":"Dunkel","theme-light":"Hell","theme-system":"Wie im System","unavailable":"Das Menü ist gerade nicht verfügbar.","unfold":"alle anzeigen","unlock":"Lösen","unstar":"Aus Favoriten entfernen"},"events":{"sign-out":{"label":"Abmelden"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"title":"Admin-Menü","runtime":{"account":"Konto","add":"Hinzufügen","add-divider":"Trennlinie","add-heading":"Zwischenüberschrift","add-link":"Link","add-section":"Bereich","all-sections":"Alle Bereiche","all-sites":"Für alle Websites","back":"Zurück","cancel":"Abbrechen","choose-icon":"Symbol wählen","choose-site":"Website wählen","collapse":"Einklappen","column-width":"Spaltenbreite","configure-menu":"Menü einrichten","conflict":"Das Menü wurde an anderer Stelle geändert. Angezeigt wird der aktuell gespeicherte Stand.","count":"{count} ungelesen|{count} ungelesen","create":"Erstellen","delete-profile":"Löschen","delete-row":"Löschen","done":"Fertig","dot":"neu","draft-drop":"Ohne Speichern verlassen","draft-leave":"Änderungen für alle sind nicht gespeichert. Ohne sie verlassen?","drag":"Verschieben","edit-menu":"Menü bearbeiten","expand":"Ausklappen","external":"öffnet in einem neuen Tab","favourites":"Favoriten","favourites-empty":"Klicken Sie auf den Stern neben dem Seitentitel, um die Seite hier hinzuzufügen.","find-in-section":"Im Bereich suchen","find-language":"Sprache suchen","find-site":"Website suchen","finish-configure":"Einrichtung beenden","fold":"einklappen","hide":"Ausblenden","hide-column":"Spalte ausblenden","hide-from-menu":"Aus dem Menü ausblenden","href-insecure":"Nur https://-Adressen: ein http://-Link wird nicht gespeichert.","href-invalid":"Eine Adresse ist ein Pfad auf dieser Website (/admin/...) oder eine vollständige https://-Adresse.","language":"Sprache","language-note":"Die Sprache der Verwaltung. Die Sprachen der Website stehen in den Website-Einstellungen.","level-everyone":"Für alle","level-label":"Für wen","level-personal":"Persönlich","level-role":"Einstellungsprofil","link-href":"Adresse","link-label":"Name","link-name-empty":"Geben Sie dem Link einen Namen.","loading":"Menü wird geladen…","lock-for-all":"Für alle fixieren","locked-by":"Von einem Administrator für alle fixiert:","locked-hide":"Von einem Administrator fixiert","locked-reason":"Von einem Administrator für alle fixiert","manage-sites":"Websites verwalten","menu":"Menü","menu-profile":"Menüprofil","menu-view":"Menüansicht","menu-view-expanded":"Immer ausgeklappt","menu-view-overlay":"Beim Darüberfahren ausklappen","menu-view-rail":"Schmale Leiste","menu-width":"Menübreite","more":"Mehr","more-sections":"Weitere Bereiche","more-sites":"Mehr anzeigen","move-down":"Nach unten","move-up":"Nach oben","new-heading":"Zwischenüberschrift","new-profile":"Neues Profil…","new-section":"Neuer Bereich","note-dirty":"Es gibt ungespeicherte Änderungen","note-everyone":"Alle auf dem Server, per Schaltfläche","note-personal":"Nur Sie, sofort gespeichert","note-role":"Personen dieses Profils, per Schaltfläche","note-shared":"Gemeinsames Profil: es ändert sich für alle auf der Website. Wird sofort angewendet.","nothing-found":"Nichts gefunden","notice-open":"Öffnen","notices-history":"Gesamter Verlauf","notices-new":"Neu","notices-none":"Nichts Neues","notices-read-all":"Alle als gelesen markieren","notices-settings":"Benachrichtigungseinstellungen","notifications":"Benachrichtigungen","package-name":"Paketnamen wiederherstellen","palette-hint":"Bereiche, Einträge, Aktionen…","personal-name":"Persönlich","pin-collapse":"Menü einklappen","pin-expand":"Menü anheften","profile-label":"Profil:","profile-name":"Profilname","profile-name-empty":"Geben Sie dem Profil einen Namen.","refused":"Nicht gespeichert: {reason}.","rename":"Umbenennen","rename-profile":"Umbenennen","reset":"Zurücksetzen","reset-to-packages":"Auf die Pakete zurücksetzen","retry":"Erneut versuchen","save":"Speichern","save-for-all":"Für alle speichern","saved-for-all":"Für alle gespeichert.","search":"Suche","setting-title":"Menü einrichten","shared-profile":"Für alle auf der Website","show":"Anzeigen","show-column":"Spalte anzeigen","sign-out":"Abmelden","star":"Zu Favoriten hinzufügen","theme":"Design","theme-dark":"Dunkel","theme-light":"Hell","theme-system":"Wie im System","unavailable":"Das Menü ist gerade nicht verfügbar.","unfold":"alle anzeigen","unlock":"Lösen","unstar":"Aus Favoriten entfernen"},"events":{"sign-out":{"label":"Abmelden"}}}');
 
 /***/ },
 
 /***/ "d21db0cbf190"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"title":"Admin menu","runtime":{"account":"Account","add":"Add","add-divider":"Divider","add-heading":"Subheading","add-link":"Link","add-section":"Section","all-sections":"All sections","all-sites":"Shared by all sites","back":"Back","cancel":"Cancel","choose-icon":"Choose an icon","choose-site":"Choose a site","collapse":"Collapse","column-width":"Column width","configure-menu":"Configure the menu","conflict":"The menu was changed elsewhere. This is what is saved now.","count":"{count} unread","create":"Create","delete-profile":"Delete","delete-row":"Delete","done":"Done","dot":"new","draft-drop":"Leave without saving","draft-leave":"Changes for everyone are not saved. Leave without them?","drag":"Move","edit-menu":"Edit menu","expand":"Expand","external":"opens in a new tab","favourites":"Favourites","favourites-empty":"Press the star by a page\'s title to add it here.","find-in-section":"Find in section","find-language":"Find a language","find-site":"Find a site","finish-configure":"Finish setup","fold":"fold","hide":"Hide","hide-column":"Hide column","hide-from-menu":"Hide from menu","href-insecure":"Only https:// addresses: an http:// link is not saved.","href-invalid":"An address is a path on this site (/admin/...) or a full https:// address.","language":"Language","language-note":"The admin\'s own language. The site\'s languages are in the site settings.","level-everyone":"Everyone","level-label":"For whom","level-personal":"Personal","level-role":"Settings profile","link-href":"Address","link-label":"Name","link-name-empty":"Give the link a name.","loading":"Loading the menu…","lock-for-all":"Lock for everyone","locked-by":"Locked by an administrator for everyone:","locked-hide":"Locked by an administrator","locked-reason":"Locked by an administrator for everyone","manage-sites":"Manage sites","menu":"Menu","menu-profile":"Menu profile","menu-width":"Menu width","more":"More","more-sections":"More sections","more-sites":"Show more","move-down":"Move down","move-up":"Move up","new-heading":"Subheading","new-profile":"New profile…","new-section":"New section","note-dirty":"There are unsaved changes","note-everyone":"Everyone on the server, by the button","note-personal":"Only you, saved at once","note-role":"People of this profile, by the button","note-shared":"Shared profile: it changes for everyone on the site. Applied at once.","nothing-found":"Nothing found","notice-open":"Open","notices-history":"All history","notices-new":"New","notices-none":"Nothing new","notices-read-all":"Mark all as read","notices-settings":"Notification settings","notifications":"Notifications","package-name":"Return the package\'s name","palette-hint":"Sections, records, actions…","personal-name":"Personal","profile-label":"Profile:","profile-name":"Profile name","profile-name-empty":"Give the profile a name.","refused":"Not saved: {reason}.","rename":"Rename","rename-profile":"Rename","reset":"Reset","reset-to-packages":"Reset to the packages","retry":"Try again","save":"Save","save-for-all":"Save for everyone","saved-for-all":"Saved for everyone.","search":"Search","setting-title":"Menu setup","shared-profile":"For everyone on the site","show":"Show","show-column":"Show column","sign-out":"Sign out","star":"Add to favourites","theme":"Theme","theme-dark":"Dark","theme-light":"Light","theme-system":"As the system","unavailable":"The menu is not available right now.","unfold":"show all","unlock":"Unlock","unstar":"Remove from favourites"},"events":{"sign-out":{"label":"Sign out"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"title":"Admin menu","runtime":{"account":"Account","add":"Add","add-divider":"Divider","add-heading":"Subheading","add-link":"Link","add-section":"Section","all-sections":"All sections","all-sites":"Shared by all sites","back":"Back","cancel":"Cancel","choose-icon":"Choose an icon","choose-site":"Choose a site","collapse":"Collapse","column-width":"Column width","configure-menu":"Configure the menu","conflict":"The menu was changed elsewhere. This is what is saved now.","count":"{count} unread","create":"Create","delete-profile":"Delete","delete-row":"Delete","done":"Done","dot":"new","draft-drop":"Leave without saving","draft-leave":"Changes for everyone are not saved. Leave without them?","drag":"Move","edit-menu":"Edit menu","expand":"Expand","external":"opens in a new tab","favourites":"Favourites","favourites-empty":"Press the star by a page\'s title to add it here.","find-in-section":"Find in section","find-language":"Find a language","find-site":"Find a site","finish-configure":"Finish setup","fold":"fold","hide":"Hide","hide-column":"Hide column","hide-from-menu":"Hide from menu","href-insecure":"Only https:// addresses: an http:// link is not saved.","href-invalid":"An address is a path on this site (/admin/...) or a full https:// address.","language":"Language","language-note":"The admin\'s own language. The site\'s languages are in the site settings.","level-everyone":"Everyone","level-label":"For whom","level-personal":"Personal","level-role":"Settings profile","link-href":"Address","link-label":"Name","link-name-empty":"Give the link a name.","loading":"Loading the menu…","lock-for-all":"Lock for everyone","locked-by":"Locked by an administrator for everyone:","locked-hide":"Locked by an administrator","locked-reason":"Locked by an administrator for everyone","manage-sites":"Manage sites","menu":"Menu","menu-profile":"Menu profile","menu-view":"Menu view","menu-view-expanded":"Always expanded","menu-view-overlay":"Expand on hover","menu-view-rail":"Narrow rail","menu-width":"Menu width","more":"More","more-sections":"More sections","more-sites":"Show more","move-down":"Move down","move-up":"Move up","new-heading":"Subheading","new-profile":"New profile…","new-section":"New section","note-dirty":"There are unsaved changes","note-everyone":"Everyone on the server, by the button","note-personal":"Only you, saved at once","note-role":"People of this profile, by the button","note-shared":"Shared profile: it changes for everyone on the site. Applied at once.","nothing-found":"Nothing found","notice-open":"Open","notices-history":"All history","notices-new":"New","notices-none":"Nothing new","notices-read-all":"Mark all as read","notices-settings":"Notification settings","notifications":"Notifications","package-name":"Return the package\'s name","palette-hint":"Sections, records, actions…","personal-name":"Personal","pin-collapse":"Collapse menu","pin-expand":"Pin menu","profile-label":"Profile:","profile-name":"Profile name","profile-name-empty":"Give the profile a name.","refused":"Not saved: {reason}.","rename":"Rename","rename-profile":"Rename","reset":"Reset","reset-to-packages":"Reset to the packages","retry":"Try again","save":"Save","save-for-all":"Save for everyone","saved-for-all":"Saved for everyone.","search":"Search","setting-title":"Menu setup","shared-profile":"For everyone on the site","show":"Show","show-column":"Show column","sign-out":"Sign out","star":"Add to favourites","theme":"Theme","theme-dark":"Dark","theme-light":"Light","theme-system":"As the system","unavailable":"The menu is not available right now.","unfold":"show all","unlock":"Unlock","unstar":"Remove from favourites"},"events":{"sign-out":{"label":"Sign out"}}}');
 
 /***/ },
 
 /***/ "ae69c08f881b"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"title":"Menú de administración","runtime":{"account":"Cuenta","add":"Añadir","add-divider":"Separador","add-heading":"Subtítulo","add-link":"Enlace","add-section":"Sección","all-sections":"Todas las secciones","all-sites":"Común para todos los sitios","back":"Atrás","cancel":"Cancelar","choose-icon":"Elegir un icono","choose-site":"Elegir un sitio","collapse":"Contraer","column-width":"Ancho de columna","configure-menu":"Configurar el menú","conflict":"El menú se cambió en otro lugar. Esto es lo que está guardado ahora.","count":"{count} sin leer|{count} sin leer|{count} sin leer","create":"Crear","delete-profile":"Eliminar","delete-row":"Eliminar","done":"Listo","dot":"nuevo","draft-drop":"Salir sin guardar","draft-leave":"Los cambios para todos no están guardados. ¿Salir sin ellos?","drag":"Mover","edit-menu":"Editar el menú","expand":"Expandir","external":"se abre en una pestaña nueva","favourites":"Favoritos","favourites-empty":"Pulse la estrella junto al título de una página para añadirla aquí.","find-in-section":"Buscar en la sección","find-language":"Buscar un idioma","find-site":"Buscar un sitio","finish-configure":"Terminar la configuración","fold":"contraer","hide":"Ocultar","hide-column":"Ocultar columna","hide-from-menu":"Ocultar del menú","href-insecure":"Solo direcciones https://: un enlace http:// no se guarda.","href-invalid":"Una dirección es una ruta de este sitio (/admin/...) o una dirección https:// completa.","language":"Idioma","language-note":"El idioma de la administración. Los idiomas del sitio están en los ajustes del sitio.","level-everyone":"Para todos","level-label":"Para quién","level-personal":"Personal","level-role":"Perfil de ajustes","link-href":"Dirección","link-label":"Nombre","link-name-empty":"Dé un nombre al enlace.","loading":"Cargando el menú…","lock-for-all":"Fijar para todos","locked-by":"Fijado por un administrador para todos:","locked-hide":"Fijado por un administrador","locked-reason":"Fijado por un administrador para todos","manage-sites":"Gestionar sitios","menu":"Menú","menu-profile":"Perfil del menú","menu-width":"Ancho del menú","more":"Más","more-sections":"Más secciones","more-sites":"Mostrar más","move-down":"Bajar","move-up":"Subir","new-heading":"Subtítulo","new-profile":"Perfil nuevo…","new-section":"Sección nueva","note-dirty":"Hay cambios sin guardar","note-everyone":"Todo el servidor, con el botón","note-personal":"Solo usted, se guarda al instante","note-role":"Las personas de este perfil, con el botón","note-shared":"Perfil compartido: cambia para todo el sitio. Se aplica al instante.","nothing-found":"No se encontró nada","notice-open":"Abrir","notices-history":"Todo el historial","notices-new":"Nuevas","notices-none":"Nada nuevo","notices-read-all":"Marcar todo como leído","notices-settings":"Ajustes de notificaciones","notifications":"Notificaciones","package-name":"Recuperar el nombre del paquete","palette-hint":"Secciones, registros, acciones…","personal-name":"Personal","profile-label":"Perfil:","profile-name":"Nombre del perfil","profile-name-empty":"Dé un nombre al perfil.","refused":"No guardado: {reason}.","rename":"Renombrar","rename-profile":"Renombrar","reset":"Restablecer","reset-to-packages":"Volver a los paquetes","retry":"Reintentar","save":"Guardar","save-for-all":"Guardar para todos","saved-for-all":"Guardado para todos.","search":"Buscar","setting-title":"Configuración del menú","shared-profile":"Para todo el sitio","show":"Mostrar","show-column":"Mostrar columna","sign-out":"Cerrar sesión","star":"Añadir a favoritos","theme":"Tema","theme-dark":"Oscuro","theme-light":"Claro","theme-system":"Como el sistema","unavailable":"El menú no está disponible ahora.","unfold":"mostrar todo","unlock":"Desfijar","unstar":"Quitar de favoritos"},"events":{"sign-out":{"label":"Cerrar sesión"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"title":"Menú de administración","runtime":{"account":"Cuenta","add":"Añadir","add-divider":"Separador","add-heading":"Subtítulo","add-link":"Enlace","add-section":"Sección","all-sections":"Todas las secciones","all-sites":"Común para todos los sitios","back":"Atrás","cancel":"Cancelar","choose-icon":"Elegir un icono","choose-site":"Elegir un sitio","collapse":"Contraer","column-width":"Ancho de columna","configure-menu":"Configurar el menú","conflict":"El menú se cambió en otro lugar. Esto es lo que está guardado ahora.","count":"{count} sin leer|{count} sin leer|{count} sin leer","create":"Crear","delete-profile":"Eliminar","delete-row":"Eliminar","done":"Listo","dot":"nuevo","draft-drop":"Salir sin guardar","draft-leave":"Los cambios para todos no están guardados. ¿Salir sin ellos?","drag":"Mover","edit-menu":"Editar el menú","expand":"Expandir","external":"se abre en una pestaña nueva","favourites":"Favoritos","favourites-empty":"Pulse la estrella junto al título de una página para añadirla aquí.","find-in-section":"Buscar en la sección","find-language":"Buscar un idioma","find-site":"Buscar un sitio","finish-configure":"Terminar la configuración","fold":"contraer","hide":"Ocultar","hide-column":"Ocultar columna","hide-from-menu":"Ocultar del menú","href-insecure":"Solo direcciones https://: un enlace http:// no se guarda.","href-invalid":"Una dirección es una ruta de este sitio (/admin/...) o una dirección https:// completa.","language":"Idioma","language-note":"El idioma de la administración. Los idiomas del sitio están en los ajustes del sitio.","level-everyone":"Para todos","level-label":"Para quién","level-personal":"Personal","level-role":"Perfil de ajustes","link-href":"Dirección","link-label":"Nombre","link-name-empty":"Dé un nombre al enlace.","loading":"Cargando el menú…","lock-for-all":"Fijar para todos","locked-by":"Fijado por un administrador para todos:","locked-hide":"Fijado por un administrador","locked-reason":"Fijado por un administrador para todos","manage-sites":"Gestionar sitios","menu":"Menú","menu-profile":"Perfil del menú","menu-view":"Vista del menú","menu-view-expanded":"Siempre desplegado","menu-view-overlay":"Desplegar al pasar el cursor","menu-view-rail":"Barra estrecha","menu-width":"Ancho del menú","more":"Más","more-sections":"Más secciones","more-sites":"Mostrar más","move-down":"Bajar","move-up":"Subir","new-heading":"Subtítulo","new-profile":"Perfil nuevo…","new-section":"Sección nueva","note-dirty":"Hay cambios sin guardar","note-everyone":"Todo el servidor, con el botón","note-personal":"Solo usted, se guarda al instante","note-role":"Las personas de este perfil, con el botón","note-shared":"Perfil compartido: cambia para todo el sitio. Se aplica al instante.","nothing-found":"No se encontró nada","notice-open":"Abrir","notices-history":"Todo el historial","notices-new":"Nuevas","notices-none":"Nada nuevo","notices-read-all":"Marcar todo como leído","notices-settings":"Ajustes de notificaciones","notifications":"Notificaciones","package-name":"Recuperar el nombre del paquete","palette-hint":"Secciones, registros, acciones…","personal-name":"Personal","pin-collapse":"Contraer el menú","pin-expand":"Fijar el menú","profile-label":"Perfil:","profile-name":"Nombre del perfil","profile-name-empty":"Dé un nombre al perfil.","refused":"No guardado: {reason}.","rename":"Renombrar","rename-profile":"Renombrar","reset":"Restablecer","reset-to-packages":"Volver a los paquetes","retry":"Reintentar","save":"Guardar","save-for-all":"Guardar para todos","saved-for-all":"Guardado para todos.","search":"Buscar","setting-title":"Configuración del menú","shared-profile":"Para todo el sitio","show":"Mostrar","show-column":"Mostrar columna","sign-out":"Cerrar sesión","star":"Añadir a favoritos","theme":"Tema","theme-dark":"Oscuro","theme-light":"Claro","theme-system":"Como el sistema","unavailable":"El menú no está disponible ahora.","unfold":"mostrar todo","unlock":"Desfijar","unstar":"Quitar de favoritos"},"events":{"sign-out":{"label":"Cerrar sesión"}}}');
 
 /***/ },
 
 /***/ "e219c434ba68"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"title":"Menu d’administration","runtime":{"account":"Compte","add":"Ajouter","add-divider":"Séparateur","add-heading":"Sous-titre","add-link":"Lien","add-section":"Section","all-sections":"Toutes les sections","all-sites":"Commun à tous les sites","back":"Retour","cancel":"Annuler","choose-icon":"Choisir une icône","choose-site":"Choisir un site","collapse":"Réduire","column-width":"Largeur de colonne","configure-menu":"Configurer le menu","conflict":"Le menu a été modifié ailleurs. Voici ce qui est enregistré maintenant.","count":"{count} non lu|{count} non lus|{count} non lus","create":"Créer","delete-profile":"Supprimer","delete-row":"Supprimer","done":"Terminé","dot":"nouveau","draft-drop":"Quitter sans enregistrer","draft-leave":"Les modifications pour tous ne sont pas enregistrées. Quitter sans elles ?","drag":"Déplacer","edit-menu":"Modifier le menu","expand":"Développer","external":"s’ouvre dans un nouvel onglet","favourites":"Favoris","favourites-empty":"Cliquez sur l’étoile près du titre d’une page pour l’ajouter ici.","find-in-section":"Rechercher dans la section","find-language":"Rechercher une langue","find-site":"Rechercher un site","finish-configure":"Terminer la configuration","fold":"réduire","hide":"Masquer","hide-column":"Masquer la colonne","hide-from-menu":"Masquer du menu","href-insecure":"Adresses https:// uniquement : un lien http:// n’est pas enregistré.","href-invalid":"Une adresse est un chemin sur ce site (/admin/...) ou une adresse https:// complète.","language":"Langue","language-note":"La langue de l’administration. Les langues du site sont dans les paramètres du site.","level-everyone":"Pour tous","level-label":"Pour qui","level-personal":"Personnel","level-role":"Profil de paramètres","link-href":"Adresse","link-label":"Nom","link-name-empty":"Donnez un nom au lien.","loading":"Chargement du menu…","lock-for-all":"Verrouiller pour tous","locked-by":"Verrouillé par un administrateur pour tous :","locked-hide":"Verrouillé par un administrateur","locked-reason":"Verrouillé par un administrateur pour tous","manage-sites":"Gérer les sites","menu":"Menu","menu-profile":"Profil du menu","menu-width":"Largeur du menu","more":"Plus","more-sections":"Autres sections","more-sites":"Afficher plus","move-down":"Descendre","move-up":"Monter","new-heading":"Sous-titre","new-profile":"Nouveau profil…","new-section":"Nouvelle section","note-dirty":"Des modifications ne sont pas enregistrées","note-everyone":"Tout le serveur, par le bouton","note-personal":"Vous seul, enregistré aussitôt","note-role":"Les personnes de ce profil, par le bouton","note-shared":"Profil partagé : il change pour tout le site. Appliqué aussitôt.","nothing-found":"Aucun résultat","notice-open":"Ouvrir","notices-history":"Tout l’historique","notices-new":"Nouveau","notices-none":"Rien de nouveau","notices-read-all":"Tout marquer comme lu","notices-settings":"Paramètres des notifications","notifications":"Notifications","package-name":"Rétablir le nom du paquet","palette-hint":"Sections, fiches, actions…","personal-name":"Personnel","profile-label":"Profil :","profile-name":"Nom du profil","profile-name-empty":"Donnez un nom au profil.","refused":"Non enregistré : {reason}.","rename":"Renommer","rename-profile":"Renommer","reset":"Réinitialiser","reset-to-packages":"Revenir aux paquets","retry":"Réessayer","save":"Enregistrer","save-for-all":"Enregistrer pour tous","saved-for-all":"Enregistré pour tous.","search":"Recherche","setting-title":"Configuration du menu","shared-profile":"Pour tout le site","show":"Afficher","show-column":"Afficher la colonne","sign-out":"Se déconnecter","star":"Ajouter aux favoris","theme":"Thème","theme-dark":"Sombre","theme-light":"Clair","theme-system":"Comme le système","unavailable":"Le menu n’est pas disponible pour le moment.","unfold":"tout afficher","unlock":"Déverrouiller","unstar":"Retirer des favoris"},"events":{"sign-out":{"label":"Se déconnecter"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"title":"Menu d’administration","runtime":{"account":"Compte","add":"Ajouter","add-divider":"Séparateur","add-heading":"Sous-titre","add-link":"Lien","add-section":"Section","all-sections":"Toutes les sections","all-sites":"Commun à tous les sites","back":"Retour","cancel":"Annuler","choose-icon":"Choisir une icône","choose-site":"Choisir un site","collapse":"Réduire","column-width":"Largeur de colonne","configure-menu":"Configurer le menu","conflict":"Le menu a été modifié ailleurs. Voici ce qui est enregistré maintenant.","count":"{count} non lu|{count} non lus|{count} non lus","create":"Créer","delete-profile":"Supprimer","delete-row":"Supprimer","done":"Terminé","dot":"nouveau","draft-drop":"Quitter sans enregistrer","draft-leave":"Les modifications pour tous ne sont pas enregistrées. Quitter sans elles ?","drag":"Déplacer","edit-menu":"Modifier le menu","expand":"Développer","external":"s’ouvre dans un nouvel onglet","favourites":"Favoris","favourites-empty":"Cliquez sur l’étoile près du titre d’une page pour l’ajouter ici.","find-in-section":"Rechercher dans la section","find-language":"Rechercher une langue","find-site":"Rechercher un site","finish-configure":"Terminer la configuration","fold":"réduire","hide":"Masquer","hide-column":"Masquer la colonne","hide-from-menu":"Masquer du menu","href-insecure":"Adresses https:// uniquement : un lien http:// n’est pas enregistré.","href-invalid":"Une adresse est un chemin sur ce site (/admin/...) ou une adresse https:// complète.","language":"Langue","language-note":"La langue de l’administration. Les langues du site sont dans les paramètres du site.","level-everyone":"Pour tous","level-label":"Pour qui","level-personal":"Personnel","level-role":"Profil de paramètres","link-href":"Adresse","link-label":"Nom","link-name-empty":"Donnez un nom au lien.","loading":"Chargement du menu…","lock-for-all":"Verrouiller pour tous","locked-by":"Verrouillé par un administrateur pour tous :","locked-hide":"Verrouillé par un administrateur","locked-reason":"Verrouillé par un administrateur pour tous","manage-sites":"Gérer les sites","menu":"Menu","menu-profile":"Profil du menu","menu-view":"Affichage du menu","menu-view-expanded":"Toujours déplié","menu-view-overlay":"Déplier au survol","menu-view-rail":"Barre étroite","menu-width":"Largeur du menu","more":"Plus","more-sections":"Autres sections","more-sites":"Afficher plus","move-down":"Descendre","move-up":"Monter","new-heading":"Sous-titre","new-profile":"Nouveau profil…","new-section":"Nouvelle section","note-dirty":"Des modifications ne sont pas enregistrées","note-everyone":"Tout le serveur, par le bouton","note-personal":"Vous seul, enregistré aussitôt","note-role":"Les personnes de ce profil, par le bouton","note-shared":"Profil partagé : il change pour tout le site. Appliqué aussitôt.","nothing-found":"Aucun résultat","notice-open":"Ouvrir","notices-history":"Tout l’historique","notices-new":"Nouveau","notices-none":"Rien de nouveau","notices-read-all":"Tout marquer comme lu","notices-settings":"Paramètres des notifications","notifications":"Notifications","package-name":"Rétablir le nom du paquet","palette-hint":"Sections, fiches, actions…","personal-name":"Personnel","pin-collapse":"Réduire le menu","pin-expand":"Épingler le menu","profile-label":"Profil :","profile-name":"Nom du profil","profile-name-empty":"Donnez un nom au profil.","refused":"Non enregistré : {reason}.","rename":"Renommer","rename-profile":"Renommer","reset":"Réinitialiser","reset-to-packages":"Revenir aux paquets","retry":"Réessayer","save":"Enregistrer","save-for-all":"Enregistrer pour tous","saved-for-all":"Enregistré pour tous.","search":"Recherche","setting-title":"Configuration du menu","shared-profile":"Pour tout le site","show":"Afficher","show-column":"Afficher la colonne","sign-out":"Se déconnecter","star":"Ajouter aux favoris","theme":"Thème","theme-dark":"Sombre","theme-light":"Clair","theme-system":"Comme le système","unavailable":"Le menu n’est pas disponible pour le moment.","unfold":"tout afficher","unlock":"Déverrouiller","unstar":"Retirer des favoris"},"events":{"sign-out":{"label":"Se déconnecter"}}}');
 
 /***/ },
 
 /***/ "2c835db75150"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"title":"Menu di amministrazione","runtime":{"account":"Account","add":"Aggiungi","add-divider":"Separatore","add-heading":"Sottotitolo","add-link":"Link","add-section":"Sezione","all-sections":"Tutte le sezioni","all-sites":"Comune a tutti i siti","back":"Indietro","cancel":"Annulla","choose-icon":"Scegli un’icona","choose-site":"Scegli un sito","collapse":"Comprimi","column-width":"Larghezza colonna","configure-menu":"Configura il menu","conflict":"Il menu è stato modificato altrove. Questo è ciò che è salvato ora.","count":"{count} non letto|{count} non letti|{count} non letti","create":"Crea","delete-profile":"Elimina","delete-row":"Elimina","done":"Fatto","dot":"nuovo","draft-drop":"Esci senza salvare","draft-leave":"Le modifiche per tutti non sono salvate. Uscire senza di esse?","drag":"Sposta","edit-menu":"Modifica il menu","expand":"Espandi","external":"si apre in una nuova scheda","favourites":"Preferiti","favourites-empty":"Premi la stella accanto al titolo di una pagina per aggiungerla qui.","find-in-section":"Cerca nella sezione","find-language":"Cerca una lingua","find-site":"Cerca un sito","finish-configure":"Termina la configurazione","fold":"comprimi","hide":"Nascondi","hide-column":"Nascondi colonna","hide-from-menu":"Nascondi dal menu","href-insecure":"Solo indirizzi https://: un link http:// non viene salvato.","href-invalid":"Un indirizzo è un percorso di questo sito (/admin/...) o un indirizzo https:// completo.","language":"Lingua","language-note":"La lingua dell’amministrazione. Le lingue del sito sono nelle impostazioni del sito.","level-everyone":"Per tutti","level-label":"Per chi","level-personal":"Personale","level-role":"Profilo di impostazioni","link-href":"Indirizzo","link-label":"Nome","link-name-empty":"Dai un nome al link.","loading":"Caricamento del menu…","lock-for-all":"Blocca per tutti","locked-by":"Bloccato da un amministratore per tutti:","locked-hide":"Bloccato da un amministratore","locked-reason":"Bloccato da un amministratore per tutti","manage-sites":"Gestisci i siti","menu":"Menu","menu-profile":"Profilo del menu","menu-width":"Larghezza del menu","more":"Altro","more-sections":"Altre sezioni","more-sites":"Mostra altro","move-down":"Sposta giù","move-up":"Sposta su","new-heading":"Sottotitolo","new-profile":"Nuovo profilo…","new-section":"Nuova sezione","note-dirty":"Ci sono modifiche non salvate","note-everyone":"Tutto il server, con il pulsante","note-personal":"Solo tu, salvato subito","note-role":"Le persone di questo profilo, con il pulsante","note-shared":"Profilo condiviso: cambia per tutto il sito. Applicato subito.","nothing-found":"Nessun risultato","notice-open":"Apri","notices-history":"Tutta la cronologia","notices-new":"Nuove","notices-none":"Niente di nuovo","notices-read-all":"Segna tutto come letto","notices-settings":"Impostazioni delle notifiche","notifications":"Notifiche","package-name":"Ripristina il nome del pacchetto","palette-hint":"Sezioni, record, azioni…","personal-name":"Personale","profile-label":"Profilo:","profile-name":"Nome del profilo","profile-name-empty":"Dai un nome al profilo.","refused":"Non salvato: {reason}.","rename":"Rinomina","rename-profile":"Rinomina","reset":"Ripristina","reset-to-packages":"Torna ai pacchetti","retry":"Riprova","save":"Salva","save-for-all":"Salva per tutti","saved-for-all":"Salvato per tutti.","search":"Cerca","setting-title":"Configurazione del menu","shared-profile":"Per tutto il sito","show":"Mostra","show-column":"Mostra colonna","sign-out":"Esci","star":"Aggiungi ai preferiti","theme":"Tema","theme-dark":"Scuro","theme-light":"Chiaro","theme-system":"Come il sistema","unavailable":"Il menu non è disponibile al momento.","unfold":"mostra tutto","unlock":"Sblocca","unstar":"Rimuovi dai preferiti"},"events":{"sign-out":{"label":"Esci"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"title":"Menu di amministrazione","runtime":{"account":"Account","add":"Aggiungi","add-divider":"Separatore","add-heading":"Sottotitolo","add-link":"Link","add-section":"Sezione","all-sections":"Tutte le sezioni","all-sites":"Comune a tutti i siti","back":"Indietro","cancel":"Annulla","choose-icon":"Scegli un’icona","choose-site":"Scegli un sito","collapse":"Comprimi","column-width":"Larghezza colonna","configure-menu":"Configura il menu","conflict":"Il menu è stato modificato altrove. Questo è ciò che è salvato ora.","count":"{count} non letto|{count} non letti|{count} non letti","create":"Crea","delete-profile":"Elimina","delete-row":"Elimina","done":"Fatto","dot":"nuovo","draft-drop":"Esci senza salvare","draft-leave":"Le modifiche per tutti non sono salvate. Uscire senza di esse?","drag":"Sposta","edit-menu":"Modifica il menu","expand":"Espandi","external":"si apre in una nuova scheda","favourites":"Preferiti","favourites-empty":"Premi la stella accanto al titolo di una pagina per aggiungerla qui.","find-in-section":"Cerca nella sezione","find-language":"Cerca una lingua","find-site":"Cerca un sito","finish-configure":"Termina la configurazione","fold":"comprimi","hide":"Nascondi","hide-column":"Nascondi colonna","hide-from-menu":"Nascondi dal menu","href-insecure":"Solo indirizzi https://: un link http:// non viene salvato.","href-invalid":"Un indirizzo è un percorso di questo sito (/admin/...) o un indirizzo https:// completo.","language":"Lingua","language-note":"La lingua dell’amministrazione. Le lingue del sito sono nelle impostazioni del sito.","level-everyone":"Per tutti","level-label":"Per chi","level-personal":"Personale","level-role":"Profilo di impostazioni","link-href":"Indirizzo","link-label":"Nome","link-name-empty":"Dai un nome al link.","loading":"Caricamento del menu…","lock-for-all":"Blocca per tutti","locked-by":"Bloccato da un amministratore per tutti:","locked-hide":"Bloccato da un amministratore","locked-reason":"Bloccato da un amministratore per tutti","manage-sites":"Gestisci i siti","menu":"Menu","menu-profile":"Profilo del menu","menu-view":"Vista del menu","menu-view-expanded":"Sempre espanso","menu-view-overlay":"Espandi al passaggio","menu-view-rail":"Barra stretta","menu-width":"Larghezza del menu","more":"Altro","more-sections":"Altre sezioni","more-sites":"Mostra altro","move-down":"Sposta giù","move-up":"Sposta su","new-heading":"Sottotitolo","new-profile":"Nuovo profilo…","new-section":"Nuova sezione","note-dirty":"Ci sono modifiche non salvate","note-everyone":"Tutto il server, con il pulsante","note-personal":"Solo tu, salvato subito","note-role":"Le persone di questo profilo, con il pulsante","note-shared":"Profilo condiviso: cambia per tutto il sito. Applicato subito.","nothing-found":"Nessun risultato","notice-open":"Apri","notices-history":"Tutta la cronologia","notices-new":"Nuove","notices-none":"Niente di nuovo","notices-read-all":"Segna tutto come letto","notices-settings":"Impostazioni delle notifiche","notifications":"Notifiche","package-name":"Ripristina il nome del pacchetto","palette-hint":"Sezioni, record, azioni…","personal-name":"Personale","pin-collapse":"Comprimi il menu","pin-expand":"Fissa il menu","profile-label":"Profilo:","profile-name":"Nome del profilo","profile-name-empty":"Dai un nome al profilo.","refused":"Non salvato: {reason}.","rename":"Rinomina","rename-profile":"Rinomina","reset":"Ripristina","reset-to-packages":"Torna ai pacchetti","retry":"Riprova","save":"Salva","save-for-all":"Salva per tutti","saved-for-all":"Salvato per tutti.","search":"Cerca","setting-title":"Configurazione del menu","shared-profile":"Per tutto il sito","show":"Mostra","show-column":"Mostra colonna","sign-out":"Esci","star":"Aggiungi ai preferiti","theme":"Tema","theme-dark":"Scuro","theme-light":"Chiaro","theme-system":"Come il sistema","unavailable":"Il menu non è disponibile al momento.","unfold":"mostra tutto","unlock":"Sblocca","unstar":"Rimuovi dai preferiti"},"events":{"sign-out":{"label":"Esci"}}}');
 
 /***/ },
 
 /***/ "16fc583fb0ee"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"title":"管理メニュー","runtime":{"account":"アカウント","add":"追加","add-divider":"区切り線","add-heading":"小見出し","add-link":"リンク","add-section":"セクション","all-sections":"すべてのセクション","all-sites":"すべてのサイトで共通","back":"戻る","cancel":"キャンセル","choose-icon":"アイコンを選択","choose-site":"サイトを選択","collapse":"折りたたむ","column-width":"列の幅","configure-menu":"メニューを設定","conflict":"メニューは別の場所で変更されました。現在保存されている内容を表示しています。","count":"未読 {count} 件","create":"作成","delete-profile":"削除","delete-row":"削除","done":"完了","dot":"新着あり","draft-drop":"保存せずに終了","draft-leave":"全員向けの変更が保存されていません。保存せずに終了しますか？","drag":"移動","edit-menu":"メニューを編集","expand":"展開","external":"新しいタブで開きます","favourites":"お気に入り","favourites-empty":"ページ見出しの横の星を押すと、ここに追加されます。","find-in-section":"セクション内を検索","find-language":"言語を検索","find-site":"サイトを検索","finish-configure":"設定を終了","fold":"折りたたむ","hide":"非表示","hide-column":"列を隠す","hide-from-menu":"メニューから隠す","href-insecure":"https:// のアドレスのみ：http:// のリンクは保存されません。","href-invalid":"アドレスはこのサイトのパス（/admin/...）または完全な https:// アドレスです。","language":"言語","language-note":"管理画面の言語です。サイトの言語はサイト設定にあります。","level-everyone":"全員","level-label":"対象","level-personal":"個人","level-role":"設定プロファイル","link-href":"アドレス","link-label":"名前","link-name-empty":"リンクに名前を付けてください。","loading":"メニューを読み込み中…","lock-for-all":"全員に固定","locked-by":"管理者が全員に固定：","locked-hide":"管理者が固定","locked-reason":"管理者が全員に固定","manage-sites":"サイトを管理","menu":"メニュー","menu-profile":"メニューのプロファイル","menu-width":"メニューの幅","more":"その他","more-sections":"その他のセクション","more-sites":"さらに表示","move-down":"下へ","move-up":"上へ","new-heading":"小見出し","new-profile":"新しいプロファイル…","new-section":"新しいセクション","note-dirty":"保存されていない変更があります","note-everyone":"サーバーの全員、ボタンで保存","note-personal":"自分だけ、すぐに保存","note-role":"このプロファイルの人、ボタンで保存","note-shared":"共有プロファイル：サイトの全員に反映されます。すぐに適用されます。","nothing-found":"見つかりません","notice-open":"開く","notices-history":"すべての履歴","notices-new":"新着","notices-none":"新着はありません","notices-read-all":"すべて既読にする","notices-settings":"通知設定","notifications":"通知","package-name":"パッケージ名に戻す","palette-hint":"セクション、レコード、操作…","personal-name":"個人","profile-label":"プロファイル：","profile-name":"プロファイル名","profile-name-empty":"プロファイルに名前を付けてください。","refused":"保存されませんでした：{reason}。","rename":"名前を変更","rename-profile":"名前を変更","reset":"リセット","reset-to-packages":"パッケージの状態に戻す","retry":"再試行","save":"保存","save-for-all":"全員に保存","saved-for-all":"全員に保存しました。","search":"検索","setting-title":"メニューの設定","shared-profile":"サイトの全員向け","show":"表示","show-column":"列を表示","sign-out":"ログアウト","star":"お気に入りに追加","theme":"テーマ","theme-dark":"ダーク","theme-light":"ライト","theme-system":"システムに合わせる","unavailable":"メニューは現在利用できません。","unfold":"すべて表示","unlock":"固定を解除","unstar":"お気に入りから削除"},"events":{"sign-out":{"label":"ログアウト"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"title":"管理メニュー","runtime":{"account":"アカウント","add":"追加","add-divider":"区切り線","add-heading":"小見出し","add-link":"リンク","add-section":"セクション","all-sections":"すべてのセクション","all-sites":"すべてのサイトで共通","back":"戻る","cancel":"キャンセル","choose-icon":"アイコンを選択","choose-site":"サイトを選択","collapse":"折りたたむ","column-width":"列の幅","configure-menu":"メニューを設定","conflict":"メニューは別の場所で変更されました。現在保存されている内容を表示しています。","count":"未読 {count} 件","create":"作成","delete-profile":"削除","delete-row":"削除","done":"完了","dot":"新着あり","draft-drop":"保存せずに終了","draft-leave":"全員向けの変更が保存されていません。保存せずに終了しますか？","drag":"移動","edit-menu":"メニューを編集","expand":"展開","external":"新しいタブで開きます","favourites":"お気に入り","favourites-empty":"ページ見出しの横の星を押すと、ここに追加されます。","find-in-section":"セクション内を検索","find-language":"言語を検索","find-site":"サイトを検索","finish-configure":"設定を終了","fold":"折りたたむ","hide":"非表示","hide-column":"列を隠す","hide-from-menu":"メニューから隠す","href-insecure":"https:// のアドレスのみ：http:// のリンクは保存されません。","href-invalid":"アドレスはこのサイトのパス（/admin/...）または完全な https:// アドレスです。","language":"言語","language-note":"管理画面の言語です。サイトの言語はサイト設定にあります。","level-everyone":"全員","level-label":"対象","level-personal":"個人","level-role":"設定プロファイル","link-href":"アドレス","link-label":"名前","link-name-empty":"リンクに名前を付けてください。","loading":"メニューを読み込み中…","lock-for-all":"全員に固定","locked-by":"管理者が全員に固定：","locked-hide":"管理者が固定","locked-reason":"管理者が全員に固定","manage-sites":"サイトを管理","menu":"メニュー","menu-profile":"メニューのプロファイル","menu-view":"メニューの表示","menu-view-expanded":"常に展開","menu-view-overlay":"ポインターで展開","menu-view-rail":"細いバー","menu-width":"メニューの幅","more":"その他","more-sections":"その他のセクション","more-sites":"さらに表示","move-down":"下へ","move-up":"上へ","new-heading":"小見出し","new-profile":"新しいプロファイル…","new-section":"新しいセクション","note-dirty":"保存されていない変更があります","note-everyone":"サーバーの全員、ボタンで保存","note-personal":"自分だけ、すぐに保存","note-role":"このプロファイルの人、ボタンで保存","note-shared":"共有プロファイル：サイトの全員に反映されます。すぐに適用されます。","nothing-found":"見つかりません","notice-open":"開く","notices-history":"すべての履歴","notices-new":"新着","notices-none":"新着はありません","notices-read-all":"すべて既読にする","notices-settings":"通知設定","notifications":"通知","package-name":"パッケージ名に戻す","palette-hint":"セクション、レコード、操作…","personal-name":"個人","pin-collapse":"メニューを折りたたむ","pin-expand":"メニューを固定","profile-label":"プロファイル：","profile-name":"プロファイル名","profile-name-empty":"プロファイルに名前を付けてください。","refused":"保存されませんでした：{reason}。","rename":"名前を変更","rename-profile":"名前を変更","reset":"リセット","reset-to-packages":"パッケージの状態に戻す","retry":"再試行","save":"保存","save-for-all":"全員に保存","saved-for-all":"全員に保存しました。","search":"検索","setting-title":"メニューの設定","shared-profile":"サイトの全員向け","show":"表示","show-column":"列を表示","sign-out":"ログアウト","star":"お気に入りに追加","theme":"テーマ","theme-dark":"ダーク","theme-light":"ライト","theme-system":"システムに合わせる","unavailable":"メニューは現在利用できません。","unfold":"すべて表示","unlock":"固定を解除","unstar":"お気に入りから削除"},"events":{"sign-out":{"label":"ログアウト"}}}');
 
 /***/ },
 
 /***/ "4fe6b2964066"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"title":"관리 메뉴","runtime":{"account":"계정","add":"추가","add-divider":"구분선","add-heading":"소제목","add-link":"링크","add-section":"섹션","all-sections":"모든 섹션","all-sites":"모든 사이트 공통","back":"뒤로","cancel":"취소","choose-icon":"아이콘 선택","choose-site":"사이트 선택","collapse":"접기","column-width":"열 너비","configure-menu":"메뉴 설정","conflict":"메뉴가 다른 곳에서 변경되었습니다. 지금 저장된 내용을 표시합니다.","count":"읽지 않음 {count}개","create":"만들기","delete-profile":"삭제","delete-row":"삭제","done":"완료","dot":"새 항목","draft-drop":"저장하지 않고 나가기","draft-leave":"모두를 위한 변경 사항이 저장되지 않았습니다. 저장하지 않고 나갈까요?","drag":"이동","edit-menu":"메뉴 편집","expand":"펼치기","external":"새 탭에서 열림","favourites":"즐겨찾기","favourites-empty":"페이지 제목 옆의 별을 누르면 여기에 추가됩니다.","find-in-section":"섹션에서 찾기","find-language":"언어 찾기","find-site":"사이트 찾기","finish-configure":"설정 마치기","fold":"접기","hide":"숨기기","hide-column":"열 숨기기","hide-from-menu":"메뉴에서 숨기기","href-insecure":"https:// 주소만 가능: http:// 링크는 저장되지 않습니다.","href-invalid":"주소는 이 사이트의 경로(/admin/...) 또는 전체 https:// 주소입니다.","language":"언어","language-note":"관리 화면의 언어입니다. 사이트 언어는 사이트 설정에 있습니다.","level-everyone":"모두","level-label":"대상","level-personal":"개인","level-role":"설정 프로필","link-href":"주소","link-label":"이름","link-name-empty":"링크 이름을 입력하세요.","loading":"메뉴를 불러오는 중…","lock-for-all":"모두에게 고정","locked-by":"관리자가 모두에게 고정함:","locked-hide":"관리자가 고정함","locked-reason":"관리자가 모두에게 고정함","manage-sites":"사이트 관리","menu":"메뉴","menu-profile":"메뉴 프로필","menu-width":"메뉴 너비","more":"더 보기","more-sections":"다른 섹션","more-sites":"더 보기","move-down":"아래로","move-up":"위로","new-heading":"소제목","new-profile":"새 프로필…","new-section":"새 섹션","note-dirty":"저장되지 않은 변경 사항이 있습니다","note-everyone":"서버의 모든 사람, 버튼으로 저장","note-personal":"나만, 바로 저장","note-role":"이 프로필의 사람들, 버튼으로 저장","note-shared":"공유 프로필: 사이트의 모든 사람에게 적용됩니다. 바로 적용됩니다.","nothing-found":"찾을 수 없음","notice-open":"열기","notices-history":"전체 기록","notices-new":"새 알림","notices-none":"새 알림 없음","notices-read-all":"모두 읽음으로 표시","notices-settings":"알림 설정","notifications":"알림","package-name":"패키지 이름으로 되돌리기","palette-hint":"섹션, 레코드, 작업…","personal-name":"개인","profile-label":"프로필:","profile-name":"프로필 이름","profile-name-empty":"프로필 이름을 입력하세요.","refused":"저장되지 않음: {reason}.","rename":"이름 바꾸기","rename-profile":"이름 바꾸기","reset":"재설정","reset-to-packages":"패키지 기본값으로","retry":"다시 시도","save":"저장","save-for-all":"모두에게 저장","saved-for-all":"모두에게 저장했습니다.","search":"검색","setting-title":"메뉴 설정","shared-profile":"사이트의 모든 사람","show":"표시","show-column":"열 표시","sign-out":"로그아웃","star":"즐겨찾기에 추가","theme":"테마","theme-dark":"어두운","theme-light":"밝은","theme-system":"시스템 설정","unavailable":"지금은 메뉴를 사용할 수 없습니다.","unfold":"모두 표시","unlock":"고정 해제","unstar":"즐겨찾기에서 삭제"},"events":{"sign-out":{"label":"로그아웃"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"title":"관리 메뉴","runtime":{"account":"계정","add":"추가","add-divider":"구분선","add-heading":"소제목","add-link":"링크","add-section":"섹션","all-sections":"모든 섹션","all-sites":"모든 사이트 공통","back":"뒤로","cancel":"취소","choose-icon":"아이콘 선택","choose-site":"사이트 선택","collapse":"접기","column-width":"열 너비","configure-menu":"메뉴 설정","conflict":"메뉴가 다른 곳에서 변경되었습니다. 지금 저장된 내용을 표시합니다.","count":"읽지 않음 {count}개","create":"만들기","delete-profile":"삭제","delete-row":"삭제","done":"완료","dot":"새 항목","draft-drop":"저장하지 않고 나가기","draft-leave":"모두를 위한 변경 사항이 저장되지 않았습니다. 저장하지 않고 나갈까요?","drag":"이동","edit-menu":"메뉴 편집","expand":"펼치기","external":"새 탭에서 열림","favourites":"즐겨찾기","favourites-empty":"페이지 제목 옆의 별을 누르면 여기에 추가됩니다.","find-in-section":"섹션에서 찾기","find-language":"언어 찾기","find-site":"사이트 찾기","finish-configure":"설정 마치기","fold":"접기","hide":"숨기기","hide-column":"열 숨기기","hide-from-menu":"메뉴에서 숨기기","href-insecure":"https:// 주소만 가능: http:// 링크는 저장되지 않습니다.","href-invalid":"주소는 이 사이트의 경로(/admin/...) 또는 전체 https:// 주소입니다.","language":"언어","language-note":"관리 화면의 언어입니다. 사이트 언어는 사이트 설정에 있습니다.","level-everyone":"모두","level-label":"대상","level-personal":"개인","level-role":"설정 프로필","link-href":"주소","link-label":"이름","link-name-empty":"링크 이름을 입력하세요.","loading":"메뉴를 불러오는 중…","lock-for-all":"모두에게 고정","locked-by":"관리자가 모두에게 고정함:","locked-hide":"관리자가 고정함","locked-reason":"관리자가 모두에게 고정함","manage-sites":"사이트 관리","menu":"메뉴","menu-profile":"메뉴 프로필","menu-view":"메뉴 보기","menu-view-expanded":"항상 펼치기","menu-view-overlay":"가리키면 펼치기","menu-view-rail":"좁은 막대","menu-width":"메뉴 너비","more":"더 보기","more-sections":"다른 섹션","more-sites":"더 보기","move-down":"아래로","move-up":"위로","new-heading":"소제목","new-profile":"새 프로필…","new-section":"새 섹션","note-dirty":"저장되지 않은 변경 사항이 있습니다","note-everyone":"서버의 모든 사람, 버튼으로 저장","note-personal":"나만, 바로 저장","note-role":"이 프로필의 사람들, 버튼으로 저장","note-shared":"공유 프로필: 사이트의 모든 사람에게 적용됩니다. 바로 적용됩니다.","nothing-found":"찾을 수 없음","notice-open":"열기","notices-history":"전체 기록","notices-new":"새 알림","notices-none":"새 알림 없음","notices-read-all":"모두 읽음으로 표시","notices-settings":"알림 설정","notifications":"알림","package-name":"패키지 이름으로 되돌리기","palette-hint":"섹션, 레코드, 작업…","personal-name":"개인","pin-collapse":"메뉴 접기","pin-expand":"메뉴 고정","profile-label":"프로필:","profile-name":"프로필 이름","profile-name-empty":"프로필 이름을 입력하세요.","refused":"저장되지 않음: {reason}.","rename":"이름 바꾸기","rename-profile":"이름 바꾸기","reset":"재설정","reset-to-packages":"패키지 기본값으로","retry":"다시 시도","save":"저장","save-for-all":"모두에게 저장","saved-for-all":"모두에게 저장했습니다.","search":"검색","setting-title":"메뉴 설정","shared-profile":"사이트의 모든 사람","show":"표시","show-column":"열 표시","sign-out":"로그아웃","star":"즐겨찾기에 추가","theme":"테마","theme-dark":"어두운","theme-light":"밝은","theme-system":"시스템 설정","unavailable":"지금은 메뉴를 사용할 수 없습니다.","unfold":"모두 표시","unlock":"고정 해제","unstar":"즐겨찾기에서 삭제"},"events":{"sign-out":{"label":"로그아웃"}}}');
 
 /***/ },
 
 /***/ "ca58a096d112"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"title":"Menu de administração","runtime":{"account":"Conta","add":"Adicionar","add-divider":"Separador","add-heading":"Subtítulo","add-link":"Link","add-section":"Seção","all-sections":"Todas as seções","all-sites":"Comum a todos os sites","back":"Voltar","cancel":"Cancelar","choose-icon":"Escolher um ícone","choose-site":"Escolher um site","collapse":"Recolher","column-width":"Largura da coluna","configure-menu":"Configurar o menu","conflict":"O menu foi alterado em outro lugar. Isto é o que está salvo agora.","count":"{count} não lida|{count} não lidas|{count} não lidas","create":"Criar","delete-profile":"Excluir","delete-row":"Excluir","done":"Concluído","dot":"novo","draft-drop":"Sair sem salvar","draft-leave":"As alterações para todos não estão salvas. Sair sem elas?","drag":"Mover","edit-menu":"Editar o menu","expand":"Expandir","external":"abre em uma nova aba","favourites":"Favoritos","favourites-empty":"Clique na estrela ao lado do título de uma página para adicioná-la aqui.","find-in-section":"Buscar na seção","find-language":"Buscar um idioma","find-site":"Buscar um site","finish-configure":"Concluir a configuração","fold":"recolher","hide":"Ocultar","hide-column":"Ocultar coluna","hide-from-menu":"Ocultar do menu","href-insecure":"Somente endereços https://: um link http:// não é salvo.","href-invalid":"Um endereço é um caminho deste site (/admin/...) ou um endereço https:// completo.","language":"Idioma","language-note":"O idioma da administração. Os idiomas do site ficam nas configurações do site.","level-everyone":"Para todos","level-label":"Para quem","level-personal":"Pessoal","level-role":"Perfil de configurações","link-href":"Endereço","link-label":"Nome","link-name-empty":"Dê um nome ao link.","loading":"Carregando o menu…","lock-for-all":"Fixar para todos","locked-by":"Fixado por um administrador para todos:","locked-hide":"Fixado por um administrador","locked-reason":"Fixado por um administrador para todos","manage-sites":"Gerenciar sites","menu":"Menu","menu-profile":"Perfil do menu","menu-width":"Largura do menu","more":"Mais","more-sections":"Mais seções","more-sites":"Mostrar mais","move-down":"Mover para baixo","move-up":"Mover para cima","new-heading":"Subtítulo","new-profile":"Novo perfil…","new-section":"Nova seção","note-dirty":"Há alterações não salvas","note-everyone":"Todo o servidor, pelo botão","note-personal":"Só você, salvo na hora","note-role":"Pessoas deste perfil, pelo botão","note-shared":"Perfil compartilhado: muda para todo o site. Aplicado na hora.","nothing-found":"Nada encontrado","notice-open":"Abrir","notices-history":"Todo o histórico","notices-new":"Novas","notices-none":"Nada de novo","notices-read-all":"Marcar tudo como lido","notices-settings":"Configurações de notificações","notifications":"Notificações","package-name":"Restaurar o nome do pacote","palette-hint":"Seções, registros, ações…","personal-name":"Pessoal","profile-label":"Perfil:","profile-name":"Nome do perfil","profile-name-empty":"Dê um nome ao perfil.","refused":"Não salvo: {reason}.","rename":"Renomear","rename-profile":"Renomear","reset":"Redefinir","reset-to-packages":"Voltar aos pacotes","retry":"Tentar novamente","save":"Salvar","save-for-all":"Salvar para todos","saved-for-all":"Salvo para todos.","search":"Buscar","setting-title":"Configuração do menu","shared-profile":"Para todo o site","show":"Mostrar","show-column":"Mostrar coluna","sign-out":"Sair","star":"Adicionar aos favoritos","theme":"Tema","theme-dark":"Escuro","theme-light":"Claro","theme-system":"Como o sistema","unavailable":"O menu não está disponível agora.","unfold":"mostrar tudo","unlock":"Desafixar","unstar":"Remover dos favoritos"},"events":{"sign-out":{"label":"Sair"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"title":"Menu de administração","runtime":{"account":"Conta","add":"Adicionar","add-divider":"Separador","add-heading":"Subtítulo","add-link":"Link","add-section":"Seção","all-sections":"Todas as seções","all-sites":"Comum a todos os sites","back":"Voltar","cancel":"Cancelar","choose-icon":"Escolher um ícone","choose-site":"Escolher um site","collapse":"Recolher","column-width":"Largura da coluna","configure-menu":"Configurar o menu","conflict":"O menu foi alterado em outro lugar. Isto é o que está salvo agora.","count":"{count} não lida|{count} não lidas|{count} não lidas","create":"Criar","delete-profile":"Excluir","delete-row":"Excluir","done":"Concluído","dot":"novo","draft-drop":"Sair sem salvar","draft-leave":"As alterações para todos não estão salvas. Sair sem elas?","drag":"Mover","edit-menu":"Editar o menu","expand":"Expandir","external":"abre em uma nova aba","favourites":"Favoritos","favourites-empty":"Clique na estrela ao lado do título de uma página para adicioná-la aqui.","find-in-section":"Buscar na seção","find-language":"Buscar um idioma","find-site":"Buscar um site","finish-configure":"Concluir a configuração","fold":"recolher","hide":"Ocultar","hide-column":"Ocultar coluna","hide-from-menu":"Ocultar do menu","href-insecure":"Somente endereços https://: um link http:// não é salvo.","href-invalid":"Um endereço é um caminho deste site (/admin/...) ou um endereço https:// completo.","language":"Idioma","language-note":"O idioma da administração. Os idiomas do site ficam nas configurações do site.","level-everyone":"Para todos","level-label":"Para quem","level-personal":"Pessoal","level-role":"Perfil de configurações","link-href":"Endereço","link-label":"Nome","link-name-empty":"Dê um nome ao link.","loading":"Carregando o menu…","lock-for-all":"Fixar para todos","locked-by":"Fixado por um administrador para todos:","locked-hide":"Fixado por um administrador","locked-reason":"Fixado por um administrador para todos","manage-sites":"Gerenciar sites","menu":"Menu","menu-profile":"Perfil do menu","menu-view":"Visualização do menu","menu-view-expanded":"Sempre expandido","menu-view-overlay":"Expandir ao passar o cursor","menu-view-rail":"Barra estreita","menu-width":"Largura do menu","more":"Mais","more-sections":"Mais seções","more-sites":"Mostrar mais","move-down":"Mover para baixo","move-up":"Mover para cima","new-heading":"Subtítulo","new-profile":"Novo perfil…","new-section":"Nova seção","note-dirty":"Há alterações não salvas","note-everyone":"Todo o servidor, pelo botão","note-personal":"Só você, salvo na hora","note-role":"Pessoas deste perfil, pelo botão","note-shared":"Perfil compartilhado: muda para todo o site. Aplicado na hora.","nothing-found":"Nada encontrado","notice-open":"Abrir","notices-history":"Todo o histórico","notices-new":"Novas","notices-none":"Nada de novo","notices-read-all":"Marcar tudo como lido","notices-settings":"Configurações de notificações","notifications":"Notificações","package-name":"Restaurar o nome do pacote","palette-hint":"Seções, registros, ações…","personal-name":"Pessoal","pin-collapse":"Recolher menu","pin-expand":"Fixar menu","profile-label":"Perfil:","profile-name":"Nome do perfil","profile-name-empty":"Dê um nome ao perfil.","refused":"Não salvo: {reason}.","rename":"Renomear","rename-profile":"Renomear","reset":"Redefinir","reset-to-packages":"Voltar aos pacotes","retry":"Tentar novamente","save":"Salvar","save-for-all":"Salvar para todos","saved-for-all":"Salvo para todos.","search":"Buscar","setting-title":"Configuração do menu","shared-profile":"Para todo o site","show":"Mostrar","show-column":"Mostrar coluna","sign-out":"Sair","star":"Adicionar aos favoritos","theme":"Tema","theme-dark":"Escuro","theme-light":"Claro","theme-system":"Como o sistema","unavailable":"O menu não está disponível agora.","unfold":"mostrar tudo","unlock":"Desafixar","unstar":"Remover dos favoritos"},"events":{"sign-out":{"label":"Sair"}}}');
 
 /***/ },
 
 /***/ "38e4a43d47ec"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"title":"Меню администратора","runtime":{"account":"Профиль пользователя","add":"Добавить","add-divider":"Разделитель","add-heading":"Подзаголовок","add-link":"Ссылка","add-section":"Раздел","all-sections":"Все разделы","all-sites":"Общее для всех сайтов","back":"Назад","cancel":"Отменить","choose-icon":"Выбрать иконку","choose-site":"Выбрать сайт","collapse":"Свернуть","column-width":"Ширина колонки","configure-menu":"Настроить меню","conflict":"Меню изменили в другом месте. Показано то, что сохранено сейчас.","count":"{count} непрочитанное|{count} непрочитанных|{count} непрочитанных|{count} непрочитанного","create":"Создать","delete-profile":"Удалить","delete-row":"Удалить","done":"Готово","dot":"есть новое","draft-drop":"Выйти без сохранения","draft-leave":"Изменения для всех не сохранены. Выйти без них?","drag":"Переместить","edit-menu":"Правка меню","expand":"Развернуть","external":"откроется в новой вкладке","favourites":"Избранное","favourites-empty":"Нажмите звезду у заголовка страницы, чтобы добавить её сюда.","find-in-section":"Найти в разделе","find-language":"Найти язык","find-site":"Найти сайт","finish-configure":"Закончить настройку","fold":"свернуть","hide":"Скрыть","hide-column":"Скрыть колонку","hide-from-menu":"Скрыть из меню","href-insecure":"Только адреса https://: ссылка http:// не сохраняется.","href-invalid":"Адрес — путь на этом сайте (/admin/...) или полный адрес https://.","language":"Язык","language-note":"Язык интерфейса админки. Языки сайта — в настройках сайта.","level-everyone":"Для всех","level-label":"Для кого","level-personal":"Лично","level-role":"Профиль настроек","link-href":"Адрес","link-label":"Название","link-name-empty":"Дайте ссылке название.","loading":"Загружаем меню…","lock-for-all":"Закрепить для всех","locked-by":"Закреплено администратором для всех:","locked-hide":"Закреплено администратором","locked-reason":"Закреплено администратором для всех","manage-sites":"Управлять сайтами","menu":"Меню","menu-profile":"Профиль меню","menu-width":"Ширина меню","more":"Ещё","more-sections":"Ещё разделы","more-sites":"Показать ещё","move-down":"Ниже","move-up":"Выше","new-heading":"Подзаголовок","new-profile":"Новый профиль…","new-section":"Новый раздел","note-dirty":"Есть несохранённые изменения","note-everyone":"Всем на сервере, по кнопке","note-personal":"Только вам, сохраняется сразу","note-role":"Людям этого профиля, по кнопке","note-shared":"Общий профиль: меняется у всех на сайте. Применяется сразу.","nothing-found":"Ничего не найдено","notice-open":"Открыть","notices-history":"Вся история","notices-new":"Новые","notices-none":"Новых нет","notices-read-all":"Прочитать все","notices-settings":"Настройки уведомлений","notifications":"Уведомления","package-name":"Вернуть название пакета","palette-hint":"Разделы, записи, действия…","personal-name":"Персональный","profile-label":"Профиль:","profile-name":"Название профиля","profile-name-empty":"Дайте профилю название.","refused":"Не сохранено: {reason}.","rename":"Переименовать","rename-profile":"Переименовать","reset":"Сбросить","reset-to-packages":"Сбросить к пакетам","retry":"Повторить","save":"Сохранить","save-for-all":"Сохранить для всех","saved-for-all":"Сохранено для всех.","search":"Поиск","setting-title":"Настройка меню","shared-profile":"Для всех на сайте","show":"Показать","show-column":"Показать колонку","sign-out":"Выйти","star":"В избранное","theme":"Тема","theme-dark":"Тёмная","theme-light":"Светлая","theme-system":"Как в системе","unavailable":"Меню сейчас недоступно.","unfold":"показать все","unlock":"Открепить","unstar":"Убрать из избранного"},"events":{"sign-out":{"label":"Выйти"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"title":"Меню администратора","runtime":{"account":"Профиль пользователя","add":"Добавить","add-divider":"Разделитель","add-heading":"Подзаголовок","add-link":"Ссылка","add-section":"Раздел","all-sections":"Все разделы","all-sites":"Общее для всех сайтов","back":"Назад","cancel":"Отменить","choose-icon":"Выбрать иконку","choose-site":"Выбрать сайт","collapse":"Свернуть","column-width":"Ширина колонки","configure-menu":"Настроить меню","conflict":"Меню изменили в другом месте. Показано то, что сохранено сейчас.","count":"{count} непрочитанное|{count} непрочитанных|{count} непрочитанных|{count} непрочитанного","create":"Создать","delete-profile":"Удалить","delete-row":"Удалить","done":"Готово","dot":"есть новое","draft-drop":"Выйти без сохранения","draft-leave":"Изменения для всех не сохранены. Выйти без них?","drag":"Переместить","edit-menu":"Правка меню","expand":"Развернуть","external":"откроется в новой вкладке","favourites":"Избранное","favourites-empty":"Нажмите звезду у заголовка страницы, чтобы добавить её сюда.","find-in-section":"Найти в разделе","find-language":"Найти язык","find-site":"Найти сайт","finish-configure":"Закончить настройку","fold":"свернуть","hide":"Скрыть","hide-column":"Скрыть колонку","hide-from-menu":"Скрыть из меню","href-insecure":"Только адреса https://: ссылка http:// не сохраняется.","href-invalid":"Адрес — путь на этом сайте (/admin/...) или полный адрес https://.","language":"Язык","language-note":"Язык интерфейса админки. Языки сайта — в настройках сайта.","level-everyone":"Для всех","level-label":"Для кого","level-personal":"Лично","level-role":"Профиль настроек","link-href":"Адрес","link-label":"Название","link-name-empty":"Дайте ссылке название.","loading":"Загружаем меню…","lock-for-all":"Закрепить для всех","locked-by":"Закреплено администратором для всех:","locked-hide":"Закреплено администратором","locked-reason":"Закреплено администратором для всех","manage-sites":"Управлять сайтами","menu":"Меню","menu-profile":"Профиль меню","menu-view":"Вид меню","menu-view-expanded":"Всегда развёрнуто","menu-view-overlay":"Раскрывать при наведении","menu-view-rail":"Узкая полоса","menu-width":"Ширина меню","more":"Ещё","more-sections":"Ещё разделы","more-sites":"Показать ещё","move-down":"Ниже","move-up":"Выше","new-heading":"Подзаголовок","new-profile":"Новый профиль…","new-section":"Новый раздел","note-dirty":"Есть несохранённые изменения","note-everyone":"Всем на сервере, по кнопке","note-personal":"Только вам, сохраняется сразу","note-role":"Людям этого профиля, по кнопке","note-shared":"Общий профиль: меняется у всех на сайте. Применяется сразу.","nothing-found":"Ничего не найдено","notice-open":"Открыть","notices-history":"Вся история","notices-new":"Новые","notices-none":"Новых нет","notices-read-all":"Прочитать все","notices-settings":"Настройки уведомлений","notifications":"Уведомления","package-name":"Вернуть название пакета","palette-hint":"Разделы, записи, действия…","personal-name":"Персональный","pin-collapse":"Свернуть меню","pin-expand":"Закрепить меню","profile-label":"Профиль:","profile-name":"Название профиля","profile-name-empty":"Дайте профилю название.","refused":"Не сохранено: {reason}.","rename":"Переименовать","rename-profile":"Переименовать","reset":"Сбросить","reset-to-packages":"Сбросить к пакетам","retry":"Повторить","save":"Сохранить","save-for-all":"Сохранить для всех","saved-for-all":"Сохранено для всех.","search":"Поиск","setting-title":"Настройка меню","shared-profile":"Для всех на сайте","show":"Показать","show-column":"Показать колонку","sign-out":"Выйти","star":"В избранное","theme":"Тема","theme-dark":"Тёмная","theme-light":"Светлая","theme-system":"Как в системе","unavailable":"Меню сейчас недоступно.","unfold":"показать все","unlock":"Открепить","unstar":"Убрать из избранного"},"events":{"sign-out":{"label":"Выйти"}}}');
 
 /***/ },
 
 /***/ "25668cc92df9"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"title":"管理菜单","runtime":{"account":"账户","add":"添加","add-divider":"分隔线","add-heading":"小标题","add-link":"链接","add-section":"分区","all-sections":"所有分区","all-sites":"所有站点共用","back":"返回","cancel":"取消","choose-icon":"选择图标","choose-site":"选择站点","collapse":"收起","column-width":"栏宽","configure-menu":"设置菜单","conflict":"菜单已在别处更改。现在显示的是当前保存的内容。","count":"{count} 条未读","create":"创建","delete-profile":"删除","delete-row":"删除","done":"完成","dot":"有新内容","draft-drop":"不保存并退出","draft-leave":"面向所有人的更改尚未保存。不保存就退出吗？","drag":"移动","edit-menu":"编辑菜单","expand":"展开","external":"在新标签页中打开","favourites":"收藏","favourites-empty":"点击页面标题旁的星标，即可将页面添加到这里。","find-in-section":"在分区中查找","find-language":"查找语言","find-site":"查找站点","finish-configure":"完成设置","fold":"收起","hide":"隐藏","hide-column":"隐藏栏","hide-from-menu":"从菜单中隐藏","href-insecure":"仅限 https:// 地址：http:// 链接不会被保存。","href-invalid":"地址应为本站路径（/admin/...）或完整的 https:// 地址。","language":"语言","language-note":"管理后台的语言。站点语言在站点设置中。","level-everyone":"所有人","level-label":"适用对象","level-personal":"个人","level-role":"设置配置","link-href":"地址","link-label":"名称","link-name-empty":"请为链接命名。","loading":"正在加载菜单…","lock-for-all":"为所有人固定","locked-by":"已由管理员为所有人固定：","locked-hide":"已由管理员固定","locked-reason":"已由管理员为所有人固定","manage-sites":"管理站点","menu":"菜单","menu-profile":"菜单配置","menu-width":"菜单宽度","more":"更多","more-sections":"更多分区","more-sites":"显示更多","move-down":"下移","move-up":"上移","new-heading":"小标题","new-profile":"新建配置…","new-section":"新分区","note-dirty":"有未保存的更改","note-everyone":"服务器上的所有人，点击按钮保存","note-personal":"仅您自己，立即保存","note-role":"此配置的成员，点击按钮保存","note-shared":"共享配置：对站点上的所有人生效。立即应用。","nothing-found":"未找到","notice-open":"打开","notices-history":"全部历史","notices-new":"新通知","notices-none":"没有新通知","notices-read-all":"全部标为已读","notices-settings":"通知设置","notifications":"通知","package-name":"恢复软件包名称","palette-hint":"分区、记录、操作…","personal-name":"个人","profile-label":"配置：","profile-name":"配置名称","profile-name-empty":"请为配置命名。","refused":"未保存：{reason}。","rename":"重命名","rename-profile":"重命名","reset":"重置","reset-to-packages":"恢复为软件包默认","retry":"重试","save":"保存","save-for-all":"为所有人保存","saved-for-all":"已为所有人保存。","search":"搜索","setting-title":"菜单设置","shared-profile":"面向站点所有人","show":"显示","show-column":"显示栏","sign-out":"退出登录","star":"加入收藏","theme":"主题","theme-dark":"深色","theme-light":"浅色","theme-system":"跟随系统","unavailable":"菜单暂时不可用。","unfold":"全部显示","unlock":"取消固定","unstar":"取消收藏"},"events":{"sign-out":{"label":"退出登录"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"title":"管理菜单","runtime":{"account":"账户","add":"添加","add-divider":"分隔线","add-heading":"小标题","add-link":"链接","add-section":"分区","all-sections":"所有分区","all-sites":"所有站点共用","back":"返回","cancel":"取消","choose-icon":"选择图标","choose-site":"选择站点","collapse":"收起","column-width":"栏宽","configure-menu":"设置菜单","conflict":"菜单已在别处更改。现在显示的是当前保存的内容。","count":"{count} 条未读","create":"创建","delete-profile":"删除","delete-row":"删除","done":"完成","dot":"有新内容","draft-drop":"不保存并退出","draft-leave":"面向所有人的更改尚未保存。不保存就退出吗？","drag":"移动","edit-menu":"编辑菜单","expand":"展开","external":"在新标签页中打开","favourites":"收藏","favourites-empty":"点击页面标题旁的星标，即可将页面添加到这里。","find-in-section":"在分区中查找","find-language":"查找语言","find-site":"查找站点","finish-configure":"完成设置","fold":"收起","hide":"隐藏","hide-column":"隐藏栏","hide-from-menu":"从菜单中隐藏","href-insecure":"仅限 https:// 地址：http:// 链接不会被保存。","href-invalid":"地址应为本站路径（/admin/...）或完整的 https:// 地址。","language":"语言","language-note":"管理后台的语言。站点语言在站点设置中。","level-everyone":"所有人","level-label":"适用对象","level-personal":"个人","level-role":"设置配置","link-href":"地址","link-label":"名称","link-name-empty":"请为链接命名。","loading":"正在加载菜单…","lock-for-all":"为所有人固定","locked-by":"已由管理员为所有人固定：","locked-hide":"已由管理员固定","locked-reason":"已由管理员为所有人固定","manage-sites":"管理站点","menu":"菜单","menu-profile":"菜单配置","menu-view":"菜单视图","menu-view-expanded":"始终展开","menu-view-overlay":"悬停时展开","menu-view-rail":"窄栏","menu-width":"菜单宽度","more":"更多","more-sections":"更多分区","more-sites":"显示更多","move-down":"下移","move-up":"上移","new-heading":"小标题","new-profile":"新建配置…","new-section":"新分区","note-dirty":"有未保存的更改","note-everyone":"服务器上的所有人，点击按钮保存","note-personal":"仅您自己，立即保存","note-role":"此配置的成员，点击按钮保存","note-shared":"共享配置：对站点上的所有人生效。立即应用。","nothing-found":"未找到","notice-open":"打开","notices-history":"全部历史","notices-new":"新通知","notices-none":"没有新通知","notices-read-all":"全部标为已读","notices-settings":"通知设置","notifications":"通知","package-name":"恢复软件包名称","palette-hint":"分区、记录、操作…","personal-name":"个人","pin-collapse":"收起菜单","pin-expand":"固定菜单","profile-label":"配置：","profile-name":"配置名称","profile-name-empty":"请为配置命名。","refused":"未保存：{reason}。","rename":"重命名","rename-profile":"重命名","reset":"重置","reset-to-packages":"恢复为软件包默认","retry":"重试","save":"保存","save-for-all":"为所有人保存","saved-for-all":"已为所有人保存。","search":"搜索","setting-title":"菜单设置","shared-profile":"面向站点所有人","show":"显示","show-column":"显示栏","sign-out":"退出登录","star":"加入收藏","theme":"主题","theme-dark":"深色","theme-light":"浅色","theme-system":"跟随系统","unavailable":"菜单暂时不可用。","unfold":"全部显示","unlock":"取消固定","unstar":"取消收藏"},"events":{"sign-out":{"label":"退出登录"}}}');
 
 /***/ },
 

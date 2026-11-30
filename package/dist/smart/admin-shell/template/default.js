@@ -16,8 +16,9 @@ import "./default.css";
 // into them (data-area), so the template never draws the page's parts and a
 // drawing again leaves them where they are.
 export function renderAdminShellTemplate(context) {
-    const {id, width, reserve, product, skipLabel, menuLabel, menuOpen, hasMenu} = context;
-    return html`<div class="sf-admin-shell" data-sf-admin-shell-part data-width=${width} data-reserve=${reserve}>
+    const {id, width, reserve, firstLevel, adapt, side, product, skipLabel, menuLabel, menuOpen, hasMenu} = context;
+    return html`<div class="sf-admin-shell" data-sf-admin-shell-part data-width=${width} data-reserve=${reserve}
+        data-first-level=${firstLevel || "overlay"} data-adapt=${adapt || "auto"} data-side=${side || "start"}>
         <a class="sf-admin-shell__skip" href=${`#${id}-main`} @click=${context.onSkip}>${skipLabel}</a>
         <div class="sf-admin-shell__bar" data-area="bar"></div>
         <div class="sf-admin-shell__top">

@@ -1,5 +1,108 @@
 # Changelog of the set `admin` (@simai-studio/admin)
 
+## 1.3.0 (2026-11-30)
+
+Built against ui-23a7f858ed53 (SIMAI Framework pair of group build 22,
+npm `@simai-studio/ui@5.20261129.1334`, ui-source `397ac67a77a7`).
+Requires Core runtime `>=1.67.0` and no other set: the menu view base
+(core/js/menu-view, layer-stack, position) is bundled, and its shared
+state (the Cmd/Ctrl+B registry, the layer stack) lives on the page's
+global, so an older Core on the page does not split it.
+
+The owner's menu decision C436 (ui-control
+control/smart-architecture/standard/menu-c436.md, the admin part):
+
+- `sf-admin-menu` 1.18.0 (a minor): the shared view of sf-menu 1.17.1, from
+  the Framework's base, not a fork. The first level is overlay by default
+  (a rail; a 300 ms rest or keyboard focus draws the expanded first level
+  over the content and it closes 150 ms after the mouse left); expanded and
+  rail are choices (`first-level`). The person changes it in the profile
+  («Вид меню»), kept in `sf-admin-menu/main` `firstLevel`, and the choice
+  beats the product's attribute; a printed `data-sf-preferences` gives the
+  first frame. New settings `panels` (two kept, one added, with `branches`
+  inline, drill, and flyout only with the rail), `side` (start, end) and
+  `adapt`; the phone is always a drawer (a menu outside sf-admin-shell draws
+  its own «Меню» button and modal drawer; the page's `open` takes it).
+  Ctrl/Cmd+B with two panels still hides the section column (C321). New
+  event `sf-admin-menu-layout`; `sf-admin-menu-toggle` also says kind
+  `layer`. Host states `data-first-level`, `data-panels`, `data-branches`,
+  `data-side`, `data-collapsed`, `data-resolved`. Rail tooltips say the
+  count the accessible name says («История, 12 непрочитанных»; DEV
+  msg-b9e6adf0).
+- `sf-admin-shell` 1.1.0 (a minor): the reserve before the menu draws
+  follows its first level (256 for expanded) and panels, and a menu with
+  `side="end"` stands at the end of the row.
+- The admin's phone boundary is the Framework's 44rem (was 48rem): pages
+  between 704 and 768 px get the overlay rail instead of the full-width
+  menu (C436 resolved ambiguity 2).
+
+Second pass of the candidate (DEV's return of the round, acceptance
+2026-11-29; sf-admin-menu stays 1.18.0, nothing of it was released):
+
+- No rail tooltip over the open overlay: a pointer resting on the rail
+  opened the overlay at 300 ms and the rail control's tooltip rose over it
+  at C59's 0.5 s, covering the name under the pointer (R1). The rail's
+  tooltip links are not drawn while the overlay is open; the tooltip
+  surfaces stay hidden in place.
+- The overlay's first level stands on the rail's grid: every row where the
+  rail's square stands (inset, a2 above and below, glyph inset), the mark's
+  block as tall as the rail's, the divider on the rail's line; opening the
+  overlay moves no icon, mark or avatar (it moved them 7-27 px up and 3 px
+  aside, R2).
+- A press in the two-panel overlay acts on the row it lands in (R3): each
+  row takes the pointer and forwards a press by its key, except the square
+  of its icon where the rail's control of the same key is measured to stand
+  exactly under it -- there the press (a test's or a voice control's click
+  too) lands on that real control. The strip that let the pointer through
+  wherever it was pressed whatever rail control stood at that point. A right
+  click on a row opens the root's short menu, as on the rail.
+  A press in the overlay on the root whose column is shown keeps that
+  column open (the overlay covered it; the person picked a section): the
+  rail's own «press the shown root to hide its column» (AM-49) holds only
+  for a press on the rail without the overlay (register AMR-31: the icon
+  square of «Сайт» hid the column).
+- One panel, overlay: a press on a rail root with rows opens the overlay
+  with that root unfolded (inline) or gone inside (drill); it showed nothing
+  (R4).
+- The flyout's rest delay is the base's MENU_REST_DELAY, not a literal (R5).
+- Two panels: the overlay covers the section column whole and ends on its
+  far edge (the published two-column width), leaving no strip of it with cut
+  words beside it (note 2); the column stays in the flow.
+- Escape on an overlay a resting mouse opened holds it closed until the
+  pointer leaves, not until a focus that never comes.
+- Docs: `first-level="expanded"` with `adapt="none"` leaves 176 px of content
+  at 720 with two panels; a standalone menu on a phone needs its static
+  markup printed by the host.
+- Probe tests/browser/admin-menu-overlay-return (R1-R4 and note 2 by real
+  presses, LTR and RTL, 1440/1024/768/390, mouse and touch).
+
+Third pass of the candidate (DEV's re-acceptance, return R6; sf-admin-menu
+stays 1.18.0):
+
+- After a press in the overlay at a row's name (off the rail's strip), a
+  rest on the rail opens the overlay again (R6, a regression of the R3
+  change): the forwarded press held the overlay closed until the pointer
+  left the whole menu, because the closed overlay sends no pointerout and
+  the section column the pointer crossed did not count as leaving the
+  rail. The hold after a press now ends wherever the pointer is seen off
+  the rail and the overlay, and a press that lands off the rail's strip
+  holds nothing; a press on the rail itself still holds it while the
+  pointer stays on the rail.
+- Probe tests/browser/admin-menu-overlay-name-press (R6 on the set's demo
+  page: press by name, back via the column, straight, at once, and by the
+  icon; 1440/1024/768, LTR and RTL, three loads at 1440).
+
+## 1.2.3 (2026-11-27)
+
+Built against ui-4f5678e8c0ed (SIMAI Framework pair of group build 20,
+npm `@simai-studio/ui@5.20261127.1637`, ui-source `1b1b9ea75610`).
+Requires Core runtime `>=1.67.0` and no other set.
+
+The components of 1.2.2 (sf-admin-shell 1.0.1, sf-admin-notifications
+1.0.0, sf-admin-activity 1.0.0; sf-admin-menu 1.17.2), rebuilt over the
+new pair: a site serves a set only over its own exact pair, and 1.2.2 is
+built over ui-73df5d1b4d4c. No behaviour changed.
+
 ## 1.2.2 (2026-11-26)
 
 Built against ui-73df5d1b4d4c (SIMAI Framework pair of group build 19,

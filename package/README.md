@@ -8,12 +8,12 @@ repository is the admin demo site; the set does not depend on it.
 
 | Folder | Element | Former tag (until 2027-01-01) | What it is |
 |:---|:---|:---|:---|
-| `src/smart/admin-menu` | `sf-admin-menu` | none | the admin menu: a site's navigation over a host's navigation port (`simai.admin-navigation-port`): the rail, the section column, search, the object menu, favourites, notifications and the setting mode |
+| `src/smart/admin-menu` | `sf-admin-menu` | none | the admin menu: a site's navigation over a host's navigation port (`simai.admin-navigation-port`): the first level (overlay by default, expanded or rail, the person's choice in the profile; C436), the section column, search, the object menu, favourites, notifications and the setting mode; on a phone a drawer |
 | `src/smart/admin-shell` | `sf-admin-shell` | none | preview: the admin page frame (C420): the bar, the menu, the head and the content on document scroll; the menu's room held before its first paint; the skip link; width list or read; the phone's sticky top line and full-screen menu |
 | `src/smart/admin-notifications` | `sf-admin-notifications` | none | preview: the notifications list (C421): by day, repeats of one object folded under «Ещё N по …», «Прочитать все», panel or history page; over the menu's port or as items |
 | `src/smart/admin-activity` | `sf-admin-activity` | none | preview: the background-activity indicator (C421): «Идёт N», the failure mark until the list is opened, «Не удалось N»; runs in sf-popover; a run's end told by SF.notify and a notification |
 
-Over the SIMAI Framework pair the set pins (ui-73df5d1b4d4c), the preview components
+Over the SIMAI Framework pair the set pins (ui-23a7f858ed53), the preview components
 use the Framework's admin shell parts and carry no fallbacks: the activity
 indicator stands at the end of the head's crumbs row in sf-header-page's slot
 `path-end` (AS-2, 1.12.0), and a failed run's «Повторить» is
@@ -40,7 +40,11 @@ current row). 1.17.0 (set 1.2.0) fetches only what a closed menu draws: the sear
 window, the panels, the menus and the setting mode's parts come through the
 Loader when first needed (docs.md «Что меню загружает»); 1.17.1 (set 1.2.1)
 lists the skeleton sheet for the object menu's first paint; 1.17.2 (set 1.2.2)
-leaves an Escape in the ⌘K window to the window in the setting mode. Its history
+leaves an Escape in the ⌘K window to the window in the setting mode. 1.18.0
+(set 1.3.0, owner decision C436) takes the shared menu view of SIMAI Framework's
+base (core/js/menu-view): the first level is overlay by default, expanded or
+rail by the attribute `first-level` or the person's «Вид меню»; `panels`,
+`branches`, `side`, `adapt`; the phone's drawer (docs.md «Вид меню»). Its history
 before the move is in ui-pro. Its dated event aliases (`aliases.json`, until
 2026-12-01) move with it; the tag itself has no former name.
 
@@ -69,8 +73,8 @@ The component imports the free SIMAI Framework by relative path
 never a working tree), with this folder's `src/`, `tests/` and `docs/` laid
 over it. A file here may not replace a ui-source file.
 
-The pin is `5e30b946fd0e`, the source of the released pair
-`ui-73df5d1b4d4c` (group build 19): it registers the set's names and carries
+The pin is `397ac67a77a7`, the source of the released pair
+`ui-23a7f858ed53` (group build 22): it registers the set's names and carries
 the admin shell parts AS-1..AS-4 and `simai.admin-navigation-port` 1.2.0. The
 passport names the same commit.
 
@@ -83,7 +87,7 @@ node scripts/run-first-paint.mjs check|gate <free> <set build>
 ```
 
 `<free>` is the `distr` of the released pair (`git -C <ui> archive
-73df5d1b4d4c distr`), `<set build>` the build output holding `smart/`
+23a7f858ed53 distr`), `<set build>` the build output holding `smart/`
 (`wave-1/output/package/admin` of the build below). `scripts/gates.sh` runs
 the whole chain: two builds, the receipt, the suite, the probes and the first
 paint.
@@ -108,13 +112,13 @@ release route (ui-builder `publish-package-release.sh`) lays it into
 ## Connecting it
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@simai-studio/ui@5.20261125.1855/distr/core/js/core.min.js" data-sf-sets="admin"></script>
+<script src="https://cdn.jsdelivr.net/npm/@simai-studio/ui@5.20261129.1334/distr/core/js/core.min.js" data-sf-sets="admin"></script>
 ```
 
 or, from a base the page serves itself:
 
 ```js
-window.SF_BOOT_CONFIG = {packages: {admin: {base: '/assets/ui-admin/smart', version: '1.2.2'}}};
+window.SF_BOOT_CONFIG = {packages: {admin: {base: '/assets/ui-admin/smart', version: '1.3.0'}}};
 ```
 
 An admin page that also shows data views declares both sets:
@@ -129,12 +133,12 @@ build. A set is built and tested against exactly one revision.
 ## Кратко по-русски
 
 Здесь исходник набора компонентов `admin`: меню администратора
-`sf-admin-menu` 1.17.2 — то самое меню, которое владелец утвердил на витрине
+`sf-admin-menu` 1.18.0 — то самое меню, которое владелец утвердил на витрине
 (решение C384, пункты AM-1..AM-61). Владелец меню — этот репозиторий
 `simai/ui-admin`; копия в `simai/ui-pro` заморожена и уйдёт из пакета `pro`
 в первом выпуске Pro после выпуска набора. Набор собирается и проверяется
 ровно против одной ревизии SIMAI Framework — сейчас это пара
-`ui-73df5d1b4d4c`.
+`ui-23a7f858ed53`.
 
 С 1.15.0 у меню один путь — навигация над портом хоста: старое меню из
 дочерних элементов-пунктов с его окном настроек, панелью поиска и

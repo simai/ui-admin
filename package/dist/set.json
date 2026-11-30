@@ -15,7 +15,7 @@
   },
   "framework": {
     "core_runtime": ">=1.67.0",
-    "source_revision": "5e30b946fd0e620a4d00ab771af143dc286be1b8"
+    "source_revision": "397ac67a77a76cb9da97fbc444803bfc740e0599"
   },
   "requires_sets": [],
   "families": [

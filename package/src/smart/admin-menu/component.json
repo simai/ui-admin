@@ -2,7 +2,7 @@
   "$comment": "The source of sf-admin-menu's interface (standard simai.smart-component 1.3.8). Taken from simai/ui-control control/smart-architecture/migration/out/admin-menu (migration/convert-1.3.8.mjs over simai/ui-pro@9cbe061); vocabulary 1.1.5. Every x-todo of the conversion is decided: x-decisions says how.",
   "id": "smart.admin-menu",
   "tag": "sf-admin-menu",
-  "version": "1.17.2",
+  "version": "1.18.0",
   "kind": "leaf",
   "family": "menu",
   "settings": {
@@ -35,8 +35,65 @@
     "open": {
       "type": "boolean",
       "optional": true,
-      "x-summary": "whether the menu is shown where a page folds it away (narrower than 48rem): written by the page that opens it from its own button, reflected as data-open; not written: the menu shows as it always has (stand 24 A1)",
-      "summary": "Written by a page that opens the menu from its own button: on a narrow screen the menu is folded away while false (data-open). Not written: no change."
+      "x-summary": "whether the menu is shown on a phone where a page opens it from its own button: written by such a page, reflected as data-open, the menu is folded away while false (stand 24 A1). Not written, a menu no sf-admin-shell hosts draws its own «Меню» button and drawer on a phone (C436 R11); open written true or false takes that drawer: the page's button opens it and closing it writes open false",
+      "summary": "Written by a page that opens the menu from its own button: on a phone the menu is folded away while false (data-open). Not written: a menu outside sf-admin-shell draws its own «Меню» button and drawer on a phone (C436); inside sf-admin-shell the shell's top-line button opens it."
+    },
+    "first-level": {
+      "type": "enum",
+      "values": [
+        "expanded",
+        "overlay",
+        "rail"
+      ],
+      "default": "overlay",
+      "optional": true,
+      "x-summary": "how the first level is shown on a desktop (owner decision C436, the shared view of sf-menu 1.17.1): overlay (the admin's default), a rail that draws the expanded first level over the content after a 300 ms rest or keyboard focus and closes 150 ms after the mouse left; expanded, names and icons in the flow; rail, icons only, the name with its count in the tooltip. The person's choice in the profile («Вид меню», SF.Preferences sf-admin-menu/main firstLevel) beats the attribute. Reflected in data-first-level",
+      "summary": "How the first level is shown on a desktop (owner decision C436): overlay, the default -- a rail of icons, resting 300 ms on it or moving the focus into it draws the expanded first level over the content, in the top layer, and it closes 150 ms after the mouse left; expanded -- names and icons in the flow; rail -- icons only, the name with its count in a tooltip. The person's own choice in the profile menu («Вид меню», kept per person in SF.Preferences sf-admin-menu/main, field firstLevel) beats this attribute. On a tablet with adapt auto expanded is drawn as overlay (R10); a phone always has the drawer (R11); with touch the overlay acts as the rail (R14). Reflected in data-first-level (expanded, overlay, rail or drawer) and data-resolved."
+    },
+    "panels": {
+      "type": "enum",
+      "values": [
+        "one",
+        "two"
+      ],
+      "default": "two",
+      "optional": true,
+      "x-summary": "two, the admin's own: the first level and the section column; one, levels 1 and 2 in one panel, opened as branches says (C436)",
+      "summary": "two (the default): the first level and the section column beside it. one: levels 1 and 2 in one panel; a root's rows open as branches says, and the column's hide button becomes a pin that switches the panel between expanded and its collapsed form (kept per person, sf-admin-menu/main collapsed). Reflected in data-panels."
+    },
+    "branches": {
+      "type": "enum",
+      "values": [
+        "inline",
+        "flyout",
+        "drill"
+      ],
+      "default": "inline",
+      "optional": true,
+      "x-summary": "one panel only: how a root's rows open -- inline (an accordion), flyout (a side panel, only with the rail: R7/R8), drill (inside the root with «Назад»); a phone makes flyout drill (R12)",
+      "summary": "One panel only: how a root's rows open. inline, in place; flyout, a panel beside the root, only with the rail (expanded and overlay open inline, R8; the rail opens flyouts, R7); drill, going inside the root, a «Назад» row returns. On a phone flyout becomes drill (R12). Two panels ignore it. Reflected in data-branches."
+    },
+    "side": {
+      "type": "enum",
+      "values": [
+        "start",
+        "end"
+      ],
+      "default": "start",
+      "optional": true,
+      "x-summary": "the page edge the menu stands at, logical (mirrored in RTL); the overlay and flyouts open away from it, the phone drawer slides in from it; sf-admin-shell 1.1.0 stands the menu at the end of its row",
+      "summary": "The page edge the menu stands at, logical (mirrored in right-to-left pages): the overlay and the flyouts open away from it and the phone's drawer slides in from it. sf-admin-shell stands a menu with side end at the end of its row. Reflected in data-side."
+    },
+    "adapt": {
+      "type": "enum",
+      "values": [
+        "auto",
+        "none"
+      ],
+      "default": "auto",
+      "optional": true,
+      "x-summary": "auto: on a tablet (44rem to 72rem) expanded is drawn as overlay (R10); none: the written view holds down to the phone; the phone drawer (R11) applies in both",
+      "summary": "auto: on a tablet (44rem to 72rem) expanded is drawn as overlay, so the content keeps its room (R10). none: the written view holds down to the phone. The phone's drawer applies in both."
     }
   },
   "values": {
@@ -156,9 +213,32 @@
         "intent": "string",
         "payload": "object",
         "id": "id",
-        "on": "boolean"
+        "on": "boolean",
+        "layer": {
+          "type": "enum",
+          "values": [
+            "overlay",
+            "drawer",
+            "flyout",
+            "inline"
+          ],
+          "optional": true
+        },
+        "open": {
+          "type": "boolean",
+          "optional": true
+        },
+        "source": {
+          "type": "enum",
+          "values": [
+            "user",
+            "method",
+            "adapt"
+          ],
+          "optional": true
+        }
       },
-      "summary": "favourite.toggle asked (vocabulary 1.1.5)."
+      "summary": "favourite.toggle asked (vocabulary 1.1.5), kind favourite. Since 1.18.0 also a view layer opened or closed (owner decision C436), kind layer: layer overlay, drawer, flyout or inline, open, source (user, method, adapt) and id (the root of a flyout or an inline branch, null for the overlay and the drawer)."
     },
     "save": {
       "carries": {
@@ -232,6 +312,56 @@
         "open": "boolean"
       },
       "summary": "The section column was shown or hidden by the person or the page (C321); open says which. Kept per person (SF.Preferences sf-admin-menu/main second)."
+    },
+    "layout": {
+      "carries": {
+        "firstLevel": {
+          "type": "enum",
+          "values": [
+            "expanded",
+            "overlay",
+            "rail",
+            "drawer"
+          ]
+        },
+        "branches": {
+          "type": "enum",
+          "values": [
+            "inline",
+            "flyout",
+            "drill",
+            "column"
+          ]
+        },
+        "panels": {
+          "type": "enum",
+          "values": [
+            "one",
+            "two"
+          ]
+        },
+        "side": {
+          "type": "enum",
+          "values": [
+            "start",
+            "end"
+          ]
+        },
+        "collapsed": "boolean",
+        "resolved": {
+          "type": "list",
+          "of": "string"
+        },
+        "source": {
+          "type": "enum",
+          "values": [
+            "user",
+            "adapt",
+            "method"
+          ]
+        }
+      },
+      "summary": "The view the menu draws changed (owner decision C436 section 8): firstLevel, branches, panels, side, collapsed, resolved (the ids of the rules that changed the written values) and source -- user for the profile's «Вид меню», Cmd/Ctrl+B or the pin, adapt when the width step or the input changed it, method when the page's open changed the drawer. Not fired for the first drawing."
     }
   },
   "actions": {
@@ -456,7 +586,14 @@
     },
     "x-keys": "native links and buttons (Tab, Enter, Space); Escape closes an open panel, the ⌘K palette or a context menu"
   },
-  "host-states": {},
+  "host-states": {
+    "data-first-level": "string",
+    "data-branches": "string",
+    "data-side": "string",
+    "data-panels": "string",
+    "data-collapsed": "string",
+    "data-resolved": "string"
+  },
   "css-variables": {
     "--sf-admin-menu-color": {
       "type": "color",
@@ -710,7 +847,8 @@
     "version 1.16.1 (2026-11-22): a patch (AS-6, ui-control control/research/2026-11-22-admin-settings-study). sf-admin-menu-navigate is cancelable and is sent before the menu marks anything: a page that is not ready to leave (unsaved changes) calls preventDefault, and the current row, the phone screen and the focus stay where they were, region navigation does not start and an object-menu link is not followed; the page that later agrees goes there itself and sets current. Not cancelled, the row becomes current as before. Before, the menu marked the pressed row first and offered no way to refuse (after «Продолжить правку» it showed the other section). The same for a chosen palette result and sign-out. Settings, port and words unchanged.",
     "version 1.17.0 (2026-11-23): a minor (DEV msg-25d02219, Larena msg-bc572080: after Larena pinned admin-25245d70cde8 an admin page asked for the menu's whole toolbox at once). A closed menu fetches only what it draws: the rail, the section column and their tooltips, icons, badges and icon buttons. The ⌘K window (sf-search with its parts) is drawn when it is first opened, not with the menu, and stays drawn; a pointer over the search row or the focus on it fetches its code ahead, so the first open is not a wait; so does pressing Ctrl or ⌘ alone, the first half of the ⌘K key. cl-button and cl-input are lazy relations (text buttons and fields are drawn only in the setting mode and for «Найти в разделе»), and the inputs unit is no longer a relation of the menu (cl-input brings it); nor is the free admin-menu component (component/admin-menu, the class enhancer and sheet of the former items menu, .sf-admin-menu-*: the element draws .sf-admin-nav-* from its own sheet and reads none of it, 19.7 KB of script and its sheet on every admin page); a page with markup of class sf-admin-menu still gets it from the Loader by that class; the find row holds a rung-1 control's height until its field is defined. The notifications panel (sf-drawer), the person and row menus (sf-menu-context) and the setting mode's parts (sf-segmented, sf-profile-picker, sf-dropdown, sf-sortable) were already fetched on first use and still are. A press waits up to 30 s for the part it opens (the Loader's ensure gave up after 3 s, so on a slow line the first press of the person menu, the bell or ⌘K could do nothing). «Уведомления» is drawn only when the host announces the notifications capability (unchanged since 1.15.0; Larena finding 1). Settings, values, events, actions, words and the port are unchanged. 1.17.0 is above 1.16.1, the highest on any origin branch.",
     "version 1.17.1 (2026-11-25): a patch, forced by the SIMAI Framework pair ui-3963bfe39302 (group build 18). Its first-paint gate rule 24d now reads the native performance and counts the sheets the Loader fetches for the printed parts after the element drew: the object menu's skeleton (the menu printed before the host answers) draws skeleton rows, and the example's sheet list in static/sheets.json lacked component/skeleton/css/skeleton.min.css, so a server printing that skeleton got the sheet late. The list now carries it (the snapshot tool keeps a sheet a list holds). Nothing else moved: settings, values, events, actions, words, the port and the markup are as in 1.17.0. 1.17.1 is above 1.17.0, the highest on any origin branch.",
-    "version 1.17.2 (2026-11-26): a patch (Framework-confirmed return from the ui-admin site round of 2026-11-25). In the setting mode an Escape pressed in the ⌘K window also left the setting mode: escapeTaken asked whether the window was open by sf-search[open], but sf-search marks its open window with the host state data-open (its component.json host-states), so the menu did not see it and, its keydown listener being in the capture phase, left the mode before the window answered. The menu now reads sf-search[data-open]: the first Escape closes the window, the next one leaves the setting mode (AM-61). Probe tests/browser/admin-menu-edit-search-escape (red on 1.17.1). Settings, values, events, actions, words, the port and the markup are as in 1.17.1. 1.17.2 is above 1.17.1, the highest on any origin branch."
+    "version 1.17.2 (2026-11-26): a patch (Framework-confirmed return from the ui-admin site round of 2026-11-25). In the setting mode an Escape pressed in the ⌘K window also left the setting mode: escapeTaken asked whether the window was open by sf-search[open], but sf-search marks its open window with the host state data-open (its component.json host-states), so the menu did not see it and, its keydown listener being in the capture phase, left the mode before the window answered. The menu now reads sf-search[data-open]: the first Escape closes the window, the next one leaves the setting mode (AM-61). Probe tests/browser/admin-menu-edit-search-escape (red on 1.17.1). Settings, values, events, actions, words, the port and the markup are as in 1.17.1. 1.17.2 is above 1.17.1, the highest on any origin branch.",
+    "version 1.18.0 (2026-11-29): a minor (set admin 1.3.0 candidate, owner decision C436, ui-control control/smart-architecture/standard/menu-c436.md admin part, over the SIMAI Framework pair ui-23a7f858ed53). The admin menu takes the shared view of sf-menu 1.17.1 from the Framework's base (core/js/menu-view: resolveMenuView R1-R15, the width steps, the rest intent, the shared Cmd/Ctrl+B registry with the admin first, SF.Preferences) and does not fork it. New settings first-level (default overlay: Larena's admin opens the expanded first level over the content on a rest; expanded and rail are choices), panels (two kept, one added), branches (one panel: inline, drill, flyout only with the rail), side (start, end) and adapt. The person changes the first level in the profile menu («Вид меню»: Всегда развёрнуто, Раскрывать при наведении, Узкая полоса), kept in sf-admin-menu/main firstLevel; the person's choice beats the product's attribute. On a phone the menu is always a drawer: inside sf-admin-shell the shell's screen is that drawer, outside it the menu draws its own «Меню» button and modal drawer (focus held, Escape and the scrim close it, the focus returns to the button). Rail tooltips carry the count the accessible name carries (DEV msg-b9e6adf0: «История, 12 непрочитанных», sites, notifications). New event sf-admin-menu-layout; sf-admin-menu-toggle also says kind layer for the overlay, drawer, flyout and inline layers. Host states data-first-level, data-branches, data-side, data-panels, data-collapsed, data-resolved. The two-panel Cmd/Ctrl+B still hides and shows the section column (C321). The long-press tooltip stays 1.5 s after release by the Framework tooltip's rule C59 (TOUCH_SHOWN), not changed here. 1.18.0 is above 1.17.2, the highest on any origin branch."
   ],
   "x-registry": {
     "kind": "composite",
@@ -1003,6 +1141,15 @@
           "to": "1.17.2",
           "changes": [
             "In the setting mode an Escape in the ⌘K window closes the window only; the next Escape leaves the mode. Nothing to change for a host."
+          ]
+        },
+        {
+          "from": "1.17.2",
+          "to": "1.18.0",
+          "changes": [
+            "The first level is overlay by default (owner decision C436): a rail of icons that draws the expanded first level over the content on a 300 ms rest or keyboard focus. A product that wants the former always-open labels writes first-level=\"expanded\"; the former icons-only look is first-level=\"rail\". The person's choice in the profile («Вид меню») beats the attribute.",
+            "New settings panels, branches, side, adapt; new event sf-admin-menu-layout; sf-admin-menu-toggle also fires with kind layer. A host listening to toggle for favourites reads kind favourite.",
+            "On a phone a menu outside sf-admin-shell draws its own «Меню» button and drawer when the page does not write open. Inside sf-admin-shell nothing changes."
           ]
         }
       ]

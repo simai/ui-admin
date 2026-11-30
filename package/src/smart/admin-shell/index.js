@@ -183,11 +183,36 @@ class SfAdminShell extends ShellElement {
         // The menu's own word for its first paint: expected-columns="1" where
         // the page's row has no open root (a dashboard) -- the rail alone.
         if (this.nodesOf("menu")[0]?.getAttribute?.("expected-columns") === "1") return "rail";
+        // One panel (C436): the menu is one column, the first level alone.
+        if (this.nodesOf("menu")[0]?.getAttribute?.("panels") === "one") return "rail";
         try {
             return globalThis.SF?.Preferences?.read?.(MENU_PREFERENCE)?.second === false ? "rail" : "rail-column";
         } catch {
             return "rail-column";
         }
+    }
+
+    // The menu's first level for the room held before it draws (C436): the
+    // person's choice (the menu's preference, field firstLevel) beats the
+    // product's attribute first-level; the default is overlay, a rail wide.
+    // An expanded first level holds its own width (f6) instead of the rail's.
+    get shownFirstLevel() {
+        const menu = this.nodesOf("menu")[0];
+        const levels = ["expanded", "overlay", "rail"];
+        let kept = "";
+        try {
+            kept = globalThis.SF?.Preferences?.read?.(MENU_PREFERENCE)?.firstLevel ?? "";
+        } catch {
+            kept = "";
+        }
+        if (levels.includes(kept)) return kept;
+        const written = menu?.getAttribute?.("first-level") ?? "";
+        return levels.includes(written) ? written : "overlay";
+    }
+
+    // The menu's side (C436): side="end" stands the menu at the end of the row.
+    get shownSide() {
+        return this.nodesOf("menu")[0]?.getAttribute?.("side") === "end" ? "end" : "start";
     }
 
     // ── sticky offsets ───────────────────────────────────────────────────────
@@ -351,6 +376,9 @@ class SfAdminShell extends ShellElement {
             id: this._shellId,
             width: this.getProp("width") === "read" ? "read" : "list",
             reserve: this.shownReserve,
+            firstLevel: this.shownFirstLevel,
+            adapt: this.nodesOf("menu")[0]?.getAttribute?.("adapt") === "none" ? "none" : "auto",
+            side: this.shownSide,
             product: this.getProp("product") || "",
             skipLabel: this.getProp("skipLabel") || this.sfWord("skip-label"),
             menuLabel: this.sfWord(this.menuOpen ? "close-menu-label" : "menu-label"),

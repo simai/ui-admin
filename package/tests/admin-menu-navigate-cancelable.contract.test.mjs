@@ -17,7 +17,7 @@ const method = (head) => {
   assert.ok(found, `controller method ${head}`);
   return found[1];
 };
-const Probe = new Function(`return class Probe {\n${method('async openRow')}\n${method('openObjectRow')}\n${method('mayLeave')}\n}`)();
+const Probe = new Function(`return class Probe {\n${method('async openRow')}\n${method('openObjectRow')}\n${method('mayLeave')}\n${method('leftByLink')}\n}`)();
 
 const make = ({refuse}) => {
   const sent = [];
@@ -31,6 +31,9 @@ const make = ({refuse}) => {
     updates: [],
     raise: async () => ({answer: 'applied', href: '#/sites'}),
     pageOpened() { this.opened += 1; },
+    // The view's layers (C436): a followed link closes the overlay, a flyout and the drawer.
+    closed: [],
+    view: {setOverlay(open) { probe.closed.push(['overlay', open]); }, setFlyout(key) { probe.closed.push(['flyout', key]); }, setDrawer(open) { probe.closed.push(['drawer', open]); }},
     update(reason) { this.updates.push(reason); },
     element: {
       sfEmit(verb, detail, options) {

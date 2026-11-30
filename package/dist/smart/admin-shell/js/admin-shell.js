@@ -233,13 +233,40 @@ class SfAdminShell extends ShellElement {
     if (asked !== "rail-column") return asked === "none" ? "none" : "rail"; // The menu's own word for its first paint: expected-columns="1" where
     // the page's row has no open root (a dashboard) -- the rail alone.
 
-    if (this.nodesOf("menu")[0]?.getAttribute?.("expected-columns") === "1") return "rail";
+    if (this.nodesOf("menu")[0]?.getAttribute?.("expected-columns") === "1") return "rail"; // One panel (C436): the menu is one column, the first level alone.
+
+    if (this.nodesOf("menu")[0]?.getAttribute?.("panels") === "one") return "rail";
 
     try {
       return globalThis.SF?.Preferences?.read?.(MENU_PREFERENCE)?.second === false ? "rail" : "rail-column";
     } catch {
       return "rail-column";
     }
+  } // The menu's first level for the room held before it draws (C436): the
+  // person's choice (the menu's preference, field firstLevel) beats the
+  // product's attribute first-level; the default is overlay, a rail wide.
+  // An expanded first level holds its own width (f6) instead of the rail's.
+
+
+  get shownFirstLevel() {
+    const menu = this.nodesOf("menu")[0];
+    const levels = ["expanded", "overlay", "rail"];
+    let kept = "";
+
+    try {
+      kept = globalThis.SF?.Preferences?.read?.(MENU_PREFERENCE)?.firstLevel ?? "";
+    } catch {
+      kept = "";
+    }
+
+    if (levels.includes(kept)) return kept;
+    const written = menu?.getAttribute?.("first-level") ?? "";
+    return levels.includes(written) ? written : "overlay";
+  } // The menu's side (C436): side="end" stands the menu at the end of the row.
+
+
+  get shownSide() {
+    return this.nodesOf("menu")[0]?.getAttribute?.("side") === "end" ? "end" : "start";
   } // ── sticky offsets ───────────────────────────────────────────────────────
   // The bar can grow («ещё N», two lines on a phone), the top line shows only
   // on a phone: their real heights give the offsets, written on the frame
@@ -437,6 +464,9 @@ class SfAdminShell extends ShellElement {
       id: this._shellId,
       width: this.getProp("width") === "read" ? "read" : "list",
       reserve: this.shownReserve,
+      firstLevel: this.shownFirstLevel,
+      adapt: this.nodesOf("menu")[0]?.getAttribute?.("adapt") === "none" ? "none" : "auto",
+      side: this.shownSide,
       product: this.getProp("product") || "",
       skipLabel: this.getProp("skipLabel") || this.sfWord("skip-label"),
       menuLabel: this.sfWord(this.menuOpen ? "close-menu-label" : "menu-label"),
@@ -547,13 +577,17 @@ function renderAdminShellTemplate(context) {
     id,
     width,
     reserve,
+    firstLevel,
+    adapt,
+    side,
     product,
     skipLabel,
     menuLabel,
     menuOpen,
     hasMenu
   } = context;
-  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-admin-shell" data-sf-admin-shell-part data-width=${width} data-reserve=${reserve}>
+  return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-admin-shell" data-sf-admin-shell-part data-width=${width} data-reserve=${reserve}
+        data-first-level=${firstLevel || "overlay"} data-adapt=${adapt || "auto"} data-side=${side || "start"}>
         <a class="sf-admin-shell__skip" href=${`#${id}-main`} @click=${context.onSkip}>${skipLabel}</a>
         <div class="sf-admin-shell__bar" data-area="bar"></div>
         <div class="sf-admin-shell__top">
@@ -661,7 +695,7 @@ module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.r
 /***/ "04a513cb1f29"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.admin-shell","tag":"sf-admin-shell","version":"1.0.1","kind":"leaf","settings":{"width":{"type":"enum","values":["list","read"],"default":"list"},"menu-reserve":{"type":"enum","values":["rail","rail-column","none"],"default":"rail-column"},"product":{"type":"string","default":""},"skip-label":{"type":"string","default-from":"runtime.skip-label"},"menu-open":{"type":"boolean","default":false}},"values":{},"events":{"menu-open":{"carries":{"reason":{"type":"enum","values":["button","api"]}},"own-verb":true},"menu-close":{"carries":{"reason":{"type":"enum","values":["button","escape","navigate","resize","content","api"]}},"own-verb":true}},"actions":{"open-menu":{},"close-menu":{},"focus-content":{}},"layer":{"kind":"surface","locks-page":false,"traps-focus":false},"host-states":{"menu-open":"boolean","data-bar":"boolean"},"css-variables":{"--sf-admin-shell-background-color":{"type":"color","state":"default"},"--sf-admin-shell-content-padding-inline":{"type":"length","state":"default"},"--sf-admin-shell-content-padding-block":{"type":"length","state":"default"},"--sf-admin-shell-read-width":{"type":"length","state":"default"},"--sf-admin-shell-menu-reserve":{"type":"length","state":"default"},"--sf-admin-shell-top-padding":{"type":"length","state":"default"},"--sf-admin-shell-divider-color":{"type":"color","state":"default"},"--sf-admin-shell-z-index":{"type":"number","state":"default"},"--sf-admin-shell-stick":{"type":"length","state":"default","x-direction":"out"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.admin-shell","tag":"sf-admin-shell","version":"1.1.0","kind":"leaf","settings":{"width":{"type":"enum","values":["list","read"],"default":"list"},"menu-reserve":{"type":"enum","values":["rail","rail-column","none"],"default":"rail-column"},"product":{"type":"string","default":""},"skip-label":{"type":"string","default-from":"runtime.skip-label"},"menu-open":{"type":"boolean","default":false}},"values":{},"events":{"menu-open":{"carries":{"reason":{"type":"enum","values":["button","api"]}},"own-verb":true},"menu-close":{"carries":{"reason":{"type":"enum","values":["button","escape","navigate","resize","content","api"]}},"own-verb":true}},"actions":{"open-menu":{},"close-menu":{},"focus-content":{}},"layer":{"kind":"surface","locks-page":false,"traps-focus":false},"host-states":{"menu-open":"boolean","data-bar":"boolean"},"css-variables":{"--sf-admin-shell-background-color":{"type":"color","state":"default"},"--sf-admin-shell-content-padding-inline":{"type":"length","state":"default"},"--sf-admin-shell-content-padding-block":{"type":"length","state":"default"},"--sf-admin-shell-read-width":{"type":"length","state":"default"},"--sf-admin-shell-menu-reserve":{"type":"length","state":"default"},"--sf-admin-shell-top-padding":{"type":"length","state":"default"},"--sf-admin-shell-divider-color":{"type":"color","state":"default"},"--sf-admin-shell-z-index":{"type":"number","state":"default"},"--sf-admin-shell-stick":{"type":"length","state":"default","x-direction":"out"}}}');
 
 /***/ },
 

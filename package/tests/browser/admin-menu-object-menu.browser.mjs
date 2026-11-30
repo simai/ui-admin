@@ -329,7 +329,14 @@ try {
   await phone.setViewportSize({width: 390, height: 844});
   await phone.addInitScript(`window.__answerFor = ${answerFor.toString().replace('PAGES', JSON.stringify(PAGES)).replace('ITEMS', JSON.stringify(ITEMS)).replace('SITE', JSON.stringify(SITE))};`);
   phone.on('pageerror', (error) => note({case: 'no page error on a phone', got: error.message}));
+  // A menu no sf-admin-shell hosts is a drawer on a phone (C436 R11): its
+  // «Меню» button opens the screens.
+  const openDrawer = async () => {
+    await phone.locator('#m .sf-admin-nav-menu-button').click();
+    await phone.waitForTimeout(300);
+  };
   await open(phone, '/panel/sites/demo');
+  await openDrawer();
   const drawer = await look(phone);
   report.drawer = drawer;
   if (drawer.first || !drawer.object || !drawer.backFirst || drawer.back?.text !== 'Все сайты') note({case: 'phone: the object menu is the first screen, «← Все сайты» at its top', got: drawer});
@@ -347,6 +354,7 @@ try {
   await shot(phone, 'preview');
   // The sites list on a phone: no object, no root -- the first screen.
   await open(phone, '/panel/sites');
+  await openDrawer();
   const phoneList = await look(phone);
   if (!phoneList.first || phoneList.columns !== 1) note({case: 'phone: the sites list opens on the first screen', got: phoneList});
   await shot(phone, 'sites-list');

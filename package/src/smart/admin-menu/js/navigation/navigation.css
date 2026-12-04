@@ -532,6 +532,23 @@
     background: linear-gradient(var(--sf-outline-variant), var(--sf-outline-variant)) center bottom / var(--sf-admin-nav-row-h) var(--sf-px) no-repeat;
   }
 
+  /* An expanded first level on a wide screen (C436): the site's block is the
+     same d4 cell, its trigger centred in it, so the mark, the column's title
+     and the page's crumbs keep one centre and the line under the block is on
+     the top row's common bottom (owner, 2026-12-04). Padding and a border
+     made it d4 and a px: the line stood 1 px under the column's head and the
+     page's crumbs row. The line is drawn as the rail's is, inside the cell,
+     the column's width. */
+  .sf-admin-nav[data-wide="true"] > .sf-admin-nav-first:not([data-compact="true"]) > .sf-admin-nav-site {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    block-size: var(--sf-d4);
+    padding-block: 0;
+    border-block-end: 0;
+    background: linear-gradient(var(--sf-outline-variant), var(--sf-outline-variant)) center bottom / 100% var(--sf-px) no-repeat;
+  }
+
   .sf-admin-nav-first[data-compact="true"] .sf-admin-nav-site > .sf-admin-nav-site-trigger {
     margin-block: calc((var(--sf-d4) - var(--sf-admin-nav-row-h)) / 2) 0;
   }

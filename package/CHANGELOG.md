@@ -1,5 +1,24 @@
 # Changelog of the set `admin` (@simai-studio/admin)
 
+## Unreleased (candidate fix/admin-top-row)
+
+The admin frame's top row is one line (owner remark 2026-12-04, Larena
+«Настройки → Обзор»): the rail's mark cell, the section column's head and
+the page head's crumbs row are equally tall (the ladder's d4), share one
+centre line and end on one y. Versions are the release train's to set.
+
+- `sf-admin-shell`: on a wide screen a head with crumbs stands its crumbs
+  row on d4 from the top of the work area, centred; the work area gives up
+  its top inset for it and the head's gap after the row is 0 (the row's own
+  room). Before, the crumbs' centre was 4 px under the mark's at 1440 and
+  2 px over it at 768. A head without crumbs and the phone are unchanged.
+- `sf-admin-menu`: an expanded first level's site block is the d4 cell too,
+  its trigger centred and its line drawn inside the cell as the rail's is;
+  it was d4 and a px (padding and a border), the line 1 px under the row.
+- Probe `tests/browser/admin-shell-top-row.browser.mjs`: heights, centres
+  and the line at 1440 and 768, light and dark, rail+column and expanded,
+  three loads; the phone top line's centre at 390.
+
 ## 1.3.0 (2026-11-30)
 
 Built against ui-23a7f858ed53 (SIMAI Framework pair of group build 22,

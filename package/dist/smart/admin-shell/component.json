@@ -2,7 +2,7 @@
   "$comment": "sf-admin-shell, standard simai.smart-component 1.4 (vocabulary 1.1.5): the frame of an admin screen. Owner decisions C416, C420 (with C322, C328, C329, C338, C342); study ui-control control/research/2026-11-22-admin-shell-study, sample prototypes/admin-shell-study/shell.mjs. The page's parts (sf-alert-bar, sf-admin-menu, sf-header-page, the content) are placed, never drawn by the shell.",
   "id": "smart.admin-shell",
   "tag": "sf-admin-shell",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "kind": "leaf",
   "family": "shell",
   "settings": {
@@ -166,7 +166,8 @@
     "leave (AS-6): sf-admin-menu-navigate is cancelable from sf-admin-menu 1.16.1. The phone menu closes on it only when no listener refused it; the shell reads defaultPrevented after the dispatch (a page listens above the shell), so a page with unsaved changes keeps the menu open and the focus on the pressed row.",
     "names: --sf-admin-shell-background-color and --sf-admin-shell-divider-color take the colour suffix of the public-variable rule (the study wrote --sf-admin-shell-background, -divider-color).",
     "version 1.0.1 (2026-11-23): a patch (DEV acceptance LM-R1). On a phone with the menu open, the bell's notifications panel (a non-modal sf-drawer that leaves the focus on the bell) is a layer of the document's layer stack over the menu; the shell's Escape stood first and closed the menu under the panel, the panel stayed and the focus went to the hidden menu button. The shell now leaves Escape to any open layer of the stack (topLayer()), as it already did to a focused window or popup: the first Escape closes the panel and the focus comes back to the bell, the next closes the menu. 1.0.1 is above 1.0.0, the highest on any origin branch.",
-    "version 1.1.0 (2026-11-29): a minor (set admin 1.3.0 candidate, owner decision C436). The shell reads the view of the menu it hosts before the menu draws: the first level (the person's choice in sf-admin-menu/main firstLevel beats the menu's attribute first-level, default overlay) holds the expanded width f6 for the reserve on a desktop, or on a tablet when the menu says adapt none; panels one reserves the first level alone; side end stands the menu at the end of the row (the grid's columns and the menu column's order). On a phone the shell's menu screen stays the menu's drawer (R11), and the menu draws no second one inside it. The values are internal (data-first-level, data-adapt, data-side on the shell's frame); no new public CSS variables. 1.1.0 is above 1.0.1, the highest on any origin branch."
+    "version 1.1.0 (2026-11-29): a minor (set admin 1.3.0 candidate, owner decision C436). The shell reads the view of the menu it hosts before the menu draws: the first level (the person's choice in sf-admin-menu/main firstLevel beats the menu's attribute first-level, default overlay) holds the expanded width f6 for the reserve on a desktop, or on a tablet when the menu says adapt none; panels one reserves the first level alone; side end stands the menu at the end of the row (the grid's columns and the menu column's order). On a phone the shell's menu screen stays the menu's drawer (R11), and the menu draws no second one inside it. The values are internal (data-first-level, data-adapt, data-side on the shell's frame); no new public CSS variables. 1.1.0 is above 1.0.1, the highest on any origin branch.",
+    "version 1.1.1 (2026-12-08): a patch (set admin 1.3.1; the owner's remark of 2026-12-04, Larena «Настройки → Обзор»; accepted on fix/admin-top-row 9eaa41c). The admin frame's top row is one line: on a wide screen a head with crumbs stands its crumbs row on d4 from the top of the work area, centred, level with the rail's mark cell and the section column's head; the work area gives up its top inset for it and the head's gap after the row is 0. A head without crumbs and the phone are unchanged."
   ],
   "x-registry": {
     "capabilities": ["layout", "responsive", "skip-link", "sticky-offsets"],
@@ -251,6 +252,13 @@
           "to": "1.1.0",
           "changes": [
             "The reserve follows the menu's first level and panels (C436), and a menu with side end stands at the end of the row. Nothing to change for a host that keeps the menu's defaults."
+          ]
+        },
+        {
+          "from": "1.1.0",
+          "to": "1.1.1",
+          "changes": [
+            "On a wide screen a page head with crumbs stands its crumbs row on one d4 line with the menu's top row (a look). Nothing to change for a host."
           ]
         }
       ]

@@ -556,9 +556,27 @@
     background-color: var(--sf-surface-state-select);
   }
   /* The rail's tooltips stand together at the menu's end; each is placed
-     fixed beside its control by SIMAI Framework's tooltip controller. */
+     fixed beside its control by SIMAI Framework's tooltip controller. Their
+     box is out of the menu's flow and takes no room: as display: contents a
+     shown tooltip widened the menu by its own width in Safari (WebKit), so
+     the page moved right while it stood, 40-110 px by the name
+     (msg-3cdce3b136fe). Placed fixed by the controller, a tooltip looks the
+     same from here. */
+  .sf-admin-nav-tips:where(:dir(ltr)){
+    left: 0;
+  }
+  .sf-admin-nav-tips:where(:dir(rtl)){
+    right: 0;
+  }
   .sf-admin-nav-tips {
-    display: contents;
+    height: 0;
+    block-size: 0;
+    width: 0;
+    inline-size: 0;
+    top: 0;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    position: absolute;
   }
   button.sf-admin-nav-row:where(:dir(ltr)){
     text-align: left;
@@ -636,6 +654,27 @@
     -webkit-border-after: 0;
             border-block-end: 0;
     background: linear-gradient(var(--sf-outline-variant), var(--sf-outline-variant)) center bottom/var(--sf-admin-nav-row-h) var(--sf-px) no-repeat;
+  }
+  /* An expanded first level on a wide screen (C436): the site's block is the
+     same d4 cell, its trigger centred in it, so the mark, the column's title
+     and the page's crumbs keep one centre and the line under the block is on
+     the top row's common bottom (owner, 2026-12-04). Padding and a border
+     made it d4 and a px: the line stood 1 px under the column's head and the
+     page's crumbs row. The line is drawn as the rail's is, inside the cell,
+     the column's width. */
+  .sf-admin-nav[data-wide=true] > .sf-admin-nav-first:not([data-compact=true]) > .sf-admin-nav-site {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    height: var(--sf-d4);
+    block-size: var(--sf-d4);
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-block: 0;
+    border-bottom: 0;
+    -webkit-border-after: 0;
+            border-block-end: 0;
+    background: linear-gradient(var(--sf-outline-variant), var(--sf-outline-variant)) center bottom/100% var(--sf-px) no-repeat;
   }
   .sf-admin-nav-first[data-compact=true] .sf-admin-nav-site > .sf-admin-nav-site-trigger {
     margin-top: calc((var(--sf-d4) - var(--sf-admin-nav-row-h)) / 2);

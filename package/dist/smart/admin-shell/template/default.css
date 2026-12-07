@@ -165,6 +165,33 @@
     gap: var(--sf-space-1);
     min-inline-size: 0;
   }
+  /* The top row (owner, 2026-12-04): the rail's mark cell, the section
+     column's head and the page's crumbs row are one line. sf-admin-menu draws
+     its two heads on the ladder's d4 (AM-50, AM-57), so the crumbs row of the
+     head stands on the same d4 from the top of the work area, its parts
+     centred: the mark, the column's title, its hide button and the crumbs
+     share one centre line and the three cells end on one y (the rail's line
+     under the mark). The work area gives up its top inset for it, and the
+     head's gap after the row is the row's own room under the crumbs. Before,
+     the crumbs stood an inset down: 4 px under the mark's centre at 1440,
+     2 px over it at 768. A head without crumbs keeps the inset. */
+  @media (min-width: 44rem) {
+    .sf-admin-shell {
+      --sf-admin-shell--top-row: var(--sf-d4);
+    }
+    .sf-admin-shell__main:has(> .sf-admin-shell__head .sf-page-header-path) {
+      padding-block-start: 0;
+    }
+    .sf-admin-shell__head:has(.sf-page-header-path) {
+      --sf-page-header-gap: 0px;
+    }
+    .sf-admin-shell .sf-admin-shell__main > .sf-admin-shell__head .sf-page-header-path {
+      box-sizing: border-box;
+      align-items: center;
+      min-block-size: var(--sf-admin-shell--top-row);
+    }
+  }
+
   /* Lists the whole width; forms and text at the reading width, at the start (C329). */
   .sf-admin-shell[data-width="read"] .sf-admin-shell__content {
     max-inline-size: var(--sf-admin-shell--read);

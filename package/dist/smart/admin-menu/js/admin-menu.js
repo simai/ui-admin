@@ -3012,13 +3012,52 @@ class NavigationController {
     if (!this.wide) this.screen = this.objectMenu() ? "second" : "first";
   } // The root that holds the page's row and has rows of its own: the one the
   // second column shows on this page when the page has no object menu.
-  // A root that is itself the page (no rows) has no column: the column is
-  // closed there, never another root's (owner, 2026-11-05).
+  // A root that is itself the page (no rows) is not it: never another
+  // root's column there (owner, 2026-11-05); see ownLevel.
 
 
   pageRoot() {
     const current = this.navigation?.current;
     return this.roots().find(root => root.kind === "root" && this.holdsCurrent(root) && root.key !== current && (root.children ?? []).length > 0) ?? null;
+  } // A first-level row that is itself the page: a page row («Изменения к
+  // публикации», «Обзор сайта») or a root with no rows («История»). On a
+  // wide screen the open column shows its own level -- its name and the
+  // page's row -- rather than closing: whether the column is open is the
+  // person's choice, and a page with nothing under it must not narrow the
+  // menu they keep open (Larena 1.7.58, msg-2d1dd4619d0e). null on a
+  // phone, in one panel and on a page deeper in the tree.
+
+
+  ownLevel() {
+    if (!this.wide || this.onePanel || this.edit?.on) return null;
+    const current = this.navigation?.current;
+    if (!current) return null;
+    return this.roots().find(row => row.key === current && (row.kind === "page" || this.isLeafRoot(row))) ?? null;
+  } // A root with no rows to show is the page it names (assignment, section
+  // 1): it opens that page as a page row does, never an empty column, and
+  // a press on it never hides the column the person keeps open.
+  // «Избранное» keeps its column empty too (C368); the setting mode opens
+  // every root, its rows are added there.
+
+
+  isLeafRoot(row) {
+    return row?.kind === "root" && row.key !== FAVOURITES_ROOT && !this.edit?.on && this.pageCount(row) === 0;
+  } // The rows the second column draws for a root: its own, or for a row
+  // that is itself the page (ownLevel) that row as the column's one page.
+
+
+  columnRows(root) {
+    if (root && (root.kind === "page" || this.isLeafRoot(root))) {
+      const {
+        children: _children,
+        ...row
+      } = root;
+      return [{ ...row,
+        kind: "page"
+      }];
+    }
+
+    return this.rowsOf(root);
   } // The page's object menu (navigation.context), drawn as it came; not in
   // the edit mode, which edits the tree.
 
@@ -3038,7 +3077,7 @@ class NavigationController {
     if (this.wide && !this.columnOpen) return null;
     if (this.openRoot) return this.openRoot;
     if (this.objectMenu()) return OBJECT_MENU;
-    return this.pageRoot()?.key ?? null;
+    return this.pageRoot()?.key ?? this.ownLevel()?.key ?? null;
   } // What the host element says of its column (AM-49), for a page that
   // draws «Показать колонку» in its own head line and holds the menu's
   // width before the menu has drawn: open, hidden by the person, or none
@@ -3055,7 +3094,7 @@ class NavigationController {
 
   pageColumn() {
     if (this.objectMenu()) return OBJECT_MENU;
-    return this.pageRoot()?.key ?? null;
+    return this.pageRoot()?.key ?? this.ownLevel()?.key ?? null;
   }
 
   dispose() {
@@ -3484,10 +3523,11 @@ class NavigationController {
     if (row.kind === "link") return; // Drawn from the page's first answer, before the port: a page row is
     // the link it is, and the browser follows it.
 
-    if (!this.port && row.kind !== "root" && row.kind !== "section") return;
+    const opensColumn = row.kind === "root" && !this.isLeafRoot(row);
+    if (!this.port && !opensColumn && row.kind !== "section") return;
     event?.preventDefault?.();
 
-    if (row.kind === "root") {
+    if (opensColumn) {
       if (this.onePanel && this.wide && !this.edit?.on) {
         if (this.branchOf(row) && this.view.pressRailRoot(row, event)) return;
         this.openBranch(row);
@@ -6344,9 +6384,10 @@ function renderFirstRow(context, row) {
             ${compact ? lit__WEBPACK_IMPORTED_MODULE_0__.nothing : (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<span class="sf-admin-nav-row-label">${row.label}</span>
                 ${icon("north_east", "sf-admin-nav-row-chevron")}<span class="sr-only">, ${text("external")}</span>`}
         </a>`;
-  }
+  } // A root with no rows is the page it names (controller.isLeafRoot).
 
-  const opens = row.kind === "root"; // One panel (C436): a root unfolds in place (inline), goes inside (drill)
+
+  const opens = row.kind === "root" && !controller.isLeafRoot(row); // One panel (C436): a root unfolds in place (inline), goes inside (drill)
   // or opens its flyout beside the rail; two panels: its column.
 
   const branches = context.onePanel ? context.view?.branches : "column";
@@ -6620,7 +6661,7 @@ function renderSecondColumn(context) {
   } = context;
   if (context.objectMenu) return renderObjectColumn(context, context.objectMenu);
   if (!openRoot) return lit__WEBPACK_IMPORTED_MODULE_0__.nothing;
-  const rows = controller.rowsOf(openRoot);
+  const rows = controller.columnRows(openRoot);
   const favourites = openRoot.key === "sf:favourites";
   return (0,lit__WEBPACK_IMPORTED_MODULE_0__.html)`<div class="sf-admin-nav-second" aria-label=${openRoot.label}>
         <div class="sf-admin-nav-second-head">
@@ -9815,7 +9856,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$comment":"Dated aliases of sf-admin
 /***/ "827a6156cb91"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.admin-menu","tag":"sf-admin-menu","version":"1.18.0","kind":"leaf","settings":{"search-shortcut":{"type":"string","default":"mod+k"},"current":{"type":"string","default":""},"expected-columns":{"type":"number","default":2,"integer":true,"min":1,"max":2},"first-answer":{"type":"object","optional":true},"open":{"type":"boolean","optional":true},"first-level":{"type":"enum","values":["expanded","overlay","rail"],"default":"overlay","optional":true},"panels":{"type":"enum","values":["one","two"],"default":"two","optional":true},"branches":{"type":"enum","values":["inline","flyout","drill"],"default":"inline","optional":true},"side":{"type":"enum","values":["start","end"],"default":"start","optional":true},"adapt":{"type":"enum","values":["auto","none"],"default":"auto","optional":true}},"values":{"favourite":{"type":"boolean"}},"events":{"query":{"carries":{"kind":{"type":"enum","values":["site","search"]},"query":"string","request-id":{"type":"string","optional":true},"intent":{"type":"string","optional":true},"payload":{"type":"object","optional":true}}},"reset":{"carries":{"kind":{"type":"enum","values":["view"]},"id":{"type":"id","optional":true},"intent":{"type":"string","optional":true},"payload":{"type":"object","optional":true}}},"navigate":{"carries":{"id":"id","key":"string","href":{"type":"string","nullable":true},"region":{"type":"boolean","optional":true}},"cancelable":true},"refresh":{"carries":{"kind":"string","intent":"string","payload":"object","reason":{"type":"string","nullable":true,"optional":true},"site":{"type":"id","nullable":true,"optional":true}}},"open":{"carries":{"kind":"string","intent":"string","payload":"object","id":"id","href":{"type":"string","nullable":true,"optional":true},"group":{"type":"string","nullable":true,"optional":true}}},"toggle":{"carries":{"kind":"string","intent":"string","payload":"object","id":"id","on":"boolean","layer":{"type":"enum","values":["overlay","drawer","flyout","inline"],"optional":true},"open":{"type":"boolean","optional":true},"source":{"type":"enum","values":["user","method","adapt"],"optional":true}}},"save":{"carries":{"kind":"string","intent":"string","payload":"object","values":{"type":"object","optional":true},"id":{"type":"id","nullable":true,"optional":true},"revision":{"type":"number","nullable":true,"optional":true}}},"create":{"carries":{"kind":"string","intent":"string","payload":"object"}},"rename":{"carries":{"kind":"string","intent":"string","payload":"object","id":"id","title":"string"}},"delete":{"carries":{"kind":"string","intent":"string","payload":"object","ids":"list"}},"read":{"carries":{"kind":"string","intent":"string","payload":"object","ids":"list"}},"sign-out":{"carries":{"kind":"string","intent":"string","payload":"object"},"own-verb":true},"column-change":{"carries":{"open":"boolean"}},"layout":{"carries":{"firstLevel":{"type":"enum","values":["expanded","overlay","rail","drawer"]},"branches":{"type":"enum","values":["inline","flyout","drill","column"]},"panels":{"type":"enum","values":["one","two"]},"side":{"type":"enum","values":["start","end"]},"collapsed":"boolean","resolved":{"type":"list","of":"string"},"source":{"type":"enum","values":["user","adapt","method"]}}}},"actions":{"refresh":{"concurrency":"latest"},"toggle":{"with":{"id":"id","on":"boolean"},"waits":true},"show-column":{},"hide-column":{},"toggle-column":{}},"port":{"id":"simai.admin-navigation-port","version":"1.1.0","contract":"src/core/contracts/ports/simai.admin-navigation-port/1.1.0/port.json"},"host-states":{"data-first-level":"string","data-branches":"string","data-side":"string","data-panels":"string","data-collapsed":"string","data-resolved":"string"},"css-variables":{"--sf-admin-menu-color":{"type":"color","state":"default"},"--sf-admin-menu-first-background-color":{"type":"color","state":"default"},"--sf-admin-menu-second-background-color":{"type":"color","state":"default"},"--sf-admin-menu-border-color":{"type":"color","state":"default"},"--sf-admin-menu-padding":{"type":"length","state":"default"},"--sf-admin-menu-one-column-inline-size":{"type":"length","state":"default"},"--sf-admin-menu-two-columns-inline-size":{"type":"length","state":"default"},"--sf-admin-menu-compact-one-column-inline-size":{"type":"length","state":"default"},"--sf-admin-menu-compact-two-columns-inline-size":{"type":"length","state":"default"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.admin-menu","tag":"sf-admin-menu","version":"1.18.1","kind":"leaf","settings":{"search-shortcut":{"type":"string","default":"mod+k"},"current":{"type":"string","default":""},"expected-columns":{"type":"number","default":2,"integer":true,"min":1,"max":2},"first-answer":{"type":"object","optional":true},"open":{"type":"boolean","optional":true},"first-level":{"type":"enum","values":["expanded","overlay","rail"],"default":"overlay","optional":true},"panels":{"type":"enum","values":["one","two"],"default":"two","optional":true},"branches":{"type":"enum","values":["inline","flyout","drill"],"default":"inline","optional":true},"side":{"type":"enum","values":["start","end"],"default":"start","optional":true},"adapt":{"type":"enum","values":["auto","none"],"default":"auto","optional":true}},"values":{"favourite":{"type":"boolean"}},"events":{"query":{"carries":{"kind":{"type":"enum","values":["site","search"]},"query":"string","request-id":{"type":"string","optional":true},"intent":{"type":"string","optional":true},"payload":{"type":"object","optional":true}}},"reset":{"carries":{"kind":{"type":"enum","values":["view"]},"id":{"type":"id","optional":true},"intent":{"type":"string","optional":true},"payload":{"type":"object","optional":true}}},"navigate":{"carries":{"id":"id","key":"string","href":{"type":"string","nullable":true},"region":{"type":"boolean","optional":true}},"cancelable":true},"refresh":{"carries":{"kind":"string","intent":"string","payload":"object","reason":{"type":"string","nullable":true,"optional":true},"site":{"type":"id","nullable":true,"optional":true}}},"open":{"carries":{"kind":"string","intent":"string","payload":"object","id":"id","href":{"type":"string","nullable":true,"optional":true},"group":{"type":"string","nullable":true,"optional":true}}},"toggle":{"carries":{"kind":"string","intent":"string","payload":"object","id":"id","on":"boolean","layer":{"type":"enum","values":["overlay","drawer","flyout","inline"],"optional":true},"open":{"type":"boolean","optional":true},"source":{"type":"enum","values":["user","method","adapt"],"optional":true}}},"save":{"carries":{"kind":"string","intent":"string","payload":"object","values":{"type":"object","optional":true},"id":{"type":"id","nullable":true,"optional":true},"revision":{"type":"number","nullable":true,"optional":true}}},"create":{"carries":{"kind":"string","intent":"string","payload":"object"}},"rename":{"carries":{"kind":"string","intent":"string","payload":"object","id":"id","title":"string"}},"delete":{"carries":{"kind":"string","intent":"string","payload":"object","ids":"list"}},"read":{"carries":{"kind":"string","intent":"string","payload":"object","ids":"list"}},"sign-out":{"carries":{"kind":"string","intent":"string","payload":"object"},"own-verb":true},"column-change":{"carries":{"open":"boolean"}},"layout":{"carries":{"firstLevel":{"type":"enum","values":["expanded","overlay","rail","drawer"]},"branches":{"type":"enum","values":["inline","flyout","drill","column"]},"panels":{"type":"enum","values":["one","two"]},"side":{"type":"enum","values":["start","end"]},"collapsed":"boolean","resolved":{"type":"list","of":"string"},"source":{"type":"enum","values":["user","adapt","method"]}}}},"actions":{"refresh":{"concurrency":"latest"},"toggle":{"with":{"id":"id","on":"boolean"},"waits":true},"show-column":{},"hide-column":{},"toggle-column":{}},"port":{"id":"simai.admin-navigation-port","version":"1.1.0","contract":"src/core/contracts/ports/simai.admin-navigation-port/1.1.0/port.json"},"host-states":{"data-first-level":"string","data-branches":"string","data-side":"string","data-panels":"string","data-collapsed":"string","data-resolved":"string"},"css-variables":{"--sf-admin-menu-color":{"type":"color","state":"default"},"--sf-admin-menu-first-background-color":{"type":"color","state":"default"},"--sf-admin-menu-second-background-color":{"type":"color","state":"default"},"--sf-admin-menu-border-color":{"type":"color","state":"default"},"--sf-admin-menu-padding":{"type":"length","state":"default"},"--sf-admin-menu-one-column-inline-size":{"type":"length","state":"default"},"--sf-admin-menu-two-columns-inline-size":{"type":"length","state":"default"},"--sf-admin-menu-compact-one-column-inline-size":{"type":"length","state":"default"},"--sf-admin-menu-compact-two-columns-inline-size":{"type":"length","state":"default"}}}');
 
 /***/ },
 

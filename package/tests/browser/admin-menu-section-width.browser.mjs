@@ -6,8 +6,10 @@
 // menu's box changed from page to page and the page beside it moved by what
 // it had reserved. Measured on the built bytes over a navigation port, at
 // 1280 px: two sections whose rows have short and long labels give the same
-// menu box, equal to the published two-column width; a section without an
-// open root gives the published one-column width; a long label wraps whole
+// menu box, equal to the published two-column width; a first-level page
+// (no open root) keeps the same box, its own level in the open column
+// (msg-2d1dd4619d0e: it narrowed to the one-column width before, and the
+// page moved); the one-column width is still published; a long label wraps whole
 // onto more lines and is never cut (1.7.0, Larena Panel audit 2026-11-05; it
 // ended in «…» before);
 // the column is --sf-f6 (256) with no handle (C365, 1.15.0): a width the host
@@ -99,7 +101,8 @@ try {
   const home = await measure('home');
   if (short.nav !== long.nav || short.main !== long.main) failures.push(`the menu box differs between sections: ${JSON.stringify({short, long})}`);
   if (!(short.published.two > 0) || Math.abs(short.nav - short.published.two) > 0.5) failures.push(`the two-column box is not the published width: ${JSON.stringify(short)}`);
-  if (!(home.published.one > 0) || Math.abs(home.nav - home.published.one) > 0.5) failures.push(`the one-column box is not the published width: ${JSON.stringify(home)}`);
+  if (!(home.published.one > 0)) failures.push(`the one-column width is not published: ${JSON.stringify(home.published)}`);
+  if (home.nav !== short.nav || home.main !== short.main) failures.push(`a first-level page narrows the open menu: ${JSON.stringify({home, short})}`);
   if (!(short.published.compactOne > 0 && short.published.compactTwo > short.published.compactOne)) failures.push(`the compact widths are not published: ${JSON.stringify(short.published)}`);
   if (long.cut !== false || !(long.lines >= 2)) failures.push(`a long label is cut instead of wrapping: ${JSON.stringify(long)}`);
   // C365: the section column is 256 (--sf-f6) and has no handle; a width an

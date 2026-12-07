@@ -53,7 +53,7 @@ const state = (page) => page.evaluate(() => {
     column: menu.getAttribute('data-column'),
     work: document.getElementById('work').getBoundingClientRect().left,
     head: column?.querySelector('.sf-admin-nav-second-label')?.textContent.trim() ?? null,
-    current: column?.querySelector('a.sf-admin-nav-row[aria-current="page"]')?.textContent.trim() ?? null,
+    current: column?.querySelector('a.sf-admin-nav-row[aria-current="page"] .sf-admin-nav-row-label')?.textContent.trim() ?? null,
     rows: column ? column.querySelectorAll('.sf-admin-nav-scroll a.sf-admin-nav-row').length : 0,
   };
 });

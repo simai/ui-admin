@@ -95,13 +95,17 @@ try {
   }
 
   // ── 1440: the menu's room before the menu (frame by frame) ───────────────
-  // A dashboard row (expected-columns="1"): the rail; a row with an open root:
-  // the rail and the column. Either way the content does not move.
-  for (const [name, body] of [['rail', pageOf(ANSWER, 1)], ['rail and column', pageOf(ROOTED, 0)]]) {
+  // A menu that will draw no column -- the person hid it (their printed
+  // preference second: false) and the page says expected-columns="1": the
+  // rail; the column open: the rail and the column, also on a first-level
+  // page, which shows its own level (msg-2d1dd4619d0e). Either way the
+  // content does not move.
+  const hidden = `<script type="application/json" data-sf-preferences>${JSON.stringify({'sf-admin-menu/main': {v: 1, second: false}})}</script>`;
+  for (const [name, body, printed] of [['rail', pageOf(ANSWER, 1), hidden], ['rail and column', pageOf(ROOTED, 0), ''], ['first-level page, column open', pageOf(ANSWER, 0), '']]) {
     const page = await open(body, {
       width: 1440,
       slow: {pattern: /\/smart\/admin-menu\//u, ms: 1500},
-      head: `<script>window.__frames = []; const tick = () => { const content = document.querySelector('.sf-admin-shell__content'); const host = document.querySelector('sf-admin-shell'); if (content && host && !host.hasAttribute('data-sf-style-pending')) { const box = content.getBoundingClientRect(); if (box.width > 0) window.__frames.push({x: Math.round(box.left * 10) / 10, menu: Boolean(document.querySelector('#m[data-column]')), t: Math.round(performance.now())}); } if (performance.now() < 8000) requestAnimationFrame(tick); }; requestAnimationFrame(tick);</script>`,
+      head: `${printed}<script>window.__frames = []; const tick = () => { const content = document.querySelector('.sf-admin-shell__content'); const host = document.querySelector('sf-admin-shell'); if (content && host && !host.hasAttribute('data-sf-style-pending')) { const box = content.getBoundingClientRect(); if (box.width > 0) window.__frames.push({x: Math.round(box.left * 10) / 10, menu: Boolean(document.querySelector('#m[data-column]')), t: Math.round(performance.now())}); } if (performance.now() < 8000) requestAnimationFrame(tick); }; requestAnimationFrame(tick);</script>`,
     });
     await page.waitForFunction(() => document.querySelector('#m[data-column]'), null, {timeout: 20000});
     await page.waitForTimeout(600);

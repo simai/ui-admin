@@ -13,7 +13,10 @@
 //   - a site card: exactly two menus, the second the site's own -- title,
 //     status, subtitle, «← Все сайты» -- with aria-current="page" on its
 //     current row, the rows ordinary links;
-//   - the sites list and the notifications: the second column closed;
+//   - the notifications (no current row): the second column closed; the
+//     sites list (a first-level page): the open column shows its own level,
+//     «Сайты» as the current row, so the menu keeps its width
+//     (msg-2d1dd4619d0e, Larena 1.7.58);
 //   - «Сервер › Службы» after «Настройки» (a swap and a full load): the
 //     column shows «Сервер», not the root of the page before;
 //   - a root clicked in the first column is shown until a page is opened,
@@ -272,11 +275,13 @@ try {
   report.notices = notices;
   if (notices.columns !== 1 || notices.shown !== null) note({case: 'notifications: the second column closed', got: notices});
 
-  // 4. The sites list: its row is a page with no rows and gives no object menu.
+  // 4. The sites list: its row is a first-level page with no rows and gives
+  // no object menu: the open column shows its own level (msg-2d1dd4619d0e).
   await open(page, '/panel/sites');
   const list = await look(page);
   report.list = list;
-  if (list.columns !== 1 || list.shown !== null || list.showColumn) note({case: 'sites list: the second column closed, nothing to open', got: list});
+  if (list.columns !== 2 || list.shown !== 'sites' || list.showColumn || list.title !== 'Сайты'
+    || list.rows.length !== 1 || list.rows[0].label !== 'Сайты' || list.current.join() !== 'Сайты') note({case: 'sites list: the open column shows its own level', got: list});
   await shot(page, 'sites-list');
 
   // 5. «Сервер › Службы» after «Настройки»: by a swap, and by a full load.

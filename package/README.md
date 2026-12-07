@@ -44,7 +44,8 @@ leaves an Escape in the ⌘K window to the window in the setting mode. 1.18.0
 (set 1.3.0, owner decision C436) takes the shared menu view of SIMAI Framework's
 base (core/js/menu-view): the first level is overlay by default, expanded or
 rail by the attribute `first-level` or the person's «Вид меню»; `panels`,
-`branches`, `side`, `adapt`; the phone's drawer (docs.md «Вид меню»). Its history
+`branches`, `side`, `adapt`; the phone's drawer (docs.md «Вид меню»); 1.18.1 (set 1.3.1) keeps the open
+column on a first-level page and gives rail tooltips no room. Its history
 before the move is in ui-pro. Its dated event aliases (`aliases.json`, until
 2026-12-01) move with it; the tag itself has no former name.
 
@@ -118,7 +119,7 @@ release route (ui-builder `publish-package-release.sh`) lays it into
 or, from a base the page serves itself:
 
 ```js
-window.SF_BOOT_CONFIG = {packages: {admin: {base: '/assets/ui-admin/smart', version: '1.3.0'}}};
+window.SF_BOOT_CONFIG = {packages: {admin: {base: '/assets/ui-admin/smart', version: '1.3.1'}}};
 ```
 
 An admin page that also shows data views declares both sets:
@@ -133,7 +134,7 @@ build. A set is built and tested against exactly one revision.
 ## Кратко по-русски
 
 Здесь исходник набора компонентов `admin`: меню администратора
-`sf-admin-menu` 1.18.0 — то самое меню, которое владелец утвердил на витрине
+`sf-admin-menu` 1.18.1 — то самое меню, которое владелец утвердил на витрине
 (решение C384, пункты AM-1..AM-61). Владелец меню — этот репозиторий
 `simai/ui-admin`; копия в `simai/ui-pro` заморожена и уйдёт из пакета `pro`
 в первом выпуске Pro после выпуска набора. Набор собирается и проверяется

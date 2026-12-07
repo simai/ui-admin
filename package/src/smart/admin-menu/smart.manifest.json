@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.admin-menu",
-  "version": "1.18.0",
+  "version": "1.18.1",
   "title": "Admin menu",
   "summary": "Admin navigation over the host's navigation port: the rail, the section column, search, favourites, notifications and the setting mode.",
   "kind": "composite",
@@ -1035,6 +1035,14 @@
           "New settings panels, branches, side, adapt; new event sf-admin-menu-layout; sf-admin-menu-toggle also fires with kind layer. A host listening to toggle for favourites reads kind favourite.",
           "On a phone a menu outside sf-admin-shell draws its own «Меню» button and drawer when the page does not write open. Inside sf-admin-shell nothing changes."
         ]
+      },
+      {
+        "from": "1.18.0",
+        "to": "1.18.1",
+        "changes": [
+          "A first-level page (a page row, or a root with no rows) keeps the section column open while the person keeps it open, showing that row's own level; before, the column closed there. A server that printed expected-columns=\"1\" for such a page prints 2 (the default) unless the person hid the column or the menu has one panel.",
+          "A root with no rows opens as a page (item.open) on a press. The admin frame's top row is one d4 line, and rail tooltips take no room in WebKit: looks, nothing to change for a host."
+        ]
       }
     ]
   },
@@ -1080,7 +1088,7 @@
       },
       {
         "path": "src/smart/admin-menu/component.json",
-        "sha256": "0a7d72e53c78e7b459a60fcd01a9ec8eec3712a00de3a978fb42f1822953ddd2"
+        "sha256": "a89c0d89c1f94b209250b8168f9386c1c5f8b46d2fab1f2dd4821570ff53aa5d"
       },
       {
         "path": "src/smart/admin-menu/aliases.json",

@@ -1,11 +1,17 @@
 # Changelog of the set `admin` (@simai-studio/admin)
 
-## Unreleased (candidate fix/admin-top-row)
+## 1.3.1 (2026-12-08)
+
+Built against ui-23a7f858ed53 (SIMAI Framework pair of group build 22,
+npm `@simai-studio/ui@5.20261129.1334`, ui-source `397ac67a77a7`), as 1.3.0.
+Requires Core runtime `>=1.67.0` and no other set. `sf-admin-menu` 1.18.1
+and `sf-admin-shell` 1.1.1 (patches); `sf-admin-notifications` 1.0.0 and
+`sf-admin-activity` 1.0.0 unchanged.
 
 The admin frame's top row is one line (owner remark 2026-12-04, Larena
 «Настройки → Обзор»): the rail's mark cell, the section column's head and
 the page head's crumbs row are equally tall (the ladder's d4), share one
-centre line and end on one y. Versions are the release train's to set.
+centre line and end on one y.
 
 - `sf-admin-shell`: on a wide screen a head with crumbs stands its crumbs
   row on d4 from the top of the work area, centred; the work area gives up
@@ -19,8 +25,7 @@ centre line and end on one y. Versions are the release train's to set.
   and the line at 1440 and 768, light and dark, rail+column and expanded,
   three loads; the phone top line's centre at 390.
 
-Two `sf-admin-menu` defects from Larena 1.7.58 (candidate
-fix/admin-menu-c-larena, over fix/admin-top-row):
+Two `sf-admin-menu` defects from Larena 1.7.58:
 
 - A page with nothing under it no longer narrows the menu (msg-2d1dd4619d0e):
   on a wide screen with two panels, a page whose row stands in the first

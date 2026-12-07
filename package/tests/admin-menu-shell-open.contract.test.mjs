@@ -31,13 +31,19 @@ test('the profile menu and the site switcher open as wide as their button', asyn
 test('the second column follows the page, and whether it is open is the person\'s one choice', async () => {
   // Owner, 2026-11-05 (Larena Panel audit): the second column is about where
   // the person is -- the page's object menu, else the root that holds the
-  // page, else nothing; never the root left open on another page. Whether it
-  // is open is kept once for the person (2026-10-13: the menu must not jump).
+  // page, else the page's own first-level row (Larena 1.7.58,
+  // msg-2d1dd4619d0e: a page with nothing under it kept the column the person
+  // keeps open from narrowing the menu); never the root left open on another
+  // page. Whether it is open is kept once for the person (2026-10-13: the
+  // menu must not jump).
   const controller = await read('src/smart/admin-menu/js/navigation/controller.js');
   const shown = controller.match(/\n    shownColumn\(\) \{([\s\S]*?)\n    \}\n/u)?.[1] ?? '';
   assert.match(shown, /if \(this\.wide && !this\.columnOpen\) return null;/u, 'a closed column stays closed on every page');
   assert.match(shown, /if \(this\.objectMenu\(\)\) return OBJECT_MENU;/u, 'the object menu comes before the root');
-  assert.match(shown, /return this\.pageRoot\(\)\?\.key \?\? null;/u, 'no page root: no column, never a foreign one');
+  assert.match(shown, /return this\.pageRoot\(\)\?\.key \?\? this\.ownLevel\(\)\?\.key \?\? null;/u, 'no page root: the page\'s own level, never a foreign one');
+  const ownLevel = controller.match(/\n    ownLevel\(\) \{([\s\S]*?)\n    \}\n/u)?.[1] ?? '';
+  assert.match(ownLevel, /if \(!this\.wide \|\| this\.onePanel \|\| this\.edit\?\.on\) return null;/u, 'a wide two-panel menu only');
+  assert.match(ownLevel, /row\.key === current/u, 'the own level is the page\'s own row, never another');
   const pageRoot = controller.match(/\n    pageRoot\(\) \{([\s\S]*?)\n    \}\n/u)?.[1] ?? '';
   assert.match(pageRoot, /this\.holdsCurrent\(root\)/u);
   assert.match(pageRoot, /root\.key !== current/u, 'a root that is itself the page has no column to open');

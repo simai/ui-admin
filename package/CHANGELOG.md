@@ -19,6 +19,34 @@ centre line and end on one y. Versions are the release train's to set.
   and the line at 1440 and 768, light and dark, rail+column and expanded,
   three loads; the phone top line's centre at 390.
 
+Two `sf-admin-menu` defects from Larena 1.7.58 (candidate
+fix/admin-menu-c-larena, over fix/admin-top-row):
+
+- A page with nothing under it no longer narrows the menu (msg-2d1dd4619d0e):
+  on a wide screen with two panels, a page whose row stands in the first
+  level itself -- a page row («Изменения к публикации», «Обзор сайта») or a
+  root with no rows («История») -- keeps the column the person keeps open,
+  showing that row's own level (its name in the head, the row as the
+  current page). Before, the column closed there (`data-column` `none`) and
+  the work area moved by the column's 256 px. A root with no rows is the
+  page it names: a press opens it as a page row does (`item.open`), never
+  an empty column, and never hides the column. Whether the column is open
+  stays the person's choice («hide», Ctrl/Cmd+B); hidden, such a page is
+  `data-column="hidden"` with «Показать колонку». `expected-columns="1"` is
+  for a page where the menu will draw no column (the person hid it, or one
+  panel). Phone and one panel are unchanged.
+- A rail tooltip takes no room in Safari (msg-3cdce3b136fe): the tooltips'
+  holder `.sf-admin-nav-tips` was `display: contents`, and in WebKit a shown
+  tooltip widened the menu by its own width (+62 px «Данные», +85 px
+  «Библиотека» at 1280), moving the page right while it stood. The holder is
+  now an absolute box of no size; the tooltip is placed fixed by SIMAI
+  Framework's controller as before and looks the same.
+- Probes `tests/browser/admin-menu-own-level.browser.mjs` (1440 and 768,
+  light and dark, rail and expanded, three loads, real presses) and
+  `tests/browser/admin-menu-rail-tooltip-room.browser.mjs` (WebKit and
+  Chromium at 1280, light and dark, three loads, real hover);
+  `admin-set-lab.mjs` opens pages in WebKit on `lab(out, {engine: 'webkit'})`.
+
 ## 1.3.0 (2026-11-30)
 
 Built against ui-23a7f858ed53 (SIMAI Framework pair of group build 22,

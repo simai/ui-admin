@@ -135,7 +135,8 @@ function renderFirstRow(context, row) {
                 ${icon("north_east", "sf-admin-nav-row-chevron")}<span class="sr-only">, ${text("external")}</span>`}
         </a>`;
     }
-    const opens = row.kind === "root";
+    // A root with no rows is the page it names (controller.isLeafRoot).
+    const opens = row.kind === "root" && !controller.isLeafRoot(row);
     // One panel (C436): a root unfolds in place (inline), goes inside (drill)
     // or opens its flyout beside the rail; two panels: its column.
     const branches = context.onePanel ? context.view?.branches : "column";
@@ -369,7 +370,7 @@ function renderSecondColumn(context) {
     const {controller, text, openRoot, filter, wide} = context;
     if (context.objectMenu) return renderObjectColumn(context, context.objectMenu);
     if (!openRoot) return nothing;
-    const rows = controller.rowsOf(openRoot);
+    const rows = controller.columnRows(openRoot);
     const favourites = openRoot.key === "sf:favourites";
     return html`<div class="sf-admin-nav-second" aria-label=${openRoot.label}>
         <div class="sf-admin-nav-second-head">

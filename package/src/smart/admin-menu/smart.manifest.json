@@ -150,7 +150,7 @@
       "expected-columns": {
         "type": "integer",
         "default": 2,
-        "description": "How many columns the navigation skeleton draws on a wide screen before the host answers: 1 where the page's row has no open root (a dashboard), 2 where it has. The server knows which; with the right number the menu is as wide before the answer as after it. Never a limit: the answered menu takes the columns its rows need.",
+        "description": "How many columns the navigation skeleton draws on a wide screen before the host answers: 1 where the menu will draw no column (the person hid it, or one panel), 2 otherwise: the column stays open on every page while the person keeps it open, a first-level page showing its own level. The server knows which; with the right number the menu is as wide before the answer as after it. Never a limit: the answered menu takes the columns its rows need.",
         "minimum": 1,
         "maximum": 2
       },
@@ -1048,11 +1048,11 @@
       },
       {
         "path": "src/smart/admin-menu/js/navigation/navigation.css",
-        "sha256": "bbbe5e4b60ade2ea532794173f90a58436b08f3e3bf835cdb3f643e6add1be8d"
+        "sha256": "8a34b2bc442e394045d18f190e6e88df5ca33d5e363292b26019e8b32af400bd"
       },
       {
         "path": "src/smart/admin-menu/js/navigation/template.js",
-        "sha256": "57d1b7d48eea00f44853e0db85045a52de6bbae4d2444ac678166b1586d06376"
+        "sha256": "80dfb1aca734067e18e8bfef8d50a79ce3439cd36491a2f3c13d41af55f9ea42"
       },
       {
         "path": "src/smart/admin-menu/js/navigation/palette.js",
@@ -1068,7 +1068,7 @@
       },
       {
         "path": "src/smart/admin-menu/js/navigation/controller.js",
-        "sha256": "b4ebb63021b566e44586802c07ddcdb0275829eb2ec92f77ee1718a3d01b2d8d"
+        "sha256": "a872a78c0ba9d022f2220d4314e60bbc1a58ebb63579b323f67ecba6ead0afbf"
       },
       {
         "path": "src/smart/admin-menu/js/navigation/menu.js",

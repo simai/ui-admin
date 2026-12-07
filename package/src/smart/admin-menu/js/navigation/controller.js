@@ -557,12 +557,46 @@ export class NavigationController {
 
     // The root that holds the page's row and has rows of its own: the one the
     // second column shows on this page when the page has no object menu.
-    // A root that is itself the page (no rows) has no column: the column is
-    // closed there, never another root's (owner, 2026-11-05).
+    // A root that is itself the page (no rows) is not it: never another
+    // root's column there (owner, 2026-11-05); see ownLevel.
     pageRoot() {
         const current = this.navigation?.current;
         return this.roots().find((root) => root.kind === "root" && this.holdsCurrent(root)
             && root.key !== current && (root.children ?? []).length > 0) ?? null;
+    }
+
+    // A first-level row that is itself the page: a page row («Изменения к
+    // публикации», «Обзор сайта») or a root with no rows («История»). On a
+    // wide screen the open column shows its own level -- its name and the
+    // page's row -- rather than closing: whether the column is open is the
+    // person's choice, and a page with nothing under it must not narrow the
+    // menu they keep open (Larena 1.7.58, msg-2d1dd4619d0e). null on a
+    // phone, in one panel and on a page deeper in the tree.
+    ownLevel() {
+        if (!this.wide || this.onePanel || this.edit?.on) return null;
+        const current = this.navigation?.current;
+        if (!current) return null;
+        return this.roots().find((row) => row.key === current
+            && (row.kind === "page" || this.isLeafRoot(row))) ?? null;
+    }
+
+    // A root with no rows to show is the page it names (assignment, section
+    // 1): it opens that page as a page row does, never an empty column, and
+    // a press on it never hides the column the person keeps open.
+    // «Избранное» keeps its column empty too (C368); the setting mode opens
+    // every root, its rows are added there.
+    isLeafRoot(row) {
+        return row?.kind === "root" && row.key !== FAVOURITES_ROOT && !this.edit?.on && this.pageCount(row) === 0;
+    }
+
+    // The rows the second column draws for a root: its own, or for a row
+    // that is itself the page (ownLevel) that row as the column's one page.
+    columnRows(root) {
+        if (root && (root.kind === "page" || this.isLeafRoot(root))) {
+            const {children: _children, ...row} = root;
+            return [{...row, kind: "page"}];
+        }
+        return this.rowsOf(root);
     }
 
     // The page's object menu (navigation.context), drawn as it came; not in
@@ -582,7 +616,7 @@ export class NavigationController {
         if (this.wide && !this.columnOpen) return null;
         if (this.openRoot) return this.openRoot;
         if (this.objectMenu()) return OBJECT_MENU;
-        return this.pageRoot()?.key ?? null;
+        return this.pageRoot()?.key ?? this.ownLevel()?.key ?? null;
     }
 
     // What the host element says of its column (AM-49), for a page that
@@ -599,7 +633,7 @@ export class NavigationController {
     // opens it is drawn only when there is something to open.
     pageColumn() {
         if (this.objectMenu()) return OBJECT_MENU;
-        return this.pageRoot()?.key ?? null;
+        return this.pageRoot()?.key ?? this.ownLevel()?.key ?? null;
     }
 
     dispose() {
@@ -979,9 +1013,10 @@ export class NavigationController {
         if (row.kind === "link") return;
         // Drawn from the page's first answer, before the port: a page row is
         // the link it is, and the browser follows it.
-        if (!this.port && row.kind !== "root" && row.kind !== "section") return;
+        const opensColumn = row.kind === "root" && !this.isLeafRoot(row);
+        if (!this.port && !opensColumn && row.kind !== "section") return;
         event?.preventDefault?.();
-        if (row.kind === "root") {
+        if (opensColumn) {
             if (this.onePanel && this.wide && !this.edit?.on) {
                 if (this.branchOf(row) && this.view.pressRailRoot(row, event)) return;
                 this.openBranch(row);

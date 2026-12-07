@@ -11,16 +11,18 @@
 //   slow            {pattern: RegExp, ms}: hold the files that match
 //   head            more markup for <head>
 //   hasTouch        a touch screen (CDP touch events reach the page)
+// lab(out, {engine: 'webkit'}) opens the pages in Playwright's WebKit (Safari's
+// engine) instead of Chromium.
 // The page it opens collects console errors and warnings and page errors in
 // page.noise.
 import {createServer} from 'node:http';
 import {existsSync, readFileSync, statSync} from 'node:fs';
 import {extname, join, resolve} from 'node:path';
-import {chromium} from 'playwright';
+import {chromium, webkit} from 'playwright';
 
 const TYPES = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.html': 'text/html'};
 
-export async function lab(root) {
+export async function lab(root, {engine = 'chromium'} = {}) {
   if (!root) throw new Error('Build output root is required');
   const out = resolve(root);
   const parts = {core: join(out, 'core', 'core'), rule: join(out, 'core', 'rule'), component: join(out, 'component', 'component'), smart: join(out, 'smart', 'smart'), utility: join(out, 'utility', 'utility')};
@@ -51,7 +53,11 @@ export async function lab(root) {
   }).listen(0, '127.0.0.1');
   await new Promise((settle) => server.once('listening', settle));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({channel: process.env.LAB_CHANNEL || undefined, ignoreDefaultArgs: ['--hide-scrollbars']});
+  // engine webkit: Safari's engine (Playwright's WebKit), for what only Safari
+  // lays out differently; chromium otherwise.
+  const browser = engine === 'webkit'
+    ? await webkit.launch()
+    : await chromium.launch({channel: process.env.LAB_CHANNEL || undefined, ignoreDefaultArgs: ['--hide-scrollbars']});
   let count = 0;
 
   const open = async (body, options = {}) => {

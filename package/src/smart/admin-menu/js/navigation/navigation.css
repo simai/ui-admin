@@ -457,9 +457,18 @@
   }
 
   /* The rail's tooltips stand together at the menu's end; each is placed
-     fixed beside its control by SIMAI Framework's tooltip controller. */
+     fixed beside its control by SIMAI Framework's tooltip controller. Their
+     box is out of the menu's flow and takes no room: as display: contents a
+     shown tooltip widened the menu by its own width in Safari (WebKit), so
+     the page moved right while it stood, 40-110 px by the name
+     (msg-3cdce3b136fe). Placed fixed by the controller, a tooltip looks the
+     same from here. */
   .sf-admin-nav-tips {
-    display: contents;
+    block-size: 0;
+    inline-size: 0;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    position: absolute;
   }
 
   button.sf-admin-nav-row {

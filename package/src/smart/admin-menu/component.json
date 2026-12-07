@@ -20,8 +20,8 @@
     "expected-columns": {
       "type": "number",
       "default": 2,
-      "x-summary": "how many columns the navigation skeleton draws on a wide screen before the host answers: 1 where the page's row has no open root (a dashboard), 2 where it has; the server knows which. The shape of the first paint, never a limit: the answered menu takes the columns its rows need",
-      "summary": "How many columns the navigation skeleton draws on a wide screen before the host answers: 1 where the page's row has no open root (a dashboard), 2 where it has. The server knows which; with the right number the menu is as wide before the answer as after it. Never a limit: the answered menu takes the columns its rows need.",
+      "x-summary": "how many columns the navigation skeleton draws on a wide screen before the host answers: 1 where the menu will draw no column (the person hid it, or one panel), 2 otherwise; the server knows which. The shape of the first paint, never a limit: the answered menu takes the columns its rows need",
+      "summary": "How many columns the navigation skeleton draws on a wide screen before the host answers: 1 where the menu will draw no column (the person hid it, or one panel), 2 otherwise: the column stays open on every page while the person keeps it open, a first-level page showing its own level. The server knows which; with the right number the menu is as wide before the answer as after it. Never a limit: the answered menu takes the columns its rows need.",
       "integer": true,
       "min": 1,
       "max": 2

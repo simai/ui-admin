@@ -128,6 +128,11 @@ const fail = (where, what) => failures.push(`${where}: ${what}`);
 
 // The fixed parts at this width: the bar always; the menu's column on a wide
 // screen, the top line on a phone.
+// Warnings that only say the machine was slow: an icon subset that came late
+// and a preload the page used after the browser's few seconds. They are not
+// about scrolling; under a busy machine they red 1 run in 27. Errors and every
+// other warning still fail the run.
+const LOAD_TIMING = /icon subset font fallback applied|preloaded with link preload was not used within a few seconds/u;
 const FIXED = (phone) => (phone ? ['#bar', '.sf-admin-shell__top'] : ['#bar', '.sf-admin-shell__nav']);
 
 const ready = (page) => page.waitForFunction(() => ['sf-admin-shell', 'sf-admin-menu', 'sf-header-page'].every((tag) => customElements.get(tag)
@@ -176,7 +181,7 @@ try {
         const page = await context.newPage();
         const noise = [];
         page.on('console', (message) => {
-          if (['error', 'warning'].includes(message.type()) && !/Download the React DevTools/u.test(message.text())) noise.push(`${message.type()}: ${message.text()}`);
+          if (['error', 'warning'].includes(message.type()) && !/Download the React DevTools/u.test(message.text()) && !(message.type() === 'warning' && LOAD_TIMING.test(message.text()))) noise.push(`${message.type()}: ${message.text()}`);
         });
         page.on('pageerror', (error) => noise.push(`pageerror: ${error?.message ?? error}`));
         try {

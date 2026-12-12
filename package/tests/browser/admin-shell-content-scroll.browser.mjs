@@ -78,7 +78,7 @@ const ANSWER = {
 const rows = (from, count) => Array.from({length: count}, (_, index) => `<p style="margin:0;block-size:40px">Строка ${from + index}</p>`).join('');
 const PAGE = `<!doctype html><html lang="ru" class="theme-light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false},packages:{${registered}:{base:'/distr/smart'}}};</script>
+<script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false},icons:{enabled:false},packages:{${registered}:{base:'/distr/smart'}}};</script>
 <link rel="stylesheet" href="/distr/core/css/core.css">
 <script src="/distr/core/lang/ru.js"></script>
 <script src="/distr/core/js/core.js"></script></head><body style="margin:0">
@@ -178,6 +178,11 @@ try {
       for (let load = 1; load <= LOADS; load += 1) {
         const where = `${engine} ${width} load ${load}`;
         const context = await browsers[engine].newContext({locale: 'ru-RU', viewport: {width, height}});
+        // Every request stays on the probe server: a gate does not depend on the
+        // network (the icon subset from icons.simai.io is off above, so icons use
+        // the full font from /distr/; anything else outside is aborted).
+        const outside = [];
+        await context.route((url) => !url.href.startsWith(base), (route) => { outside.push(route.request().url()); return route.abort(); });
         const page = await context.newPage();
         const noise = [];
         page.on('console', (message) => {
@@ -328,6 +333,7 @@ try {
             report.push({duty});
           }
           if (noise.length) fail(where, noise.join(' | '));
+          if (outside.length) fail(where, `requests left the probe server: ${[...new Set(outside)].join(', ')}`);
         } catch (error) {
           fail(where, error.stack || error.message);
         } finally {

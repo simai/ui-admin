@@ -1,5 +1,41 @@
 # Changelog of the set `admin` (@simai-studio/admin)
 
+## Unreleased (candidate fix/sticky-content-scroll)
+
+The admin frame no longer scrolls the document (owner decision
+q-e7f8dcdc10, 2026-12-12, which replaces C420's «the document scrolls»;
+reference: the LiteLLM admin). Versions are the release train's to set.
+
+- `sf-admin-shell`: the shell that holds the window marks the root
+  `data-sf-admin-shell`; the root is `overflow: hidden` and
+  `overscroll-behavior: none`, the frame is the window's height (100dvh).
+  The bar, the phone top line and the menu's column are fixed rows and
+  columns of the frame, no longer `position: sticky`; the work area (`main`)
+  is the one scroll box, `overflow-y: auto` with
+  `overscroll-behavior-y: contain`, so only it bounces at its edge and the
+  menu and the bar never move on scroll or overscroll.
+- What the document did, the shell now does for the work area: a scroll key
+  (PageDown, Space, arrows, Home, End) pressed while nothing has the focus
+  focuses `main` first, without a jump, so the browser's own scroll lands in
+  it; the work area's scroll is kept per address in `sessionStorage` on
+  `pagehide` and put back on reload and Back/Forward (Chromium and WebKit do
+  not restore a box's scroll) unless the page set
+  `history.scrollRestoration = "manual"`; anchors and focused fields scroll
+  it natively (`scroll-padding-block-start` on `main`, no longer written on
+  the root); print lets the frame and the work area grow to the content.
+- `--sf-admin-shell-stick` keeps its name and is 0 (nothing stands over the
+  work area inside its box); the shell no longer measures the bar and the
+  top line. `open-menu` no longer scrolls the window; `focus-content`
+  scrolls the work area to its top.
+- A shell inside a box that scrolls (an example frame) leaves the document
+  alone and takes the box's height; the site's examples drop their menu
+  column height.
+- Probes: `tests/browser/admin-shell-content-scroll.browser.mjs` (Chromium,
+  Firefox, WebKit at 1440, 768, 390, three loads: the bar, the menu and the
+  top line keep their box on every frame of wheel scroll and of wheel past
+  both edges, the document stays at 0, the work area scrolls; keys, anchor,
+  focus, reload, print); `admin-shell-frame.browser.mjs` asserts the new rule.
+
 ## 1.3.0 (2026-11-30)
 
 Built against ui-23a7f858ed53 (SIMAI Framework pair of group build 22,

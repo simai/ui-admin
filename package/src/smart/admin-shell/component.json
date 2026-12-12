@@ -153,13 +153,13 @@
     "--sf-admin-shell-top-padding": {"type": "length", "state": "default"},
     "--sf-admin-shell-divider-color": {"type": "color", "state": "default"},
     "--sf-admin-shell-z-index": {"type": "number", "state": "default"},
-    "--sf-admin-shell-stick": {"type": "length", "state": "default", "x-direction": "out", "x-summary": "written by the shell on its frame: the height of what stands at the top (the bar and, on a phone, the top line); a data head sticks at inset-block-start: var(--sf-admin-shell-stick)"}
+    "--sf-admin-shell-stick": {"type": "length", "state": "default", "x-direction": "out", "x-summary": "given by the shell on its frame: the height of what stands over the work area's top inside its scroll box, 0 since the work area scrolls under nothing (q-e7f8dcdc10); a data head sticks at inset-block-start: var(--sf-admin-shell-stick)"}
   },
-  "x-summary": "The frame of an admin screen: the alert bar over everything, the admin menu's column, the page head and the content; the document scrolls, the bar, the menu and on a phone a slim top line stay; the skip link first, the menu's room held before it draws, list or reading width.",
+  "x-summary": "The frame of an admin screen: the alert bar over everything, the admin menu's column, the page head and the content; the document does not scroll: the bar, the menu and on a phone a slim top line are fixed parts and only the work area scrolls, with its own bounce; the skip link first, the menu's room held before it draws, list or reading width.",
   "x-words": ["skip-label", "menu-label", "close-menu-label"],
   "x-decisions": [
     "shape: a leaf that places the page's own parts. It draws the frame (the skip link, the areas, the phone top line with sf-button-icon) and moves each slotted node into its area once; it never draws or copies the bar, the menu, the head or the content.",
-    "scroll (C420): the document scrolls; the bar is sticky at the top, the menu's column sticky under it at the window's height less the bar's, the phone top line sticky under the bar. --sf-admin-shell-stick (written by the shell) is the height that stands at the top, so a data head sticks under it with plain position: sticky.",
+    "scroll (owner decision q-e7f8dcdc10, 2026-12-12, replacing C420's «the document scrolls»; reference LiteLLM): the document does not scroll and does not bounce. The shell that holds the window (no box around it scrolls) marks the root data-sf-admin-shell: the root is overflow hidden and overscroll-behavior none, the frame the window's height (100dvh). The bar, the phone top line and the menu's column are fixed rows and columns of the frame, not sticky; the work area (main) is the one scroll box, overflow-y auto with overscroll-behavior-y contain, so it keeps its own bounce and hands nothing on. What the document did, the shell does for the work area: a scroll key pressed while nothing has the focus focuses main first (preventScroll) so the browser's own scroll lands in it; its scroll is kept per address in sessionStorage on pagehide and put back on reload and Back while history.scrollRestoration is not manual. Anchors and focused fields scroll the work area natively (scroll-padding on main). Print lets the frame and the work area grow to the content. --sf-admin-shell-stick stays as the public name and is 0: nothing stands over the work area's top inside its box. A shell inside a box of its own takes the box's height and leaves the document alone.",
     "phone (C322, C342, C420): below 44rem -- the admin menu's own fold -- a slim top line: the menu button, the product, slot top-end (the activity indicator and the bell). The sample folded at 48rem; 44rem is the released menu's threshold, so the two never disagree between 704 and 768.",
     "first paint (AM-18): menu-reserve holds the menu's room until the menu marks data-column; rail-column falls back to the rail when SF.Preferences sf-admin-menu/main says second false, the menu's own store.",
     "the page's nodes (AS-5, admin settings study 2026-11-22): the shell places only what is in it now. A node it placed and the page then took out (removed, replaced, moved elsewhere) is forgotten, never put back on a later placing (a page that swapped its body without a reload got the old form back when the phone menu closed: two forms at 390); a node not placed yet stays while it is out of the document only because the base released it for the drawing (js/nodes.js).",
@@ -225,7 +225,7 @@
     "ai_guidance": {
       "use_when": "Use sf-admin-shell once per admin screen around sf-alert-bar (slot bar), sf-admin-menu (slot menu), sf-header-page (slot head) and the content.",
       "do_not": [
-        "Do not give the work area its own scroll box: the document scrolls",
+        "Do not make the document scroll around the shell or put sticky parts over the work area: the work area is the one scroll box",
         "Do not draw a second skip link or a second main landmark",
         "Do not put the bell or the activity indicator in the content: on a phone they go to slot top-end"
       ],

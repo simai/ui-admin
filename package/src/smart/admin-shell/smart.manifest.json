@@ -3,7 +3,7 @@
   "id": "smart.admin-shell",
   "version": "1.1.0",
   "title": "Admin shell",
-  "summary": "The frame of an admin screen: the alert bar over everything, the admin menu's column, the page head and the content; the document scrolls, the bar, the menu and on a phone a slim top line stay; the skip link first, the menu's room held before it draws, list or reading width.",
+  "summary": "The frame of an admin screen: the alert bar over everything, the admin menu's column, the page head and the content; the document does not scroll: the bar, the menu and on a phone a slim top line are fixed parts and only the work area scrolls, with its own bounce; the skip link first, the menu's room held before it draws, list or reading width.",
   "kind": "smart",
   "reuse_mode": "whole",
   "lifecycle": "experimental",
@@ -294,7 +294,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/admin-shell/index.js",
-        "sha256": "03d1947bed7bb1e94a22eda3249e20680811db4a9188ec16932a3ad6af49e26a"
+        "sha256": "17991af5deee385a75e031f01930016e3d84fbef6346cb863daf61b5d2457753"
       },
       {
         "path": "src/smart/admin-shell/js/templates/default.js",
@@ -302,11 +302,11 @@
       },
       {
         "path": "src/smart/admin-shell/js/templates/default.css",
-        "sha256": "281fe2acbf1ce8d8a3589b0fbb3a893e3c432d61818b8cc5968275a180d871c3"
+        "sha256": "4f197cfe96dac0026f96b55bf8d16ed2697156383d2d47713bc1de9217e25f9a"
       },
       {
         "path": "src/smart/admin-shell/component.json",
-        "sha256": "dc3d985808d361c8aec3cc2e553d184a8eff1651f5fe69858ef298da09e10520"
+        "sha256": "5546af068ad90696abac3bf9a2d56191b61eb9076937dfea8e3f1e71561b0901"
       },
       {
         "path": "src/smart/admin-shell/lang/en.json",
@@ -322,7 +322,7 @@
   "ai_guidance": {
     "use_when": "Use sf-admin-shell once per admin screen around sf-alert-bar (slot bar), sf-admin-menu (slot menu), sf-header-page (slot head) and the content.",
     "do_not": [
-      "Do not give the work area its own scroll box: the document scrolls",
+      "Do not make the document scroll around the shell or put sticky parts over the work area: the work area is the one scroll box",
       "Do not draw a second skip link or a second main landmark",
       "Do not put the bell or the activity indicator in the content: on a phone they go to slot top-end"
     ],

@@ -27,6 +27,10 @@ reference: the LiteLLM admin). Versions are the release train's to set.
   work area inside its box); the shell no longer measures the bar and the
   top line. `open-menu` no longer scrolls the window; `focus-content`
   scrolls the work area to its top.
+- The work area's top inset is the head's margin (or the content's, without
+  a head) and its bottom room the content's padding, not padding on the
+  scroll box: WebKit sticks a sticky part inside its scroller's padding, so
+  a data head stood 16 px under the top edge with content showing above it.
 - A shell inside a box that scrolls (an example frame) leaves the document
   alone and takes the box's height; the site's examples drop their menu
   column height.

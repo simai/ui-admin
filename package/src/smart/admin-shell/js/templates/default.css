@@ -174,8 +174,16 @@
     overflow-y: auto;
     overscroll-behavior-y: contain;
     scroll-padding-block-start: var(--sf-space-1);
-    padding: var(--sf-admin-shell--inset-block) var(--sf-admin-shell--inset-inline) var(--sf-space-2);
+    /* No block padding on the scroll box itself: WebKit sticks a sticky part
+       inside its scroller's padding (16 px under the top edge, content
+       showing above it), Chromium and Firefox at the edge. The top inset is
+       the first part's margin, the bottom room the content's padding. */
+    padding: 0 var(--sf-admin-shell--inset-inline);
     outline: none;
+  }
+  .sf-admin-shell__head,
+  .sf-admin-shell__head:empty + .sf-admin-shell__content {
+    margin-block-start: var(--sf-admin-shell--inset-block);
   }
   .sf-admin-shell__head {
     min-inline-size: 0;
@@ -185,6 +193,7 @@
     flex-direction: column;
     gap: var(--sf-space-1);
     min-inline-size: 0;
+    padding-block-end: var(--sf-space-2);
   }
   /* Lists the whole width; forms and text at the reading width, at the start (C329). */
   .sf-admin-shell[data-width="read"] .sf-admin-shell__content {

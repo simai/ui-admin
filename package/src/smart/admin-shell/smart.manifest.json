@@ -302,7 +302,7 @@
       },
       {
         "path": "src/smart/admin-shell/js/templates/default.css",
-        "sha256": "4f197cfe96dac0026f96b55bf8d16ed2697156383d2d47713bc1de9217e25f9a"
+        "sha256": "dbeceaf4700f1ff42a301cbd2c278afb5fe1951e366394726042ea20c42e2f6a"
       },
       {
         "path": "src/smart/admin-shell/component.json",

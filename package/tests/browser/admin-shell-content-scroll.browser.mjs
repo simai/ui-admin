@@ -91,7 +91,7 @@ const PAGE = `<!doctype html><html lang="ru" class="theme-light"><head><meta cha
     <a id="to-deep" href="#deep">К записи 120</a>
     <div id="data-head" style="position: sticky; inset-block-start: var(--sf-admin-shell-stick, 0px); z-index: 1; block-size: 32px; background: var(--sf-surface-container)">Голова данных</div>
     ${rows(1, 60)}
-    <label>Поле внизу <input id="far-field"></label>
+    <label style="display:block">Поле внизу <input id="far-field" style="display:block;box-sizing:border-box;block-size:32px;inline-size:200px"></label>
     ${rows(61, 59)}
     <h2 id="deep" style="margin:0">Запись 120</h2>
     ${rows(121, 30)}
@@ -295,10 +295,15 @@ try {
             await page.waitForTimeout(200);
             duty.print = await page.evaluate(() => {
               const main = document.querySelector('.sf-admin-shell__main');
-              return {clipped: main.scrollHeight - main.clientHeight, content: Math.round(document.getElementById('content').getBoundingClientRect().height), main: Math.round(main.getBoundingClientRect().height)};
+              // A sticky head's travel counts as overflow in some engines, so
+              // scrollHeight says nothing here: what holds is that main does not
+              // clip (overflow visible) and is as tall as its content, and the
+              // document is not cut to the window.
+              const root = getComputedStyle(document.documentElement).overflowY;
+              return {overflow: getComputedStyle(main).overflowY, root, content: Math.round(document.getElementById('content').getBoundingClientRect().height), main: Math.round(main.getBoundingClientRect().height)};
             });
             await page.emulateMedia({media: 'screen'});
-            if (duty.print.clipped > 1 || duty.print.main < duty.print.content) fail(where, `print clips the work area: ${JSON.stringify(duty.print)}`);
+            if (duty.print.overflow !== 'visible' || duty.print.root !== 'visible' || duty.print.main < duty.print.content) fail(where, `print clips the work area: ${JSON.stringify(duty.print)}`);
 
             if (phone) {
               await page.evaluate(() => { document.querySelector('.sf-admin-shell__main').scrollTop = 0; });

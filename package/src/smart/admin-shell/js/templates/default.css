@@ -36,10 +36,12 @@
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    /* The box the shell stands in is its window: a page box with a height of
-       its own (an example frame). The shell that holds the window (see the
-       root rule below) is the window's height. */
-    block-size: 100%;
+    /* The window's height from the first paint, before the element's code
+       runs, so the work area is the scroll box from the start and nothing
+       shifts when the code adopts the frame. A shell in a box of its own (an
+       example frame) sets block-size: 100% on .sf-admin-shell there. */
+    block-size: 100vh;
+    block-size: 100dvh;
     min-block-size: 0;
     min-inline-size: 0;
     background-color: var(--sf-admin-shell--fill);
@@ -254,16 +256,11 @@
   }
 
   /* The shell that holds the window (the element marks the root when no box
-     around it scrolls): the document does not scroll and does not bounce;
-     the frame is the window's height, the dynamic one where the browser has
-     it, so a phone's address bar never hides the bar or the work area's end. */
+     around it scrolls): the document does not scroll and does not bounce,
+     not even by a body margin or a part outside the frame. */
   :root[data-sf-admin-shell] {
     overflow: hidden;
     overscroll-behavior: none;
-  }
-  :root[data-sf-admin-shell] .sf-admin-shell {
-    block-size: 100vh;
-    block-size: 100dvh;
   }
 
   /* Print: the paper has no window. The frame and the work area grow to the
@@ -272,7 +269,6 @@
     :root[data-sf-admin-shell] {
       overflow: visible;
     }
-    :root[data-sf-admin-shell] .sf-admin-shell,
     .sf-admin-shell {
       block-size: auto;
     }

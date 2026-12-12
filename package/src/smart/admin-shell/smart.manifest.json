@@ -302,11 +302,11 @@
       },
       {
         "path": "src/smart/admin-shell/js/templates/default.css",
-        "sha256": "dbeceaf4700f1ff42a301cbd2c278afb5fe1951e366394726042ea20c42e2f6a"
+        "sha256": "e5b33c747502a218c5db8d1591e8c0c51b6fdc03e920455d6354a27efb3b16ad"
       },
       {
         "path": "src/smart/admin-shell/component.json",
-        "sha256": "5546af068ad90696abac3bf9a2d56191b61eb9076937dfea8e3f1e71561b0901"
+        "sha256": "dc3ad582f684438775e4b737a8041b13ddc8867f2541e460a41ea638c541730f"
       },
       {
         "path": "src/smart/admin-shell/lang/en.json",

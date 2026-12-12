@@ -31,9 +31,11 @@ reference: the LiteLLM admin). Versions are the release train's to set.
   a head) and its bottom room the content's padding, not padding on the
   scroll box: WebKit sticks a sticky part inside its scroller's padding, so
   a data head stood 16 px under the top edge with content showing above it.
-- A shell inside a box that scrolls (an example frame) leaves the document
-  alone and takes the box's height; the site's examples drop their menu
-  column height.
+- The frame is `100dvh` from the first paint (CSS, before the element's code
+  runs), so nothing shifts when the code adopts it. A shell inside a box that
+  scrolls (an example frame) leaves the document alone; the page gives it the
+  box's height (`.sf-admin-shell { block-size: 100% }`, as the site's
+  examples do), and the examples drop their menu column height.
 - Probes: `tests/browser/admin-shell-content-scroll.browser.mjs` (Chromium,
   Firefox, WebKit at 1440, 768, 390, three loads: the bar, the menu and the
   top line keep their box on every frame of wheel scroll and of wheel past

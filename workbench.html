@@ -137,9 +137,15 @@
     <!-- The record panel. It is portalled out of here when it opens, so where
          the element stands matters only for who owns it. Its width is the
          drawer's ladder step 2 plus the column of sections (DEV decision
-         msg-9c73f1dd; no exact panel-width, off the drawer's ladder). -->
+         msg-9c73f1dd; no exact panel-width, off the drawer's ladder).
+         A panel is open while its element is not hidden (sf-view-properties
+         1.13.1, simai/ui-pro#4), so it starts hidden: no record is chosen
+         yet, and an open panel without a record-id is a skeleton for ever.
+         src/workbench.ts takes `hidden` off when a row opens a record and
+         puts it back when the panel asks to close. -->
     <sf-view-properties
       id="record"
+      hidden
       panel
       panel-size="2"
       collection="admin.solutions"

@@ -3,7 +3,6 @@
    window: the frame is as tall as the box, the menu column too. On a page of
    your own none of this is needed. */
 .page-screen { block-size: var(--sf-g6); overflow: auto; }
-.page-screen sf-admin-shell .sf-admin-shell { min-block-size: 100%; }
-.page-screen sf-admin-shell .sf-admin-shell__nav { block-size: calc(var(--sf-g6) - var(--sf-admin-shell-stick, 0px)); }
+.page-screen sf-admin-shell .sf-admin-shell { block-size: 100%; }
 .page-rows { display: flex; flex-direction: column; gap: var(--sf-space-1); }
 .page-filler { block-size: var(--sf-g4); }

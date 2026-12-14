@@ -4,11 +4,12 @@
 // sf-admin-shell 1.0.0 (owner decision C420) on the built bytes with the real
 // Loader, driven by real keys and clicks, over the released sf-admin-menu:
 //   1440: the skip link is the first stop of Tab and takes the focus to main;
-//         the document scrolls and the bar and the menu stay where they were;
-//         --sf-admin-shell-stick is the bar's height; the menu's room (rail
+//         the work area scrolls, the document does not (owner decision
+//         q-e7f8dcdc10, 2026-12-12), and the bar and the menu stay where they
+//         were; --sf-admin-shell-stick is 0; the menu's room (rail
 //         and column) is held from the shell's first frame until the menu
 //         draws, held back 1.5 s: the content's x never moves;
-//   390:  the slim top line sticks under the bar; the menu button opens the
+//   390:  the slim top line stands under the bar; the menu button opens the
 //         menu over the page and moves the focus into it, Escape closes it and
 //         the focus returns to the button, a closed sf-drawer on the page
 //         (a dialog in the document, not on screen) taking nothing from it;
@@ -81,14 +82,16 @@ try {
     await page.waitForTimeout(500);
     const after = await page.evaluate(() => ({
       scrolled: window.scrollY,
+      main: document.querySelector('.sf-admin-shell__main').scrollTop,
       bar: document.getElementById('bar').getBoundingClientRect().top,
       nav: document.querySelector('.sf-admin-shell__nav').getBoundingClientRect().top,
       content: document.getElementById('content').getBoundingClientRect().top,
     }));
-    if (after.scrolled < 500) failures.push(`1440: the document did not scroll: ${after.scrolled}`);
+    if (after.scrolled !== 0) failures.push(`1440: the document scrolled: ${after.scrolled}`);
+    if (after.main < 500) failures.push(`1440: the work area did not scroll: ${after.main}`);
     if (Math.abs(after.bar) > 0.5) failures.push(`1440: the bar left the top: ${after.bar}`);
-    if (Math.abs(after.nav - before.barHeight) > 0.5) failures.push(`1440: the menu does not stick under the bar: ${after.nav} vs ${before.barHeight}`);
-    if (before.stick !== `${before.barHeight}px`) failures.push(`1440: --sf-admin-shell-stick is ${before.stick}, the bar ${before.barHeight}px`);
+    if (Math.abs(after.nav - before.barHeight) > 0.5) failures.push(`1440: the menu does not stand under the bar: ${after.nav} vs ${before.barHeight}`);
+    if (before.stick !== '0px') failures.push(`1440: --sf-admin-shell-stick is ${before.stick}, not 0px`);
     if (await sideways(page)) failures.push('1440: sideways scroll');
     if (page.noise.length) failures.push(`1440: ${page.noise.join(' | ')}`);
     await page.closeAll();
@@ -131,8 +134,11 @@ try {
       bar: document.getElementById('bar').getBoundingClientRect().height,
       product: document.querySelector('.sf-admin-shell__product')?.textContent.trim(),
       bell: Boolean(document.querySelector('.sf-admin-shell__top-end #bell')),
+      scrolled: window.scrollY,
+      main: document.querySelector('.sf-admin-shell__main').scrollTop,
     }));
-    if (Math.abs(top.line - top.bar) > 0.5) failures.push(`390: the top line does not stick under the bar: ${JSON.stringify(top)}`);
+    if (Math.abs(top.line - top.bar) > 0.5) failures.push(`390: the top line does not stand under the bar: ${JSON.stringify(top)}`);
+    if (top.scrolled !== 0 || top.main < 500) failures.push(`390: the work area, not the document, should scroll: ${JSON.stringify(top)}`);
     if (top.product !== 'Larena Panel' || !top.bell) failures.push(`390: the top line lacks the product or the top-end: ${JSON.stringify(top)}`);
     const button = page.locator('.sf-admin-shell__menu-button button');
     await button.click();
@@ -163,4 +169,4 @@ try {
 } finally {
   await close();
 }
-finish(failures, 'admin-shell frame: skip link, document scroll with the bar and the menu stuck, the menu room held frame by frame, the phone top line and menu with Escape and focus return');
+finish(failures, 'admin-shell frame: skip link, the work area scrolls and the document does not, the bar and the menu in place, the menu room held frame by frame, the phone top line and menu with Escape and focus return');

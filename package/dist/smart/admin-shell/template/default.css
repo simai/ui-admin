@@ -1,10 +1,13 @@
 @layer sf.reset, sf.tokens, sf.base, sf.paint, sf.utilities, sf.components, sf.overrides, sf.states;
 @layer sf.components {
-  /* sf-admin-shell (owner decisions C416, C420, C322, C328, C329, C338, C342).
-     The host is display: contents; .sf-admin-shell is the frame. The document
-     scrolls: the bar stands at the top, the menu's column under it, on a phone
-     the top line under the bar; everything else scrolls away. Every value is a
-     Framework token. The public variables (component.json css-variables) are
+  /* sf-admin-shell (owner decisions C416, C420, C322, C328, C329, C338, C342;
+     the scroll rule of q-e7f8dcdc10, 2026-12-12, which replaces C420's
+     «the document scrolls»). The host is display: contents; .sf-admin-shell
+     is the frame. The document does not scroll: the frame is the window's
+     height, the bar, the menu's column and on a phone the top line are its
+     fixed parts, and only the work area scrolls, in its own box, and only it
+     bounces at its edge. No part is sticky and no script moves one on
+     scroll. Every value is a Framework token. The public variables (component.json css-variables) are
      read here and never set, on the frame or any ancestor:
        --sf-admin-shell-background-color    the frame's ground
        --sf-admin-shell-content-padding-inline  the work area's side inset
@@ -14,8 +17,9 @@
        --sf-admin-shell-top-padding         the phone top line's inset
        --sf-admin-shell-divider-color       the top line's line
        --sf-admin-shell-z-index             the layer of the bar, the menu and the top line
-     One the shell writes for the page (out): --sf-admin-shell-stick, the
-     height of what stands at the top, by which a data head sticks under it.
+     One the shell gives the page (out): --sf-admin-shell-stick, the height of
+     what stands over the work area's top edge inside its scroll box, by which
+     a data head sticks under it: 0, since nothing does any more.
      The --sf-admin-shell--* names are the internal layer they feed. */
   .sf-admin-shell {
     --sf-admin-shell--fill: var(--sf-admin-shell-background-color, var(--sf-surface-page));
@@ -27,11 +31,19 @@
     --sf-admin-shell--top-inset: var(--sf-admin-shell-top-padding, var(--sf-space-1\/4));
     --sf-admin-shell--reserve: 0px;
 
+    --sf-admin-shell-stick: 0px;
+
     position: relative;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    min-block-size: 100dvh;
+    /* The window's height from the first paint, before the element's code
+       runs, so the work area is the scroll box from the start and nothing
+       shifts when the code adopts the frame. A shell in a box of its own (an
+       example frame) sets block-size: 100% on .sf-admin-shell there. */
+    block-size: 100vh;
+    block-size: 100dvh;
+    min-block-size: 0;
     min-inline-size: 0;
     background-color: var(--sf-admin-shell--fill);
     color: var(--sf-on-surface);
@@ -65,10 +77,11 @@
     outline-offset: var(--sf-focus--offset);
   }
 
-  /* The bar over everything (C338): it stays when the document scrolls. */
+  /* The bar over everything (C338): a fixed row of the frame; the work area
+     scrolls under it, never the bar. */
   .sf-admin-shell__bar {
-    position: sticky;
-    inset-block-start: 0;
+    position: relative;
+    flex: none;
     z-index: calc(var(--sf-admin-shell--layer) + 1);
   }
   .sf-admin-shell__bar:empty,
@@ -81,22 +94,25 @@
     display: none;
   }
 
+  /* The rest of the frame under the bar: one row, the menu's column and the
+     work area side by side, each as tall as the row. */
   .sf-admin-shell__body {
     flex: 1 1 auto;
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    min-block-size: 0;
     min-inline-size: 0;
   }
 
-  /* The menu's column stands under the bar and is the window's height less
-     the bar's; the menu inside fills it and scrolls its own rows. */
+  /* The menu's column is the row's height; the menu inside fills it and
+     scrolls its own rows. It does not scroll with the work area. */
   .sf-admin-shell__nav {
-    position: sticky;
-    inset-block-start: var(--sf-admin-shell--bar, 0px);
+    position: relative;
     z-index: var(--sf-admin-shell--layer);
     display: flex;
-    align-self: start;
-    block-size: calc(100dvh - var(--sf-admin-shell--bar, 0px));
+    align-self: stretch;
+    min-block-size: 0;
     min-inline-size: 0;
   }
   .sf-admin-shell__nav > sf-admin-menu {
@@ -147,14 +163,30 @@
     }
   }
 
-  /* The work area: the main landmark, focused by the skip link. */
+  /* The work area: the main landmark, focused by the skip link, and the one
+     scroll box of the frame. It keeps its own bounce at its edges and hands
+     no scroll on to the document (contain, not none). An anchor, the skip
+     link's target and a focused field stop a step under its top edge. */
   .sf-admin-shell__main {
     display: flex;
     flex-direction: column;
     gap: var(--sf-space-1);
+    min-block-size: 0;
     min-inline-size: 0;
-    padding: var(--sf-admin-shell--inset-block) var(--sf-admin-shell--inset-inline) var(--sf-space-2);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding-block-start: var(--sf-space-1);
+    /* No block padding on the scroll box itself: WebKit sticks a sticky part
+       inside its scroller's padding (16 px under the top edge, content
+       showing above it), Chromium and Firefox at the edge. The top inset is
+       the first part's margin, the bottom room the content's padding. */
+    padding: 0 var(--sf-admin-shell--inset-inline);
     outline: none;
+  }
+  .sf-admin-shell__head,
+  .sf-admin-shell__head:empty + .sf-admin-shell__content {
+    margin-block-start: var(--sf-admin-shell--inset-block);
   }
   .sf-admin-shell__head {
     min-inline-size: 0;
@@ -164,6 +196,7 @@
     flex-direction: column;
     gap: var(--sf-space-1);
     min-inline-size: 0;
+    padding-block-end: var(--sf-space-2);
   }
   /* The top row (owner, 2026-12-04): the rail's mark cell, the section
      column's head and the page's crumbs row are one line. sf-admin-menu draws
@@ -179,8 +212,11 @@
     .sf-admin-shell {
       --sf-admin-shell--top-row: var(--sf-d4);
     }
-    .sf-admin-shell__main:has(> .sf-admin-shell__head .sf-page-header-path) {
-      padding-block-start: 0;
+    /* The work area's top inset is the head's margin since the work area is
+       the scroll box (q-e7f8dcdc10), so a head with crumbs gives up that
+       margin; before, it was the work area's top padding. */
+    .sf-admin-shell .sf-admin-shell__main > .sf-admin-shell__head:has(.sf-page-header-path) {
+      margin-block-start: 0;
     }
     .sf-admin-shell__head:has(.sf-page-header-path) {
       --sf-page-header-gap: 0px;
@@ -198,15 +234,15 @@
   }
 
   /* A phone (C322, C342): no rail; a slim top line under the bar with the
-     menu button, the product and the top-end parts; it stays when the
-     document scrolls. The menu button swaps the work area for the menu. */
+     menu button, the product and the top-end parts, a fixed row of the frame
+     like the bar. The menu button swaps the work area for the menu. */
   @media not all and (min-width: 44rem) {
     .sf-admin-shell {
       --sf-admin-shell--inset-inline: var(--sf-admin-shell-content-padding-inline, var(--sf-space-1));
     }
     .sf-admin-shell__top {
-      position: sticky;
-      inset-block-start: var(--sf-admin-shell--bar, 0px);
+      position: relative;
+      flex: none;
       z-index: var(--sf-admin-shell--layer);
       display: flex;
       align-items: center;
@@ -233,11 +269,9 @@
     .sf-admin-shell__body {
       grid-template-columns: minmax(0, 1fr);
     }
+    /* The open menu is the screen under the top line; it scrolls its own rows. */
     .sf-admin-shell__nav {
       display: none;
-      position: static;
-      /* The open menu is the screen under the top line; it scrolls its own rows. */
-      block-size: calc(100dvh - var(--sf-admin-shell-stick, 0px));
     }
     sf-admin-shell[menu-open]:not([menu-open="false"]) .sf-admin-shell__nav {
       display: flex;
@@ -249,6 +283,31 @@
        crumbs row (sf-header-page slot path-end) does not show it twice. */
     sf-admin-shell:has(.sf-admin-shell__top-end sf-admin-activity) sf-admin-activity[slot="path-end"] .sf-admin-activity {
       display: none;
+    }
+  }
+
+  /* The shell that holds the window (the element marks the root when no box
+     around it scrolls): the document does not scroll and does not bounce,
+     not even by a body margin or a part outside the frame. */
+  :root[data-sf-admin-shell] {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  /* Print: the paper has no window. The frame and the work area grow to the
+     content, so every page of it is printed, not the window's worth. */
+  @media print {
+    :root[data-sf-admin-shell] {
+      overflow: visible;
+    }
+    .sf-admin-shell {
+      block-size: auto;
+    }
+    .sf-admin-shell__body {
+      grid-template-rows: auto;
+    }
+    .sf-admin-shell__main {
+      overflow: visible;
     }
   }
 }

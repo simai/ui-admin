@@ -7,262 +7,30 @@
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   ariaKeyShortcuts: () => (/* binding */ ariaKeyShortcuts),
-/* harmony export */   isApplePlatform: () => (/* binding */ isApplePlatform),
-/* harmony export */   isCommandShortcut: () => (/* binding */ isCommandShortcut),
-/* harmony export */   isEditableTarget: () => (/* binding */ isEditableTarget),
-/* harmony export */   matchesShortcut: () => (/* binding */ matchesShortcut),
-/* harmony export */   parseShortcut: () => (/* binding */ parseShortcut),
-/* harmony export */   shortcutCaps: () => (/* binding */ shortcutCaps),
-/* harmony export */   shortcutView: () => (/* binding */ shortcutView)
+/* harmony export */   ariaKeyShortcuts: () => (/* reexport safe */ _core_js_shortcuts_keys_mjs__WEBPACK_IMPORTED_MODULE_0__.ariaKeyShortcuts),
+/* harmony export */   formatShortcut: () => (/* reexport safe */ _core_js_shortcuts_keys_mjs__WEBPACK_IMPORTED_MODULE_0__.formatShortcut),
+/* harmony export */   isApplePlatform: () => (/* reexport safe */ _core_js_shortcuts_keys_mjs__WEBPACK_IMPORTED_MODULE_0__.isApplePlatform),
+/* harmony export */   isCharacterShortcut: () => (/* reexport safe */ _core_js_shortcuts_keys_mjs__WEBPACK_IMPORTED_MODULE_0__.isCharacterShortcut),
+/* harmony export */   isCommandShortcut: () => (/* reexport safe */ _core_js_shortcuts_keys_mjs__WEBPACK_IMPORTED_MODULE_0__.isCommandShortcut),
+/* harmony export */   isEditableTarget: () => (/* reexport safe */ _core_js_shortcuts_keys_mjs__WEBPACK_IMPORTED_MODULE_0__.isEditableTarget),
+/* harmony export */   isNotation: () => (/* reexport safe */ _core_js_shortcuts_keys_mjs__WEBPACK_IMPORTED_MODULE_0__.isNotation),
+/* harmony export */   matchesShortcut: () => (/* reexport safe */ _core_js_shortcuts_keys_mjs__WEBPACK_IMPORTED_MODULE_0__.matchesShortcut),
+/* harmony export */   parseShortcut: () => (/* reexport safe */ _core_js_shortcuts_keys_mjs__WEBPACK_IMPORTED_MODULE_0__.parseShortcut),
+/* harmony export */   parseShortcuts: () => (/* reexport safe */ _core_js_shortcuts_keys_mjs__WEBPACK_IMPORTED_MODULE_0__.parseShortcuts),
+/* harmony export */   resolveKeys: () => (/* reexport safe */ _core_js_shortcuts_keys_mjs__WEBPACK_IMPORTED_MODULE_0__.resolveKeys),
+/* harmony export */   shortcutCaps: () => (/* reexport safe */ _core_js_shortcuts_keys_mjs__WEBPACK_IMPORTED_MODULE_0__.shortcutCaps),
+/* harmony export */   shortcutId: () => (/* reexport safe */ _core_js_shortcuts_keys_mjs__WEBPACK_IMPORTED_MODULE_0__.shortcutId),
+/* harmony export */   shortcutView: () => (/* reexport safe */ _core_js_shortcuts_keys_mjs__WEBPACK_IMPORTED_MODULE_0__.shortcutView)
 /* harmony export */ });
-// A key combination as a `shortcut` setting writes it (sf-button, an entry
-// of sf-menu-context, a row of sf-search): words joined by +, the modifiers
-// first and the key last -- mod+k, shift+/, /, escape. `mod` is the
-// platform's command modifier: Cmd on Apple platforms, Ctrl elsewhere. Read
-// once per render; nothing here holds state.
-//
-// The kbd component owns how a combination reads (owner decision 2026-11-07,
-// docs review R030, rule C04): on an Apple platform the modifiers are glyphs
-// in the platform's order, side by side (⇧⌘P); elsewhere they are words in
-// Ctrl+Shift+P order, and shortcutView() says to join them with + -- the kbd
-// sheet shows the joins where keys are plain glyphs (a menu row, a tooltip)
-// and hides them between caps, which stand apart. A host renders the view
-// and never styles the keys.
-const MODIFIERS = ['mod', 'ctrl', 'alt', 'shift', 'meta']; // What a person reads on a key cap, per platform.
+/* harmony import */ var _core_js_shortcuts_keys_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("1277f1ac8cba");
+// A key combination as a `shortcut` setting writes it: the one notation, its
+// parser, its formatter and its matching live in core since core.runtime
+// 1.82.0 (core/js/shortcuts/keys.mjs, beside the page's registry
+// SF.shortcuts). This module keeps the names every host imports (sf-button,
+// sf-input, sf-search, sf-tooltip, sf-menu-context, the tooltip component and
+// the kbd route) and gives core's own functions: there is one table of key
+// glyphs and one reading of a combination in the Framework.
 
-const MAC_CAPS = {
-  mod: '⌘',
-  meta: '⌘',
-  ctrl: '⌃',
-  alt: '⌥',
-  shift: '⇧'
-};
-const OTHER_CAPS = {
-  mod: 'Ctrl',
-  meta: 'Win',
-  ctrl: 'Ctrl',
-  alt: 'Alt',
-  shift: 'Shift'
-}; // A cap of one character -- a letter, ⌘, ⇧, ↵ -- is a square key; a cap of
-// several letters (Esc, Ctrl, Shift) hugs its word (sheet:
-// .sf-button-shortcut-key--square). A modifier's cap is the platform's own
-// word, so a page printed on a Mac and drawn on Windows widens by the
-// difference: the keys are true to their caps, not to the widest platform
-// (docs review R010, 2026-11-06).
-
-const KEY_CAPS = {
-  enter: '↵',
-  return: '↵',
-  escape: 'Esc',
-  esc: 'Esc',
-  tab: 'Tab',
-  space: 'Space',
-  backspace: '⌫',
-  delete: 'Del',
-  up: '↑',
-  down: '↓',
-  left: '←',
-  right: '→',
-  arrowup: '↑',
-  arrowdown: '↓',
-  arrowleft: '←',
-  arrowright: '→',
-  home: 'Home',
-  end: 'End',
-  pageup: 'PgUp',
-  pagedown: 'PgDn'
-}; // An Apple keyboard's own signs where they differ (component.kbd 1.3.3, CM-9
-// of ui-control research 2026-11-14-context-menu): forward delete is ⌦, as
-// macOS menus print it; Del is a Windows word.
-
-const MAC_KEY_CAPS = {
-  delete: '⌦'
-}; // The names of KeyboardEvent.key for the words above.
-
-const KEY_NAMES = {
-  enter: 'Enter',
-  return: 'Enter',
-  escape: 'Escape',
-  esc: 'Escape',
-  tab: 'Tab',
-  space: ' ',
-  backspace: 'Backspace',
-  delete: 'Delete',
-  up: 'ArrowUp',
-  down: 'ArrowDown',
-  left: 'ArrowLeft',
-  right: 'ArrowRight',
-  arrowup: 'ArrowUp',
-  arrowdown: 'ArrowDown',
-  arrowleft: 'ArrowLeft',
-  arrowright: 'ArrowRight',
-  home: 'Home',
-  end: 'End',
-  pageup: 'PageUp',
-  pagedown: 'PageDown'
-}; // KeyboardEvent.code of the punctuation a shortcut is usually written with,
-// so the combination is heard on any keyboard layout.
-
-const PUNCTUATION_CODES = {
-  '/': 'Slash',
-  '.': 'Period',
-  ',': 'Comma',
-  ';': 'Semicolon',
-  "'": 'Quote',
-  '[': 'BracketLeft',
-  ']': 'BracketRight',
-  '-': 'Minus',
-  '=': 'Equal',
-  '`': 'Backquote',
-  '\\': 'Backslash'
-};
-function isApplePlatform() {
-  const platform = globalThis.navigator?.userAgentData?.platform || globalThis.navigator?.platform || '';
-  return /mac|iphone|ipad|ipod/iu.test(platform);
-}
-/**
- * The combination as parts: `{modifiers: Set, key}`, or null when there is
- * none. `+` as the key itself is written `mod+plus`.
- */
-
-function parseShortcut(value) {
-  const text = String(value ?? '').trim().toLowerCase();
-  if (!text) return null;
-  const words = text === '+' ? ['+'] : text.split('+').map(word => word.trim()).filter(Boolean);
-  if (!words.length) return null;
-  const key = words.at(-1) === 'plus' ? '+' : words.at(-1);
-  const modifiers = new Set(words.slice(0, -1).filter(word => MODIFIERS.includes(word)));
-  return {
-    modifiers,
-    key
-  };
-}
-/**
- * What the keys read, one cap per key in the platform's words: {text, square},
- * square when the cap is one character.
- */
-
-function shortcutCaps(parsed, apple = isApplePlatform()) {
-  if (!parsed) return [];
-  const caps = apple ? MAC_CAPS : OTHER_CAPS;
-  const order = apple ? ['ctrl', 'alt', 'shift', 'mod', 'meta'] : ['mod', 'ctrl', 'meta', 'alt', 'shift'];
-  const modifiers = [];
-
-  for (const name of order.filter(one => parsed.modifiers.has(one))) {
-    // On a Mac mod and meta are one key.
-    if (modifiers.includes(caps[name])) continue;
-    modifiers.push(caps[name]);
-  }
-
-  const key = (apple ? MAC_KEY_CAPS[parsed.key] : undefined) ?? KEY_CAPS[parsed.key] ?? (parsed.key.length === 1 ? parsed.key.toUpperCase() : parsed.key.charAt(0).toUpperCase() + parsed.key.slice(1));
-  return [...modifiers, key].map(text => ({
-    text,
-    square: [...text].length === 1
-  }));
-} // A function key (F1-F24) reads as its name.
-
-const FUNCTION_KEY = /^f(?:[1-9]|1[0-9]|2[0-4])$/u; // Whether a written value is the notation above rather than text a page
-// already wrote for people (⇧⌘L, «Ctrl K»): every word but the last a
-// modifier, the last one character, a named key or a function key.
-
-function isNotation(value) {
-  const text = String(value ?? '').trim().toLowerCase();
-  if (!text || /\s/u.test(text.replace(/\s*\+\s*/gu, '+'))) return false;
-  if (text === '+') return true;
-  const words = text.split('+').map(word => word.trim());
-  if (words.some(word => !word)) return false;
-  const key = words.at(-1) === 'plus' ? '+' : words.at(-1);
-  return words.slice(0, -1).every(word => MODIFIERS.includes(word)) && ([...key].length === 1 || key in KEY_CAPS || FUNCTION_KEY.test(key));
-}
-/**
- * What a host draws for a `shortcut` value: {keys: [{text, square}], join},
- * the keys in this platform's words and whether they are joined with + (not
- * on an Apple platform, and only between keys). A value that is not the
- * notation -- text a page wrote for people, such as ⇧⌘L -- is one key of
- * that text. Empty: no keys.
- */
-
-
-function shortcutView(value, apple = isApplePlatform()) {
-  const text = String(value ?? '').trim();
-  if (!text) return {
-    keys: [],
-    join: false
-  };
-  if (!isNotation(text)) return {
-    keys: [{
-      text,
-      square: [...text].length === 1
-    }],
-    join: false
-  };
-  const keys = shortcutCaps(parseShortcut(text), apple);
-  return {
-    keys,
-    join: !apple && keys.length > 1
-  };
-}
-/** The value of aria-keyshortcuts (WAI-ARIA 1.2): Meta+K, Control+K, /. */
-
-function ariaKeyShortcuts(parsed, apple = isApplePlatform()) {
-  if (!parsed) return '';
-  const names = [];
-  if (parsed.modifiers.has('ctrl') || parsed.modifiers.has('mod') && !apple) names.push('Control');
-  if (parsed.modifiers.has('alt')) names.push('Alt');
-  if (parsed.modifiers.has('shift')) names.push('Shift');
-  if (parsed.modifiers.has('meta') || parsed.modifiers.has('mod') && apple) names.push('Meta');
-  const key = KEY_NAMES[parsed.key] ?? (parsed.key === ' ' ? 'Space' : parsed.key.length === 1 ? parsed.key.toUpperCase() : parsed.key);
-  return [...names, key === ' ' ? 'Space' : key].join('+');
-} // Whether the event's key is the combination's key: by the character it
-// typed, or by the physical key for a letter, a digit or the punctuation
-// above, so mod+k is heard on a Russian layout too.
-
-function sameKey(event, key) {
-  const name = KEY_NAMES[key];
-  if (name) return event.key === name;
-  if (String(event.key).toLowerCase() === key) return true;
-  if (/^[a-z]$/u.test(key)) return event.code === `Key${key.toUpperCase()}`;
-  if (/^[0-9]$/u.test(key)) return event.code === `Digit${key}`;
-  return PUNCTUATION_CODES[key] !== undefined && event.code === PUNCTUATION_CODES[key];
-}
-/** Whether a keydown is the combination. */
-
-
-function matchesShortcut(event, parsed, apple = isApplePlatform()) {
-  if (!parsed || !event) return false;
-  const wants = {
-    ctrl: parsed.modifiers.has('ctrl') || parsed.modifiers.has('mod') && !apple,
-    meta: parsed.modifiers.has('meta') || parsed.modifiers.has('mod') && apple,
-    alt: parsed.modifiers.has('alt'),
-    shift: parsed.modifiers.has('shift')
-  };
-  if (Boolean(event.ctrlKey) !== wants.ctrl || Boolean(event.metaKey) !== wants.meta || Boolean(event.altKey) !== wants.alt) return false; // Shift is part of typing a punctuation mark on many layouts (? is shift+/):
-  // a combination that does not name it does not mind it for punctuation, and
-  // minds it for a letter, a digit or a named key.
-
-  const punctuation = parsed.key.length === 1 && !/^[a-z0-9]$/u.test(parsed.key);
-  if (!punctuation && Boolean(event.shiftKey) !== wants.shift) return false;
-  if (punctuation && wants.shift && !event.shiftKey) return false;
-  return sameKey(event, parsed.key);
-}
-/** A combination with mod, ctrl, alt or meta is a command even in a field. */
-
-function isCommandShortcut(parsed) {
-  return Boolean(parsed) && ['mod', 'ctrl', 'alt', 'meta'].some(name => parsed.modifiers.has(name));
-}
-/** Whether focus is where a person types: a field, a select or editable text. */
-
-function isEditableTarget(target) {
-  const element = target instanceof Element ? target : null;
-  if (!element) return false;
-  if (element.isContentEditable) return true;
-  const tag = element.localName;
-  if (tag === 'textarea' || tag === 'select') return true;
-  if (tag !== 'input') return false;
-  const type = (element.getAttribute('type') || 'text').toLowerCase();
-  return !['button', 'submit', 'reset', 'checkbox', 'radio', 'range', 'color', 'file', 'image', 'hidden'].includes(type);
-}
 
 /***/ },
 
@@ -8403,6 +8171,8 @@ __webpack_require__.a(module, async (__webpack_handle_async_dependencies__, __we
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   MODES: () => (/* binding */ MODES),
+/* harmony export */   RTL_SCRIPTS: () => (/* binding */ RTL_SCRIPTS),
+/* harmony export */   RTL_SCRIPT_VARIANTS: () => (/* binding */ RTL_SCRIPT_VARIANTS),
 /* harmony export */   SIZES: () => (/* binding */ SIZES),
 /* harmony export */   canonicalCode: () => (/* binding */ canonicalCode),
 /* harmony export */   dirOf: () => (/* binding */ dirOf),
@@ -8416,9 +8186,12 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   nativeName: () => (/* binding */ nativeName),
 /* harmony export */   normalizeLanguages: () => (/* binding */ normalizeLanguages),
 /* harmony export */   pageName: () => (/* binding */ pageName),
+/* harmony export */   pageRest: () => (/* binding */ pageRest),
+/* harmony export */   publishedLanguages: () => (/* binding */ publishedLanguages),
 /* harmony export */   searchWords: () => (/* binding */ searchWords),
 /* harmony export */   shortLabel: () => (/* binding */ shortLabel),
 /* harmony export */   shortLabelIn: () => (/* binding */ shortLabelIn),
+/* harmony export */   slugOf: () => (/* binding */ slugOf),
 /* harmony export */   useNames: () => (/* binding */ useNames)
 /* harmony export */ });
 /* harmony import */ var _core_js_page_language_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("43090d1c8307");
@@ -8438,12 +8211,23 @@ _core_js_page_language_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_async_depende
 // registry.
 
 const MODES = ['auto', 'inline', 'menu', 'search', 'field'];
-const SIZES = ['1/3', '1/2', '1', '2', '3']; // The languages written right to left, by their primary subtag, where the
-// browser cannot say it itself (Intl.Locale textInfo); and the scripts that
-// make any language right to left (ku-Arab, pa-Arab, ms-Arab).
+const SIZES = ['1/3', '1/2', '1', '2', '3']; // The scripts written right to left: a script the code names itself (ku-Arab,
+// pa-Arab, ms-Arab) decides the direction, whatever the language and whatever
+// the browser says -- an engine of the Node 20 generation reads ku-Arab as
+// left to right -- so the answer is one on every engine. The list is every
+// script the engine calls right to left (Intl.Locale textInfo of und-Xxxx;
+// tests/language.contract.test.mjs asks the engine about every four-letter
+// code and compares), and RTL_SCRIPT_VARIANTS beside it: Aran, the Nastaliq
+// variant of the Arabic script, which the engine does not know and reads as
+// left to right. And the languages written right to left, by their primary
+// subtag, for a code that names no script where the browser cannot say it
+// itself.
 
-const RTL_LANGUAGES = new Set(['ar', 'arc', 'ckb', 'dv', 'fa', 'he', 'iw', 'ks', 'lrc', 'mzn', 'nqo', 'ps', 'sd', 'syr', 'ug', 'ur', 'yi']);
-const RTL_SCRIPTS = new Set(['adlm', 'arab', 'hebr', 'mand', 'nkoo', 'rohg', 'syrc', 'thaa']);
+const RTL_SCRIPT_VARIANTS = ['aran'];
+const RTL_SCRIPTS = new Set(['adlm', 'arab', 'armi', 'avst', 'chrs', 'cprt', 'elym', 'gara', 'hatr', 'hebr', 'hung', 'khar', 'lydi', 'mand', 'mani', 'mend', 'merc', 'mero', 'narb', 'nbat', 'nkoo', 'orkh', 'ougr', 'palm', 'phli', 'phlp', 'phnx', 'prti', 'rohg', 'samr', 'sarb', 'sidt', 'sogd', 'sogo', 'syrc', 'thaa', 'yezi', ...RTL_SCRIPT_VARIANTS]);
+const RTL_LANGUAGES = new Set(['ar', 'arc', 'ckb', 'dv', 'fa', 'he', 'iw', 'ks', 'lrc', 'mzn', 'nqo', 'ps', 'sd', 'syr', 'ug', 'ur', 'yi']); // The script of a canonical code: its second subtag when that is four letters.
+
+const SCRIPT = /^[a-z]{2,8}-([a-z]{4})(?:-|$)/iu;
 
 const text = value => value === undefined || value === null ? '' : String(value).trim();
 /** A language code in its canonical BCP 47 spelling (pt-br -> pt-BR), or '' when it is none. */
@@ -8459,11 +8243,16 @@ function canonicalCode(value) {
     return '';
   }
 }
-/** ltr or rtl: how a language is written. */
+/**
+ * ltr or rtl: how a language is written. A script in the code decides; without
+ * one the browser does, and where it cannot, the language.
+ */
 
 function dirOf(code) {
   const canonical = canonicalCode(code);
   if (!canonical) return 'ltr';
+  const script = SCRIPT.exec(canonical)?.[1];
+  if (script) return RTL_SCRIPTS.has(script.toLowerCase()) ? 'rtl' : 'ltr';
 
   try {
     const locale = new Intl.Locale(canonical);
@@ -8472,10 +8261,7 @@ function dirOf(code) {
   } catch {// Read below.
   }
 
-  const [primary, ...rest] = canonical.toLowerCase().split('-');
-  const script = rest.find(part => part.length === 4);
-  if (script) return RTL_SCRIPTS.has(script) ? 'rtl' : 'ltr';
-  return RTL_LANGUAGES.has(primary) ? 'rtl' : 'ltr';
+  return RTL_LANGUAGES.has(canonical.toLowerCase().split('-')[0]) ? 'rtl' : 'ltr';
 } // The shipped names, by canonical code in lower case.
 
 const SHIPPED = new Map(); // The code as the data writes it (zh-Hans), by its lower case: the key of its
@@ -8715,21 +8501,127 @@ function shortLabelIn(code, list) {
 
   return shortLabel(code);
 }
+
+const lower = value => String(value ?? '').trim().replace(/_/gu, '-').toLowerCase();
+
+const codesOf = value => (Array.isArray(value) ? value : text(value).split(/[\s,;]+/u)).map(lower).filter(Boolean);
+
+const recordNames = record => [record?.locale, record?.slug, ...(record?.aliases ?? [])].map(lower).filter(Boolean); // The registry's records (SF.locales.list(): localization standard §3) as a
+// list, in switcher order; [] when the page's core publishes none.
+
+
+const recordsOf = registry => Array.isArray(registry) ? registry.slice().sort((a, b) => (a?.order ?? 0) - (b?.order ?? 0)) : [];
+/**
+ * The published languages of a site (localization standard §6): of the codes
+ * written in `published` («en ru», a locale, a slug or an alias each), the
+ * ones the registry holds, in the registry's order, each named by the
+ * registry in itself, with its slug and its direction. A code the registry
+ * does not hold is left out: the registry says which languages exist (owner
+ * decision C278). null when nothing is written; without a registry (a core
+ * that publishes none) the codes as written, named as languages are.
+ */
+
+
+function publishedLanguages(published, registry) {
+  const codes = codesOf(published);
+  if (!codes.length) return null;
+  const records = recordsOf(registry);
+  if (!records.length) return codes;
+  return records.filter(record => recordNames(record).some(name => codes.includes(name))).map(record => ({
+    code: record.locale,
+    label: record.name,
+    native: record.name,
+    slug: record.slug,
+    dir: record.direction
+  }));
+}
+/** The address segment of a language: the registry's slug (zh-Hans: zh-hans), else the code in lower case. */
+
+function slugOf(code, registry) {
+  const wanted = lower(code);
+  const record = recordsOf(registry).find(one => lower(one?.locale) === wanted) ?? recordsOf(registry).find(one => recordNames(one).includes(wanted));
+  return text(record?.slug) || wanted;
+}
+const ESCAPE = /[.*+?^${}()|[\]\\]/gu;
+const NOWHERE = Object.freeze({
+  path: '',
+  search: '',
+  hash: ''
+});
+/**
+ * What an address pattern with {path} keeps of the page's address
+ * (localization standard §6: the switcher swaps the language's segment and
+ * keeps the rest): {path, search, hash}. The pattern says where the language
+ * stands («/{slug}/{path}»: the first segment); the page's path is read
+ * against it, and what stands in {path}'s place is the rest. Nothing is kept
+ * -- the language's own main page -- when the pattern has no {path}, the
+ * page's path does not fit it, or the segment in the language's place is no
+ * language `known` (slugs and codes, lower case) names.
+ */
+
+function pageRest(pattern, location, known = []) {
+  const [before, ...after] = text(pattern).split('{path}');
+  if (!after.length || !location) return NOWHERE;
+  const shape = before.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]*/iu, '').replace(/^\/\/[^/]*/u, '').split(/\{(?:slug|code|lang)\}/u).map(piece => piece.replace(ESCAPE, '\\$&')).join('([^/]+)');
+  const found = new RegExp(`^${shape}(.*)$`, 'u').exec(String(location.pathname ?? ''));
+  if (!found) return NOWHERE;
+  const names = new Set(known.map(lower));
+  let decoded = found.slice(1, -1);
+
+  try {
+    decoded = decoded.map(segment => decodeURIComponent(segment));
+  } catch {
+    return NOWHERE;
+  }
+
+  if (!decoded.every(segment => names.has(lower(segment)))) return NOWHERE;
+  return {
+    path: found[found.length - 1],
+    search: String(location.search ?? ''),
+    hash: String(location.hash ?? '')
+  };
+} // A pattern's address for a language: {code} (and its older name {lang}) the
+// BCP 47 code, {slug} the address segment, {path} the rest of the page's
+// path, with the page's query and hash after it. Each word is put in by a
+// function, in one pass over the pattern (1.10.1): a value is written as it
+// is -- a «$» in the page's path is a «$», not a replacement pattern ($$, $&,
+// $`, $') -- and a value that itself holds a word ({path} in a path) is not
+// read again.
+
+function addressOf(pattern, code, slug, rest) {
+  if (!pattern) return '';
+  const words = {
+    code,
+    lang: code,
+    slug,
+    path: rest.path
+  };
+  const address = pattern.replace(/\{(code|lang|slug|path)\}/gu, (word, name) => words[name]);
+  return pattern.includes('{path}') ? `${address}${rest.search}${rest.hash}` : address;
+}
 /**
  * The languages as given: codes in a string («ru en de», commas allowed), or a
- * list of codes or of {code, label, short, href, missing}. `href` (a pattern
- * with {code}) gives each language without its own href one. A language this
- * page has no translation for -- written in `missing` («de fr») or an item's
- * missing: true -- stays in the list (C142 (6)); its address is `home` (a
- * pattern with {code}) when given, the site's main page in that language.
- * Unknown codes and repeats are left out.
+ * list of codes or of {code, label, short, href, missing}. `published` («en
+ * ru») takes the place of the codes: the site's published languages, in the
+ * registry's order and under the registry's names (publishedLanguages;
+ * localization standard §6). `href` (a pattern with {code}, {slug} and
+ * {path}) gives each language without its own href one; with {path} it keeps
+ * the rest of `location`'s path, its query and its hash (pageRest). A
+ * language this page has no translation for -- written in `missing` («de
+ * fr») or an item's missing: true -- stays in the list (C142 (6)); its
+ * address is `home` (a pattern with {code} or {slug}) when given, the site's
+ * main page in that language. Unknown codes and repeats are left out.
  */
+
 
 function normalizeLanguages(languages, items, href = '', {
   missing = '',
-  home = ''
+  home = '',
+  published = '',
+  registry = null,
+  location = null
 } = {}) {
-  const source = Array.isArray(items) && items.length ? items : Array.isArray(languages) ? languages : text(languages).split(/[\s,;]+/u);
+  const source = Array.isArray(items) && items.length ? items : publishedLanguages(published, registry) ?? (Array.isArray(languages) ? languages : text(languages).split(/[\s,;]+/u));
   const pattern = text(href);
   const homePattern = text(home);
   const absent = new Set(text(missing).split(/[\s,;]+/u).map(one => canonicalCode(one).toLowerCase()).filter(Boolean));
@@ -8748,19 +8640,26 @@ function normalizeLanguages(languages, items, href = '', {
   }
 
   const codes = given.map(([code]) => code);
+  const slugs = new Map(given.map(([code, one]) => [code, text(one.slug) || slugOf(code, registry)])); // The language's place in the page's address is read against every name a
+  // language has here: the list's slugs and codes and the registry's.
+
+  const known = [...codes, ...slugs.values(), ...recordsOf(registry).flatMap(recordNames)];
+  const rest = pageRest(pattern, location, known);
   return given.map(([code, one]) => {
     const own = nativeName(code);
+    const slug = slugs.get(code);
     const untranslated = one.missing === true || absent.has(code.toLowerCase());
-    const address = untranslated && homePattern ? homePattern.replace(/\{(code|lang)\}/gu, code) : text(one.href) || (pattern ? pattern.replace(/\{(code|lang)\}/gu, code) : '');
+    const address = untranslated && homePattern ? addressOf(homePattern, code, slug, NOWHERE) : text(one.href) || addressOf(pattern, code, slug, rest);
     return {
       code,
+      slug,
       label: text(one.label) || own,
-      native: own,
+      native: text(one.native) || own,
       english: englishName(code),
       short: text(one.short) || shortLabelIn(code, codes),
       href: address,
       missing: untranslated,
-      dir: dirOf(code)
+      dir: one.dir === 'rtl' || one.dir === 'ltr' ? one.dir : dirOf(code)
     };
   });
 } // What a search compares: lower case in the root locale, without accents
@@ -8837,14 +8736,18 @@ function matchLanguage(list, value) {
  * a language this page has no translation of, the line `missing` (C142 (6));
  * the radio mark on the chosen one; each row in its own language. A query
  * keeps the rows whose words it begins (research LG-8). `prefix` goes before
- * each row's id (an app menu's «language:»).
+ * each row's id (an app menu's «language:»). With `links`, a language with an
+ * address is a link row (1.10.0, localization standard §6): its href, and
+ * hreflang, the language the address is in; sf-menu-context draws it as an
+ * anchor and says aria-current="page" on the chosen one.
  */
 
 function languageRows(list, current, {
   page = 'en',
   query = '',
   missing = '',
-  prefix = ''
+  prefix = '',
+  links = false
 } = {}) {
   const same = (a, b) => String(a).toLocaleLowerCase() === String(b).toLocaleLowerCase();
 
@@ -8857,7 +8760,11 @@ function languageRows(list, current, {
       caption: language.missing && missing ? missing : undefined,
       kind: 'radio',
       checked: language.code === current?.code,
-      lang: language.code
+      lang: language.code,
+      ...(links && language.href ? {
+        href: language.href,
+        hreflang: language.code
+      } : {})
     };
   });
 }
@@ -9750,6 +9657,324 @@ __webpack_require__.r(__webpack_exports__);
 const files = { en: { runtime: _en_json__WEBPACK_IMPORTED_MODULE_0__.runtime } };
 
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ en: _en_json__WEBPACK_IMPORTED_MODULE_0__.runtime });
+
+
+/***/ },
+
+/***/ "1277f1ac8cba"
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   MODIFIERS: () => (/* binding */ MODIFIERS),
+/* harmony export */   ariaKeyShortcuts: () => (/* binding */ ariaKeyShortcuts),
+/* harmony export */   formatShortcut: () => (/* binding */ formatShortcut),
+/* harmony export */   isApplePlatform: () => (/* binding */ isApplePlatform),
+/* harmony export */   isCharacterShortcut: () => (/* binding */ isCharacterShortcut),
+/* harmony export */   isCommandShortcut: () => (/* binding */ isCommandShortcut),
+/* harmony export */   isEditableTarget: () => (/* binding */ isEditableTarget),
+/* harmony export */   isNotation: () => (/* binding */ isNotation),
+/* harmony export */   matchesShortcut: () => (/* binding */ matchesShortcut),
+/* harmony export */   parseShortcut: () => (/* binding */ parseShortcut),
+/* harmony export */   parseShortcuts: () => (/* binding */ parseShortcuts),
+/* harmony export */   resolveKeys: () => (/* binding */ resolveKeys),
+/* harmony export */   shortcutCaps: () => (/* binding */ shortcutCaps),
+/* harmony export */   shortcutId: () => (/* binding */ shortcutId),
+/* harmony export */   shortcutView: () => (/* binding */ shortcutView)
+/* harmony export */ });
+// The one notation of a key combination in the SIMAI Framework, and the one
+// place that reads, draws and hears it (core.runtime 1.82.0, owner decision
+// 2026-12-10 on the shortcuts study, ui-control
+// prototypes/2026-12-10-shortcuts). Three copies stood before: this helper in
+// component/kbd/js/shortcut.js (which now re-exports it), sf-search's own
+// parseShortcuts/matchesShortcut, and the glyph strings of
+// core/js/composition/overlay.mjs ("⌥↑", "⌘D"). All three read through here.
+//
+// A combination as a `shortcut` setting writes it (sf-button, an entry of
+// sf-menu-context, a row of sf-search, SF.shortcuts.register): words joined
+// by +, the modifiers first and the key last -- mod+k, shift+/, /, escape.
+// `mod` is the platform's command modifier: Cmd on Apple platforms, Ctrl
+// elsewhere. Several combinations for one action are separated by spaces
+// ("? mod+/"); the first is the one drawn. The glyph form a host already
+// wrote ("⌥↑", "⌘D", "⇧⌘Z", "⌫") is read too: ⌘ is mod, ⌃ ctrl, ⌥ alt, ⇧
+// shift.
+//
+// The kbd component owns how a combination reads (owner decision 2026-11-07,
+// docs review R030, rule C04): on an Apple platform the modifiers are glyphs
+// in the platform's order, side by side (⇧⌘P); elsewhere they are words in
+// Ctrl+Shift+P order, and shortcutView() says to join them with + -- the kbd
+// sheet shows the joins where keys are plain glyphs (a menu row, a tooltip)
+// and hides them between caps, which stand apart. A host renders the view
+// and never styles the keys. The caps below are the only table of key
+// glyphs in the Framework.
+//
+// Nothing here holds state: every bundle may carry its own copy. The
+// registry that does hold state is SF.shortcuts (./registry.mjs), published
+// by core alone on the page's one SF.
+
+const MODIFIERS = Object.freeze(['mod', 'ctrl', 'alt', 'shift', 'meta']);
+
+// What a person reads on a key cap, per platform.
+const MAC_CAPS = {mod: '⌘', meta: '⌘', ctrl: '⌃', alt: '⌥', shift: '⇧'};
+const OTHER_CAPS = {mod: 'Ctrl', meta: 'Win', ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift'};
+// A cap of one character -- a letter, ⌘, ⇧, ↵ -- is a square key; a cap of
+// several letters (Esc, Ctrl, Shift) hugs its word (sheet:
+// .sf-button-shortcut-key--square). A modifier's cap is the platform's own
+// word, so a page printed on a Mac and drawn on Windows widens by the
+// difference: the keys are true to their caps, not to the widest platform
+// (docs review R010, 2026-11-06).
+const KEY_CAPS = {
+  enter: '↵', return: '↵', escape: 'Esc', esc: 'Esc', tab: 'Tab', space: 'Space', backspace: '⌫', delete: 'Del',
+  up: '↑', down: '↓', left: '←', right: '→', arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→',
+  home: 'Home', end: 'End', pageup: 'PgUp', pagedown: 'PgDn',
+};
+// An Apple keyboard's own signs where they differ (component.kbd 1.3.3, CM-9
+// of ui-control research 2026-11-14-context-menu): forward delete is ⌦, as
+// macOS menus print it; Del is a Windows word.
+const MAC_KEY_CAPS = {delete: '⌦'};
+// The names of KeyboardEvent.key for the words above.
+const KEY_NAMES = {
+  enter: 'Enter', return: 'Enter', escape: 'Escape', esc: 'Escape', tab: 'Tab', space: ' ', backspace: 'Backspace',
+  delete: 'Delete', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', arrowup: 'ArrowUp',
+  arrowdown: 'ArrowDown', arrowleft: 'ArrowLeft', arrowright: 'ArrowRight', home: 'Home', end: 'End',
+  pageup: 'PageUp', pagedown: 'PageDown',
+};
+// KeyboardEvent.code of the punctuation a shortcut is usually written with,
+// so the combination is heard on any keyboard layout.
+const PUNCTUATION_CODES = {'/': 'Slash', '.': 'Period', ',': 'Comma', ';': 'Semicolon', "'": 'Quote', '[': 'BracketLeft', ']': 'BracketRight', '-': 'Minus', '=': 'Equal', '`': 'Backquote', '\\': 'Backslash'};
+// The glyph form: a modifier sign, and the signs a key is written with.
+const GLYPH_MODIFIERS = {'⌘': 'mod', '⌃': 'ctrl', '⌥': 'alt', '⇧': 'shift'};
+const GLYPH_KEYS = {'↑': 'up', '↓': 'down', '←': 'left', '→': 'right', '⏎': 'enter', '↵': 'enter', '⎋': 'escape', '⌫': 'backspace', '⌦': 'delete'};
+// A function key (F1-F24) reads as its name.
+const FUNCTION_KEY = /^f(?:[1-9]|1[0-9]|2[0-4])$/u;
+
+function isApplePlatform() {
+  const platform = globalThis.navigator?.userAgentData?.platform || globalThis.navigator?.platform || '';
+  return /mac|iphone|ipad|ipod/iu.test(platform);
+}
+
+// The glyph form ("⌥↑", "⌘D", "⇧⌘Z", "⌫", "Enter") as words, or null when the
+// value is not written so.
+function fromGlyphs(text) {
+  let rest = text;
+  const words = [];
+  while ([...rest].length > 1 && GLYPH_MODIFIERS[rest[0]]) {
+    words.push(GLYPH_MODIFIERS[rest[0]]);
+    rest = rest.slice(1);
+  }
+  if (!words.length && !GLYPH_KEYS[rest]) return null;
+  const key = GLYPH_KEYS[rest] ?? rest.toLowerCase();
+  if (!key || /[\s+]/u.test(key)) return null;
+  return [...words, key];
+}
+
+// Whether a written value is the notation above rather than text a page
+// already wrote for people (⇧⌘L, «Ctrl K»): every word but the last a
+// modifier, the last one character, a named key or a function key.
+function isNotation(value) {
+  const text = String(value ?? '').trim().toLowerCase();
+  if (!text || /\s/u.test(text.replace(/\s*\+\s*/gu, '+'))) return false;
+  if (text === '+') return true;
+  const words = text.split('+').map((word) => word.trim());
+  if (words.some((word) => !word)) return false;
+  const key = words.at(-1) === 'plus' ? '+' : words.at(-1);
+  return words.slice(0, -1).every((word) => MODIFIERS.includes(word))
+    && ([...key].length === 1 || key in KEY_CAPS || FUNCTION_KEY.test(key));
+}
+
+// The keys a value stands for: a registered action's id ("block.duplicate")
+// gives that action's keys, read from the page's one registry, so a menu
+// entry, a tooltip or a <kbd data-sf-shortcut> names the action and never
+// repeats its keys. Anything else is the value itself.
+function resolveKeys(value) {
+  const text = String(value ?? '').trim();
+  if (!text || isNotation(text)) return text;
+  const entry = globalThis.SF?.shortcuts?.get?.(text);
+  return entry && typeof entry.keys === 'string' ? entry.keys : text;
+}
+
+// The first of several combinations written for one action ("? mod+/" is
+// "?"); a value that is not a list of notations stays whole.
+function firstCombination(value) {
+  const text = String(value ?? '').trim();
+  const parts = text.replace(/\s*\+\s*/gu, '+').split(/\s+/u);
+  return parts.length > 1 && parts.every((one) => isNotation(one)) ? parts[0] : text;
+}
+
+/**
+ * The combination as parts: `{modifiers: Set, key}`, or null when there is
+ * none. `+` as the key itself is written `mod+plus`. The glyph form is read
+ * too, and a registered action's id gives its first combination.
+ */
+function parseShortcut(value) {
+  const raw = firstCombination(resolveKeys(value));
+  if (!raw) return null;
+  const glyphs = isNotation(raw) && !GLYPH_KEYS[raw] ? null : fromGlyphs(raw);
+  const text = raw.toLowerCase();
+  const words = glyphs ?? (text === '+' ? ['+'] : text.split('+').map((word) => word.trim()).filter(Boolean));
+  if (!words.length) return null;
+  const key = words.at(-1) === 'plus' ? '+' : words.at(-1);
+  const modifiers = new Set(words.slice(0, -1).filter((word) => MODIFIERS.includes(word)));
+  return {modifiers, key};
+}
+
+/**
+ * Every combination a value names, separated by spaces ("? mod+/"), each as
+ * parseShortcut gives it. A registered action's id gives all of its keys.
+ */
+function parseShortcuts(value) {
+  const text = resolveKeys(value).trim();
+  if (!text) return [];
+  const parts = text.replace(/\s*\+\s*/gu, '+').split(/\s+/u);
+  return parts.map((one) => parseShortcut(one)).filter(Boolean);
+}
+
+/**
+ * The combination in one canonical form for this platform, so two
+ * spellings of one press compare equal: mod is meta on an Apple platform
+ * and ctrl elsewhere, the modifiers in ctrl, alt, shift, meta order and the
+ * key last, a named key by one name ("esc" is "escape", "up" "arrowup").
+ */
+function shortcutId(parsed, apple = isApplePlatform()) {
+  if (!parsed) return '';
+  const has = (name) => parsed.modifiers.has(name);
+  const held = {
+    ctrl: has('ctrl') || (has('mod') && !apple),
+    alt: has('alt'),
+    shift: has('shift'),
+    meta: has('meta') || (has('mod') && apple),
+  };
+  const key = KEY_NAMES[parsed.key] ? KEY_NAMES[parsed.key].toLowerCase().replace(/^ $/u, 'space') : parsed.key;
+  return [...Object.keys(held).filter((name) => held[name]), key].join('+');
+}
+
+/**
+ * What the keys read, one cap per key in the platform's words: {text, square},
+ * square when the cap is one character.
+ */
+function shortcutCaps(parsed, apple = isApplePlatform()) {
+  if (!parsed) return [];
+  const caps = apple ? MAC_CAPS : OTHER_CAPS;
+  const order = apple ? ['ctrl', 'alt', 'shift', 'mod', 'meta'] : ['mod', 'ctrl', 'meta', 'alt', 'shift'];
+  const modifiers = [];
+  for (const name of order.filter((one) => parsed.modifiers.has(one))) {
+    // On a Mac mod and meta are one key, elsewhere mod and ctrl.
+    if (modifiers.includes(caps[name])) continue;
+    modifiers.push(caps[name]);
+  }
+  const key = (apple ? MAC_KEY_CAPS[parsed.key] : undefined) ?? KEY_CAPS[parsed.key] ?? (parsed.key.length === 1 ? parsed.key.toUpperCase() : parsed.key.charAt(0).toUpperCase() + parsed.key.slice(1));
+  return [...modifiers, key].map((text) => ({text, square: [...text].length === 1}));
+}
+
+/**
+ * What a host draws for a `shortcut` value: {keys: [{text, square}], join},
+ * the keys in this platform's words and whether they are joined with + (not
+ * on an Apple platform, and only between keys). A registered action's id
+ * draws that action's first combination. A value that is not the notation --
+ * text a page wrote for people, such as ⇧⌘L -- is one key of that text.
+ * Empty: no keys.
+ */
+function shortcutView(value, apple = isApplePlatform()) {
+  const text = firstCombination(resolveKeys(value));
+  if (!text) return {keys: [], join: false};
+  if (!isNotation(text)) return {keys: [{text, square: [...text].length === 1}], join: false};
+  const keys = shortcutCaps(parseShortcut(text), apple);
+  return {keys, join: !apple && keys.length > 1};
+}
+
+/**
+ * The combination as one line of text in this platform's words, for a
+ * place that holds text only (a title, a status message): ⇧⌘Z on an Apple
+ * platform, Ctrl+Shift+Z elsewhere.
+ */
+function formatShortcut(value, apple = isApplePlatform()) {
+  const view = shortcutView(value, apple);
+  return view.keys.map((key) => key.text).join(view.join ? '+' : '');
+}
+
+/** The value of aria-keyshortcuts (WAI-ARIA 1.2): Meta+K, Control+K, /. */
+function ariaKeyShortcuts(parsed, apple = isApplePlatform()) {
+  if (!parsed) return '';
+  const names = [];
+  if (parsed.modifiers.has('ctrl') || (parsed.modifiers.has('mod') && !apple)) names.push('Control');
+  if (parsed.modifiers.has('alt')) names.push('Alt');
+  if (parsed.modifiers.has('shift')) names.push('Shift');
+  if (parsed.modifiers.has('meta') || (parsed.modifiers.has('mod') && apple)) names.push('Meta');
+  const key = KEY_NAMES[parsed.key] ?? (parsed.key === ' ' ? 'Space' : parsed.key.length === 1 ? parsed.key.toUpperCase() : parsed.key);
+  return [...names, key === ' ' ? 'Space' : key].join('+');
+}
+
+// Whether the event's key is the combination's key. The printed key
+// (KeyboardEvent.key) decides first. The physical key (KeyboardEvent.code)
+// stands in only when the printed key is not a key of the same kind: a letter
+// binding hears its code when the key printed no Latin letter (Cyrillic,
+// Greek, a Mac's Option glyph), a digit binding when it printed no digit
+// (AZERTY's & é "), punctuation as before. So mod+k works where the key types
+// «л», while on QWERTZ, where Z and Y swap places, mod+z is the key that
+// prints z and never the one in Y's place (desk return R1, 2026-12-11: the
+// code match made one press fit both mod+z and mod+y).
+function sameKey(event, key) {
+  const name = KEY_NAMES[key];
+  if (name) return event.key === name;
+  const printed = String(event.key);
+  if (printed.toLowerCase() === key) return true;
+  if (/^[a-z]$/u.test(key)) return !/^[a-z]$/iu.test(printed) && event.code === `Key${key.toUpperCase()}`;
+  if (/^[0-9]$/u.test(key)) return !/^[0-9]$/u.test(printed) && event.code === `Digit${key}`;
+  return PUNCTUATION_CODES[key] !== undefined && event.code === PUNCTUATION_CODES[key];
+}
+
+/**
+ * Whether a keydown is the combination. `modEither`: mod (and ctrl or meta
+ * written alone) is Command or Control, whichever is held, on every platform
+ * -- sf-search's and the composition overlay's reading, kept as they were.
+ */
+function matchesShortcut(event, parsed, apple = isApplePlatform(), {modEither = false} = {}) {
+  if (!parsed || !event) return false;
+  const has = (name) => parsed.modifiers.has(name);
+  if (modEither) {
+    const command = has('mod') || has('ctrl') || has('meta');
+    const both = has('ctrl') && has('meta');
+    const ctrl = Boolean(event.ctrlKey);
+    const meta = Boolean(event.metaKey);
+    if (both ? !(ctrl && meta) : command ? ctrl === meta : (ctrl || meta)) return false;
+  } else {
+    const wants = {
+      ctrl: has('ctrl') || (has('mod') && !apple),
+      meta: has('meta') || (has('mod') && apple),
+    };
+    if (Boolean(event.ctrlKey) !== wants.ctrl || Boolean(event.metaKey) !== wants.meta) return false;
+  }
+  if (Boolean(event.altKey) !== has('alt')) return false;
+  // Shift is part of typing a punctuation mark on many layouts (? is shift+/):
+  // a combination that does not name it does not mind it for punctuation, and
+  // minds it for a letter, a digit or a named key.
+  const punctuation = parsed.key.length === 1 && !/^[a-z0-9]$/u.test(parsed.key);
+  if (!punctuation && Boolean(event.shiftKey) !== has('shift')) return false;
+  if (punctuation && has('shift') && !event.shiftKey) return false;
+  return sameKey(event, parsed.key);
+}
+
+/** A combination with mod, ctrl, alt or meta is a command even in a field. */
+function isCommandShortcut(parsed) {
+  return Boolean(parsed) && ['mod', 'ctrl', 'alt', 'meta'].some((name) => parsed.modifiers.has(name));
+}
+
+/** A combination that types a character when pressed in a field: a key of one character, with or without Shift. */
+function isCharacterShortcut(parsed) {
+  return Boolean(parsed) && !isCommandShortcut(parsed) && [...parsed.key].length === 1;
+}
+
+/** Whether focus is where a person types: a field, a select or editable text. */
+function isEditableTarget(target) {
+  const element = typeof globalThis.Element === 'function' && target instanceof globalThis.Element ? target : null;
+  if (!element) return false;
+  if (element.isContentEditable) return true;
+  const tag = element.localName;
+  if (tag === 'textarea' || tag === 'select') return true;
+  if (tag !== 'input') return false;
+  const type = (element.getAttribute('type') || 'text').toLowerCase();
+  return !['button', 'submit', 'reset', 'checkbox', 'radio', 'range', 'color', 'file', 'image', 'hidden'].includes(type);
+}
 
 
 /***/ },

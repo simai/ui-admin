@@ -27,10 +27,16 @@ var __webpack_async_dependencies__ = __webpack_handle_async_dependencies__([_cor
 // it -- the alert bar, the admin menu, the page head and the content -- and the
 // shell places them and keeps the rules of the frame:
 //
-// - the document scrolls; the bar stands at the top, the menu under it, and
-//   on a phone a slim top line (menu button, product, the top-end parts) under
-//   the bar; --sf-admin-shell-stick is the height of what stands at the top,
-//   so a data head below sticks under it (C328, C420);
+// - the document does not scroll (owner decision q-e7f8dcdc10, 2026-12-12,
+//   replacing C420's «the document scrolls»): the frame is the window's height,
+//   the bar, the menu's column and on a phone a slim top line (menu button,
+//   product, the top-end parts) are its fixed parts, and only the work area
+//   scrolls, in its own box, with its own bounce. No script moves a part on
+//   scroll. What the document did for the page, the shell does for the work
+//   area: keys that scroll reach it when nothing has the focus, and its
+//   scroll comes back on reload and Back. --sf-admin-shell-stick is 0: nothing
+//   stands over the work area inside its box, so a data head sticks at its
+//   top (C328);
 // - the menu's room is held before the menu has drawn (menu-reserve, AM-18):
 //   the rail, or the rail and the section column, unless the person hid the
 //   column (the menu's own preference, SF.Preferences sf-admin-menu/main);
@@ -76,9 +82,14 @@ const own = node => node.nodeType === 1 && node.hasAttribute(PART);
 
 const slotOf = node => node.nodeType === 1 ? node.getAttribute("slot") : null;
 
-const narrow = () => globalThis.matchMedia?.(NARROW).matches === true;
+const narrow = () => globalThis.matchMedia?.(NARROW).matches === true; // The root's mark while a shell holds the window (default.css: the document
+// does not scroll and does not bounce, the frame is the window's height).
 
-const px = value => `${Math.round(value * 100) / 100}px`;
+
+const HOLDS = "data-sf-admin-shell"; // The keys that scroll the page when nothing has the focus.
+
+const SCROLL_KEYS = new Set(["PageDown", "PageUp", "Home", "End", "ArrowDown", "ArrowUp", " "]);
+const SCROLL_STORE = "sf-admin-shell/scroll:";
 
 class SfAdminShell extends ShellElement {
   // The page's nodes stay where the page wrote them until the first drawing,
@@ -92,11 +103,7 @@ class SfAdminShell extends ShellElement {
     this._shellId = `sf-admin-shell-${shellCount}`;
     this._content = null;
     this._late = null;
-    this._observers = [];
-    this._heights = {
-      bar: -1,
-      top: -1
-    }; // The nodes this shell has placed once (AS-5, js/nodes.js).
+    this._observers = []; // The nodes this shell has placed once (AS-5, js/nodes.js).
 
     this._placed = new WeakSet();
   } // ── the page's nodes ─────────────────────────────────────────────────────
@@ -116,17 +123,23 @@ class SfAdminShell extends ShellElement {
     globalThis.addEventListener?.("keydown", event => this.onKeydown(event), {
       signal
     });
+    globalThis.addEventListener?.("keydown", event => this.onScrollKey(event), {
+      signal,
+      capture: true
+    });
+    globalThis.addEventListener?.("pagehide", () => this.rememberScroll(), {
+      signal
+    });
     const media = globalThis.matchMedia?.(NARROW);
     media?.addEventListener?.("change", event => {
       if (!event.matches && this.menuOpen) this.closeMenu({
         focus: false,
         reason: "resize"
       });
-      this.measure();
     }, {
       signal
     });
-    this.applyScrollPadding();
+    this.holdWindow();
   }
 
   disconnectedCallback() {
@@ -137,12 +150,7 @@ class SfAdminShell extends ShellElement {
 
     this._observers = [];
     this._observed = false;
-
-    if (this._padded) {
-      document.documentElement.style.removeProperty("scroll-padding-block-start");
-      this._padded = false;
-    }
-
+    this.releaseWindow();
     super.disconnectedCallback();
   } // What the page writes into the host later goes to its place: a node that
   // names a slot to that area, any other to the content, after what is there.
@@ -267,48 +275,108 @@ class SfAdminShell extends ShellElement {
 
   get shownSide() {
     return this.nodesOf("menu")[0]?.getAttribute?.("side") === "end" ? "end" : "start";
-  } // ── sticky offsets ───────────────────────────────────────────────────────
-  // The bar can grow («ещё N», two lines on a phone), the top line shows only
-  // on a phone: their real heights give the offsets, written on the frame
-  // only when they change (a write that changes nothing is not a write).
+  } // ── the window and the work area's scroll ─────────────────────────────────
+  // The shell holds the window when no box around it scrolls: then the root
+  // is marked and the document neither scrolls nor bounces (default.css). A
+  // shell inside a box of its own (an example frame) leaves the page alone
+  // and takes the box's height.
 
 
-  measure() {
-    const frame = this.frame;
-    if (!frame) return;
-    const bar = frame.querySelector(".sf-admin-shell__bar")?.getBoundingClientRect().height ?? 0;
-    const top = narrow() ? frame.querySelector(".sf-admin-shell__top")?.getBoundingClientRect().height ?? 0 : 0;
-    if (bar === this._heights.bar && top === this._heights.top) return;
-    this._heights = {
-      bar,
-      top
+  holdWindow() {
+    const root = this.ownerDocument?.documentElement;
+    const view = this.ownerDocument?.defaultView;
+    if (!root || !view) return;
+
+    for (let at = this.parentElement; at && at !== root && at !== this.ownerDocument.body; at = at.parentElement) {
+      if (/^(auto|scroll|overlay|hidden)$/u.test(view.getComputedStyle(at).overflowY)) {
+        this._holds = false;
+        return;
+      }
+    }
+
+    this._holds = true;
+    if (!root.hasAttribute(HOLDS)) root.setAttribute(HOLDS, "");
+  }
+
+  releaseWindow() {
+    if (!this._holds) return;
+    this._holds = false;
+    const root = this.ownerDocument?.documentElement;
+    const other = [...(this.ownerDocument?.querySelectorAll?.("sf-admin-shell") ?? [])].some(shell => shell !== this && shell._holds);
+    if (root && !other) root.removeAttribute(HOLDS);
+  } // A key that scrolls, pressed while nothing has the focus, went to the
+  // document, which no longer scrolls: the work area takes the focus first
+  // (without a jump), so the browser's own scroll by that key lands in it.
+
+
+  onScrollKey(event) {
+    if (!this._holds || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!SCROLL_KEYS.has(event.key)) return;
+    const active = this.ownerDocument.activeElement;
+    if (active && active !== this.ownerDocument.body && active !== this.ownerDocument.documentElement) return;
+    if (this.menuOpen && narrow()) return;
+    this.mainElement?.focus({
+      preventScroll: true
+    });
+  } // The browser brings back the scroll of the document on reload and Back,
+  // not of a box inside it (Chromium and WebKit; Firefox does both): the
+  // shell keeps the work area's for this address for the tab's session.
+
+
+  get scrollKey() {
+    const where = globalThis.location;
+    return where ? `${SCROLL_STORE}${where.pathname}${where.search}` : "";
+  }
+
+  rememberScroll() {
+    const main = this.mainElement;
+    if (!this._holds || !main || !this.scrollKey) return;
+
+    try {
+      globalThis.sessionStorage?.setItem(this.scrollKey, String(Math.round(main.scrollTop)));
+    } catch {// No storage (a private window, a full quota): nothing comes back.
+    }
+  } // Only on a reload or a Back/Forward, only while the page keeps the
+  // browser's own restoring (a product that restores itself sets
+  // history.scrollRestoration manual, as region navigation does), and only
+  // while the work area still stands at its top: a person's scroll or the
+  // browser's own wins. Content drawn late gets a second try at load.
+
+
+  restoreScroll() {
+    if (this._restored || !this._holds) return;
+    this._restored = true;
+    const kind = globalThis.performance?.getEntriesByType?.("navigation")?.[0]?.type;
+    if (kind !== "reload" && kind !== "back_forward") return;
+    if (globalThis.history?.scrollRestoration === "manual") return;
+    let saved = null;
+
+    try {
+      saved = globalThis.sessionStorage?.getItem(this.scrollKey);
+    } catch {
+      return;
+    }
+
+    const top = Number(saved);
+    if (!saved || !Number.isFinite(top) || top <= 0) return;
+
+    const put = () => {
+      const main = this.mainElement;
+      if (main && main.scrollTop === 0) main.scrollTop = top;
     };
-    frame.style.setProperty("--sf-admin-shell--bar", px(bar));
-    frame.style.setProperty("--sf-admin-shell-stick", px(bar + top));
-    this.applyScrollPadding();
-  } // The document scrolls under what stands at the top: an anchor, the skip
-  // link's target and a focused field stop below it, not behind it.
 
-
-  applyScrollPadding() {
-    const frame = this.frame;
-    if (!frame || !this.isConnected) return;
-    const stick = (this._heights.bar > 0 ? this._heights.bar : 0) + (this._heights.top > 0 ? this._heights.top : 0);
-    document.documentElement.style.setProperty("scroll-padding-block-start", `calc(${px(stick)} + var(--sf-space-1))`);
-    this._padded = true;
+    put();
+    if (this.ownerDocument.readyState !== "complete") globalThis.addEventListener?.("load", put, {
+      once: true,
+      signal: this.sfScope
+    });
   }
 
   observe() {
-    if (this._observed || typeof ResizeObserver !== "function") return;
+    if (this._observed || typeof MutationObserver !== "function") return;
     const frame = this.frame;
     if (!frame) return;
-    this._observed = true;
-    const sizes = new ResizeObserver(() => this.measure());
-
-    for (const part of frame.querySelectorAll(".sf-admin-shell__bar, .sf-admin-shell__top")) sizes.observe(part);
-
-    this._observers.push(sizes); // The page head draws its heading later: it names the main landmark.
-
+    this._observed = true; // The page head draws its heading later: it names the main landmark.
 
     const head = frame.querySelector('[data-area="head"]');
 
@@ -357,7 +425,6 @@ class SfAdminShell extends ShellElement {
     if (this.menuOpen) return (0,_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__.applied)();
     this.setAttribute("menu-open", "");
     this.syncMenuButton();
-    globalThis.scrollTo?.(0, 0);
     this.sfEmit("menu-open", {
       reason
     });
@@ -400,8 +467,13 @@ class SfAdminShell extends ShellElement {
     });
     main.focus({
       preventScroll: true
+    }); // The work area's top: its own box first, then any box around a
+    // shell that does not hold the window.
+
+    main.scrollTo?.({
+      top: 0
     });
-    main.scrollIntoView?.({
+    if (!this._holds) main.scrollIntoView?.({
       block: "start"
     });
     return (0,_core_js_element_manifest__WEBPACK_IMPORTED_MODULE_1__.applied)();
@@ -483,7 +555,7 @@ class SfAdminShell extends ShellElement {
     this.observe();
     this.nameMain();
     this.syncMenuButton();
-    this.measure();
+    this.restoreScroll();
 
     if (!this._menuBound) {
       this._menuBound = true; // A page chosen in the phone menu closes it; the page itself moves.
@@ -695,7 +767,7 @@ module.exports = (globalThis.SF && globalThis.SF.runtimeModule ? globalThis.SF.r
 /***/ "04a513cb1f29"
 (module) {
 
-module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.admin-shell","tag":"sf-admin-shell","version":"1.1.1","kind":"leaf","settings":{"width":{"type":"enum","values":["list","read"],"default":"list"},"menu-reserve":{"type":"enum","values":["rail","rail-column","none"],"default":"rail-column"},"product":{"type":"string","default":""},"skip-label":{"type":"string","default-from":"runtime.skip-label"},"menu-open":{"type":"boolean","default":false}},"values":{},"events":{"menu-open":{"carries":{"reason":{"type":"enum","values":["button","api"]}},"own-verb":true},"menu-close":{"carries":{"reason":{"type":"enum","values":["button","escape","navigate","resize","content","api"]}},"own-verb":true}},"actions":{"open-menu":{},"close-menu":{},"focus-content":{}},"layer":{"kind":"surface","locks-page":false,"traps-focus":false},"host-states":{"menu-open":"boolean","data-bar":"boolean"},"css-variables":{"--sf-admin-shell-background-color":{"type":"color","state":"default"},"--sf-admin-shell-content-padding-inline":{"type":"length","state":"default"},"--sf-admin-shell-content-padding-block":{"type":"length","state":"default"},"--sf-admin-shell-read-width":{"type":"length","state":"default"},"--sf-admin-shell-menu-reserve":{"type":"length","state":"default"},"--sf-admin-shell-top-padding":{"type":"length","state":"default"},"--sf-admin-shell-divider-color":{"type":"color","state":"default"},"--sf-admin-shell-z-index":{"type":"number","state":"default"},"--sf-admin-shell-stick":{"type":"length","state":"default","x-direction":"out"}}}');
+module.exports = /*#__PURE__*/JSON.parse('{"id":"smart.admin-shell","tag":"sf-admin-shell","version":"1.2.0","kind":"leaf","settings":{"width":{"type":"enum","values":["list","read"],"default":"list"},"menu-reserve":{"type":"enum","values":["rail","rail-column","none"],"default":"rail-column"},"product":{"type":"string","default":""},"skip-label":{"type":"string","default-from":"runtime.skip-label"},"menu-open":{"type":"boolean","default":false}},"values":{},"events":{"menu-open":{"carries":{"reason":{"type":"enum","values":["button","api"]}},"own-verb":true},"menu-close":{"carries":{"reason":{"type":"enum","values":["button","escape","navigate","resize","content","api"]}},"own-verb":true}},"actions":{"open-menu":{},"close-menu":{},"focus-content":{}},"layer":{"kind":"surface","locks-page":false,"traps-focus":false},"host-states":{"menu-open":"boolean","data-bar":"boolean"},"css-variables":{"--sf-admin-shell-background-color":{"type":"color","state":"default"},"--sf-admin-shell-content-padding-inline":{"type":"length","state":"default"},"--sf-admin-shell-content-padding-block":{"type":"length","state":"default"},"--sf-admin-shell-read-width":{"type":"length","state":"default"},"--sf-admin-shell-menu-reserve":{"type":"length","state":"default"},"--sf-admin-shell-top-padding":{"type":"length","state":"default"},"--sf-admin-shell-divider-color":{"type":"color","state":"default"},"--sf-admin-shell-z-index":{"type":"number","state":"default"},"--sf-admin-shell-stick":{"type":"length","state":"default","x-direction":"out"}}}');
 
 /***/ },
 

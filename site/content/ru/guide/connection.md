@@ -13,7 +13,7 @@ Loader сам находит набор, загружает его правил�
 
 <!-- release:cdn -->
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@simai-studio/ui@5.20261129.1334/distr/core/js/core.min.js" data-sf-sets="admin"></script>
+<script src="https://cdn.jsdelivr.net/npm/@simai-studio/ui@5.20261214.139/distr/core/js/core.min.js" data-sf-sets="admin"></script>
 ```
 <!-- /release:cdn -->
 
@@ -24,14 +24,14 @@ Loader сам находит набор, загружает его правил�
 набора, который подходит к подключённому Core.
 
 <!-- release:compat -->
-Эта сборка сайта показывает версию 1.3.0 (`admin-5e9efe2d552a`): она собрана над выпуском SIMAI Framework `ui-23a7f858ed53` (npm `@simai-studio/ui@5.20261129.1334`) и работает с `core.runtime` 1.67.0 или новее.
+Эта сборка сайта показывает версию 1.4.0 (`admin-77f637ed3af1`): она собрана над выпуском SIMAI Framework `ui-56abd2750024` (npm `@simai-studio/ui@5.20261214.139`) и работает с `core.runtime` 1.67.0 или новее.
 <!-- /release:compat -->
 
 Ссылка на выпуск закрепляет Core и набор вместе:
 
 <!-- release:cdn-pinned -->
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@simai-studio/ui@5.20261129.1334/distr/core/js/core.min.js" data-sf-sets="admin@1.3.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@simai-studio/ui@5.20261214.139/distr/core/js/core.min.js" data-sf-sets="admin@1.4.0"></script>
 ```
 <!-- /release:cdn-pinned -->
 
@@ -45,7 +45,7 @@ Loader сам находит набор, загружает его правил�
 <script>
   window.SF_BOOT_CONFIG = {
     packages: {
-      admin: {base: '/assets/ui-admin/smart', version: '1.3.0'}
+      admin: {base: '/assets/ui-admin/smart', version: '1.4.0'}
     }
   };
 </script>
@@ -78,7 +78,7 @@ Loader сам находит набор, загружает его правил�
 
 <!-- release:npm -->
 ```bash
-npm install @simai-studio/admin@1.3.0 @simai-studio/ui@5.20261129.1334
+npm install @simai-studio/admin@1.4.0 @simai-studio/ui@5.20261214.139
 ```
 <!-- /release:npm -->
 
@@ -96,6 +96,8 @@ npm install @simai-studio/admin@1.3.0 @simai-studio/ui@5.20261129.1334
 <!-- release:versions -->
 | Набор | Выпуск | Собран над SIMAI Framework | Нужен Core |
 |:---|:---|:---|:---|
+| 1.4.0 | `admin-77f637ed3af1`, 14 декабря 2026 года | `ui-56abd2750024` | `core.runtime` 1.67.0 или новее |
+| 1.3.1 | `admin-cd3345a160f2`, 8 декабря 2026 года | `ui-23a7f858ed53` | `core.runtime` 1.67.0 или новее |
 | 1.3.0 | `admin-5e9efe2d552a`, 30 ноября 2026 года | `ui-23a7f858ed53` | `core.runtime` 1.67.0 или новее |
 | 1.2.3 | `admin-dfdf718c8ae4`, 27 ноября 2026 года | `ui-4f5678e8c0ed` | `core.runtime` 1.67.0 или новее |
 | 1.2.2 | `admin-45b580402884`, 25 ноября 2026 года | `ui-73df5d1b4d4c` | `core.runtime` 1.67.0 или новее |

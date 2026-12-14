@@ -20,7 +20,7 @@ profile: tutorial
 
    <!-- release:cdn -->
    ```html
-   <script src="https://cdn.jsdelivr.net/npm/@simai-studio/ui@5.20261129.1334/distr/core/js/core.min.js" data-sf-sets="admin"></script>
+   <script src="https://cdn.jsdelivr.net/npm/@simai-studio/ui@5.20261214.139/distr/core/js/core.min.js" data-sf-sets="admin"></script>
    ```
    <!-- /release:cdn -->
 

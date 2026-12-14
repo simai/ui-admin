@@ -34,7 +34,7 @@ profile: landing
 
 <!-- release:cdn -->
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@simai-studio/ui@5.20261129.1334/distr/core/js/core.min.js" data-sf-sets="admin"></script>
+<script src="https://cdn.jsdelivr.net/npm/@simai-studio/ui@5.20261214.139/distr/core/js/core.min.js" data-sf-sets="admin"></script>
 ```
 <!-- /release:cdn -->
 
@@ -56,11 +56,11 @@ profile: landing
 ::::grid {columns=3 gap=4}
 :::card {variant=plain}
 ### Версия
-SIMAI Admin 1.3.0 от 30 ноября 2026 года. [История изменений](/ru/guide/changes/)
+SIMAI Admin 1.4.0 от 14 декабря 2026 года. [История изменений](/ru/guide/changes/)
 :::
 :::card {variant=plain}
 ### Совместимость
-Собран и проверен над выпуском SIMAI Framework `ui-23a7f858ed53`; работает с Core `core.runtime` 1.67.0 или новее. [Подключение](/ru/guide/connection/)
+Собран и проверен над выпуском SIMAI Framework `ui-56abd2750024`; работает с Core `core.runtime` 1.67.0 или новее. [Подключение](/ru/guide/connection/)
 :::
 :::card {variant=plain}
 ### Лицензия

@@ -119,7 +119,7 @@ release route (ui-builder `publish-package-release.sh`) lays it into
 or, from a base the page serves itself:
 
 ```js
-window.SF_BOOT_CONFIG = {packages: {admin: {base: '/assets/ui-admin/smart', version: '1.3.2'}}};
+window.SF_BOOT_CONFIG = {packages: {admin: {base: '/assets/ui-admin/smart', version: '1.4.0'}}};
 ```
 
 An admin page that also shows data views declares both sets:

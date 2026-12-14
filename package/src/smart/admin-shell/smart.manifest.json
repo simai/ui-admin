@@ -321,7 +321,7 @@
       },
       {
         "path": "src/smart/admin-shell/component.json",
-        "sha256": "1c8acd79706893e5100bf92343d61fe7300503900a784dc81d0e0ab007269343"
+        "sha256": "1f2ea5554a0f52db223f3841378a0f5f6a8562f9e4f145228d9cbf64506ebc71"
       },
       {
         "path": "src/smart/admin-shell/lang/en.json",

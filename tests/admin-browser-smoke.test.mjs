@@ -519,3 +519,70 @@ test(`Polygon phone menu: every row is clickable in the drawer (Vite ${mode})`, 
   assert.deepEqual(closed, { expanded: 'false', focusOnButton: true }, 'Escape closes the drawer and the focus goes back to «Меню»');
   assert.deepEqual(pageErrors, []);
 });
+
+// The record workbench opened an empty record panel over the list on load:
+// sf-view-properties draws a panel while its element is not hidden, and the
+// page's element was neither hidden nor given a record, so a skeleton sat over
+// the rows for ever and its «Закрыть» and Escape only asked the page to close
+// it, which nothing answered (found 2026-12-14). The probe asks the browser
+// what is under a row before and after the panel, and presses everything.
+test(`Workbench opens with no record panel, a row opens it, Close and Escape close it (Vite ${mode})`, async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.stack || error.message));
+
+  await page.goto(new URL('/workbench.html', appOrigin).href, { waitUntil: 'networkidle' });
+  await page.waitForFunction(
+    () => document.querySelector('#solutions sf-view-table')?.getTableData?.().rows?.length > 0
+      && customElements.get('sf-view-properties'),
+    null,
+    { timeout: 20_000 },
+  );
+
+  const row = page.locator('#solutions-table').getByText('SIMAI: Платежи №178').first();
+  const panelState = () => page.evaluate(() => {
+    const panel = document.querySelector('#record');
+    const drawn = [...document.querySelectorAll('[data-sf-drawer-panel]')]
+      .some((node) => getComputedStyle(node).visibility === 'visible' && node.getBoundingClientRect().width > 0);
+    return { hidden: panel?.hidden ?? null, state: panel?.getAttribute('data-state') ?? null, drawn };
+  });
+  // What a press in the middle of the row would land on.
+  const rowReachable = () => row.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return Boolean(hit && (node === hit || node.contains(hit) || hit.contains(node)));
+  });
+  const waitClosed = () => page.waitForFunction(() => document.querySelector('#record')?.hidden === true, null, { timeout: 5_000 });
+  const openRecord = async () => {
+    await row.click();
+    await page.waitForFunction(() => {
+      const panel = document.querySelector('#record');
+      return panel && !panel.hidden && panel.getAttribute('data-state') === 'ready';
+    }, null, { timeout: 10_000 });
+  };
+
+  await page.waitForTimeout(500);
+  const onLoad = await panelState();
+  assert.equal(onLoad.hidden, true, 'the record panel starts hidden');
+  assert.equal(onLoad.drawn, false, 'no record panel is drawn on load');
+  assert.equal(await rowReachable(), true, 'the row is pressable on load');
+
+  await openRecord();
+  assert.equal((await panelState()).drawn, true, 'a row press draws the record panel');
+
+  await page.getByRole('button', { name: 'Закрыть' }).click();
+  await waitClosed();
+  await page.waitForTimeout(400);
+  assert.equal((await panelState()).drawn, false, '«Закрыть» closes the panel');
+  assert.equal(await rowReachable(), true, 'the row is pressable after «Закрыть»');
+
+  await openRecord();
+  await page.keyboard.press('Escape');
+  await waitClosed();
+  await page.waitForTimeout(400);
+  assert.equal((await panelState()).drawn, false, 'Escape closes the panel');
+  assert.equal(await rowReachable(), true, 'the row is pressable after Escape');
+
+  await page.close();
+  assert.deepEqual(pageErrors, []);
+});

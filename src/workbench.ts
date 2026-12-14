@@ -98,6 +98,16 @@ const start = async () => {
     panel?.setAttribute('record-id', id);
     if (record) panel?.setAttribute('panel-label', record.title);
     panel?.load?.();
+    panel?.removeAttribute('hidden');
+  });
+
+  // A panel never closes itself: its cross, Escape, a press on the dimmed page
+  // and «Отменить» each raise sf-view-properties-close, and closing is the
+  // page's decision. This reference has nothing to keep the panel open for,
+  // so it closes on every reason. Without this the panel stayed over the list
+  // and the rows under it could not be pressed.
+  panel?.addEventListener('sf-view-properties-close', () => {
+    panel.setAttribute('hidden', '');
   });
 };
 

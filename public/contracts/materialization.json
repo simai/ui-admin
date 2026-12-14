@@ -7,8 +7,8 @@
   },
   "set": {
     "name": "admin",
-    "compatibility_id": "admin-5e9efe2d552a",
-    "version": "1.3.0"
+    "compatibility_id": "admin-77f637ed3af1",
+    "version": "1.4.0"
   },
   "contracts": [
     {
@@ -647,9 +647,9 @@
     },
     {
       "id": "smart.admin-menu",
-      "version": "1.18.0",
+      "version": "1.18.1",
       "file": "smart.admin-menu.json",
-      "manifest_sha256": "99bab545a006568a253294a6d020dcc9baa3b4fdfb48dd84900bd20a88dd799d",
+      "manifest_sha256": "af3374d46afb2ba9064f783e15246e7aabdcda3cd2ff29d6fe904db1201d3cbf",
       "source": "package:admin"
     },
     {
@@ -661,9 +661,9 @@
     },
     {
       "id": "smart.admin-shell",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "file": "smart.admin-shell.json",
-      "manifest_sha256": "ecb94c550f4e05cd1831f2df58e13274ef2e10eaeb6d88122aff07c31ab29490",
+      "manifest_sha256": "84ed26b33147205c863581d5e8c6396aa9dc31c368e6174631e4dfd8baccf433",
       "source": "package:admin"
     }
   ],

@@ -10,12 +10,19 @@
 //   default  -- pages with revisions: a stale move is a conflict;
 //   confirm  -- nodes without revisions (Larena's group planes): a move is
 //               confirmed first, refused with confirm_required and a digest;
+//   reason   -- as confirm, and the confirmation asks why (port 1.17.0): the
+//               move is applied only when raised again with the digest and a
+//               reason, which the host keeps with the page;
 //   flat     -- a plane with no nesting, answered as a list.
 
 const PAGE_SIZE = 10;
 const LOCALES = ['ru', 'en'];
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
+
+// The reason a `reason` host asks with a move's confirmation (port 1.17.0).
+const MOVE_REASON = {offered: true, required: true, max_length: 200, hint: 'Например: реорганизация разделов'};
+const REASON_CONTROL = /[\u0000-\u0009\u000B-\u001F\u007F]/u;
 
 // The pages: parent, title, slug and a publication per language. Generated
 // rather than written out, so a level is long enough to page.
@@ -71,7 +78,8 @@ const ROW_ACTIONS = [
 // the others.
 export const createTreeHost = ({capabilities = ['tree', 'tree-move', 'row-actions', 'create-record'], scenario = 'default'} = {}) => {
   const pages = seed();
-  const confirming = scenario === 'confirm';
+  const asksReason = scenario === 'reason';
+  const confirming = scenario === 'confirm' || asksReason;
   const byId = (id) => pages.find((page) => page.id === String(id));
   const childrenOf = (parent) => pages
     .filter((page) => page.parent === (parent ?? null))
@@ -194,7 +202,19 @@ export const createTreeHost = ({capabilities = ['tree', 'tree-move', 'row-action
           return {answer: 'refused', reason: 'confirm_required', data: {confirm: {
             summary: `«${node.title}» переместится ${parent ? `в «${parent.title}»` : 'на верхний уровень'}.`,
             digest: digestOf(payload),
+            ...(asksReason ? {reason: {...MOVE_REASON}} : {}),
           }}};
+        }
+        // The confirmed raise of a host that asks why carries the reason:
+        // without one it is refused reason_required, too long or with a
+        // control character reason_invalid, and nothing moves (port 1.17.0).
+        let reason = null;
+        if (asksReason) {
+          reason = typeof payload.reason === 'string' ? payload.reason.trim() : '';
+          if (!reason) return {answer: 'refused', reason: 'reason_required', message: 'Укажите причину переноса'};
+          if ([...reason].length > MOVE_REASON.max_length || REASON_CONTROL.test(reason)) {
+            return {answer: 'refused', reason: 'reason_invalid', message: `Причина — не длиннее ${MOVE_REASON.max_length} символов, без служебных знаков`};
+          }
         }
         if (!confirming && payload.revision !== undefined && String(payload.revision) !== `r${node.revision}`) {
           return {answer: 'conflict', reason: 'stale-revision', current_revision: `r${node.revision}`};
@@ -205,6 +225,8 @@ export const createTreeHost = ({capabilities = ['tree', 'tree-move', 'row-action
         node.parent = parent?.id ?? null;
         siblings.forEach((page, order) => { page.order = order; });
         node.revision += 1;
+        // The reason is kept with the page as the person wrote it (trimmed).
+        if (reason) node.reasons = [...(node.reasons ?? []), reason];
         return {answer: 'applied'};
       }
 

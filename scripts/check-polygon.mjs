@@ -29,6 +29,7 @@ import { createNavigationHost } from '../src/ports/navigation-host.mjs';
 import { projectRoot } from './runtime-base.mjs';
 import { newestKit } from './port-kits.mjs';
 import { checkGroupReads } from './group-reads.mjs';
+import { checkChangeReasons } from './change-reasons.mjs';
 
 const runtime = resolve(projectRoot, process.env.SIMAI_RUNTIME_ROOT ?? '.runtime');
 const dataset = JSON.parse(readFileSync(resolve(projectRoot, 'data/polygon.json'), 'utf8'));
@@ -189,6 +190,13 @@ const listReaches = [
   ['node.targets', 'applied', TREE, 'default', { id: 'about' }],
   ['node.move', 'refused', TREE, 'confirm', { id: 'team', parent: null, index: null }],
   ['node.move', 'conflict', TREE, 'default', { id: 'about', parent: null, index: 0, revision: 'r9' }],
+  // Port 1.17.0: a host that asks why a page moves. The confirmation offers
+  // the reason field; raised again with the digest and a reason, the move is
+  // applied and the host keeps the reason with the page.
+  ['node.move', 'refused', TREE, 'reason', { id: 'team', parent: null, index: null },
+    undefined, 'confirm-may-ask-a-reason'],
+  ['node.move', 'applied', TREE, 'reason', { id: 'team', parent: null, index: null, confirm: 'move:team:root:end', reason: 'Раздел переезжает на верхний уровень' },
+    undefined, 'confirmed-write-carries-the-reason'],
 ];
 
 const panelReaches = [
@@ -282,6 +290,19 @@ const panelReaches = [
     undefined, 'view-publish-against-a-newer-shared-layer-is-a-conflict'],
   ['view.lock', 'applied', ALL_PANEL, 'default', { record_id: null, collection, profile: 'default', path: 'fields.status.hidden', locked: true, revision: 'shared-1' },
     undefined, 'view-lock-answers-the-locked-paths'],
+  // Port 1.23.0: the reason a change is made with, behind change-reason; a
+  // history whose events carry their reasons, and a record that keeps none;
+  // a delete confirmed first, its summary naming the record.
+  ['group.save', 'applied', [...ALL_PANEL, 'change-reason'], 'default', { record_id: editable?.record_id, collection, section: 'main', group: 'main', values: { title: 'Новое название' }, revision: editable?.revision, reason: 'Название по договору' },
+    { changeReason: { required: false, max_length: 500, hint: 'Например: условия договора' } }, 'reason-is-sent-only-with-the-capability'],
+  ['group.save', 'refused', [...ALL_PANEL, 'change-reason'], 'default', { record_id: editable?.record_id, collection, section: 'main', group: 'main', values: { title: 'Новое название' }, revision: editable?.revision },
+    { changeReason: { required: true, max_length: 500 } }, 'reason-required-keeps-the-entries'],
+  ['record.history', 'applied', [...ALL_PANEL, 'record-history', 'change-reason'], 'default', { record_id: editable?.record_id, collection, limit: 20 },
+    undefined, 'history-event-carries-its-reason'],
+  ['record.history', 'unavailable', [...ALL_PANEL, 'record-history'], 'default', { record_id: editable?.record_id, collection, limit: 20 },
+    { historyOffered: false }, 'history-not-offered-hides-the-entry'],
+  ['record.delete', 'refused', [...ALL_PANEL, 'change-reason'], 'default', { record_id: editable?.record_id, collection, revision: editable?.revision },
+    undefined, 'delete-may-ask-for-a-confirmation'],
 ];
 
 const drive = async (label, kit, reaches, build) => {
@@ -418,6 +439,22 @@ if (panelKit?.required.has('group.load|applied')) {
     },
   );
   failures.push(...groupFailures.map((failure) => ({ port: 'simai.property-view-port', ...failure })));
+}
+
+// The reason a change is made with (port 1.23.0): the values, not only the
+// keys -- the reason that goes in is the one the history gives back, a refused
+// save writes nothing, and the panel's delete is confirmed first.
+if ([...(panelKit?.required.values() ?? [])].flat().some((entry) => entry.case === 'reason-required-keeps-the-entries')) {
+  const reasonFailures = await checkChangeReasons(
+    (options) => createPolygonHost({ dataset, scenario: 'default' }).propertyView(options),
+    {
+      record_id: editable?.record_id,
+      collection,
+      capabilities: ALL_PANEL,
+      save: ['main', 'main', { title: 'Новое название' }],
+    },
+  );
+  failures.push(...reasonFailures.map((failure) => ({ port: 'simai.property-view-port', ...failure })));
 }
 
 // ─── 4: a delete is asked first ───────────────────────────────────────────────

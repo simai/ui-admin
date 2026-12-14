@@ -116,6 +116,8 @@ export type PolygonHost = PolygonPort & {
     recordAddress?: (id: string) => string;
     sealed?: string[];
     movedRefusal?: boolean;
+    changeReason?: { required: boolean; max_length?: number; hint?: string };
+    historyOffered?: boolean;
   }): PolygonPort;
 };
 

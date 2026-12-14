@@ -1,8 +1,9 @@
-// The parts of simai.property-view-port 1.21.0 and 1.22.0 both record hosts of
+// The parts of simai.property-view-port 1.21.0 to 1.23.0 both record hosts of
 // this reference answer the same way: a record's change history a page at a
 // time (`record.history`, capability `record-history`), publishing a person's
-// layer for everyone (`view.publish`) and locking one setting below the shared
-// layer (`view.lock`). The record panel's fixture host
+// layer for everyone (`view.publish`), locking one setting below the shared
+// layer (`view.lock`) and the reason a write is made with (1.23.0, capability
+// `change-reason`). The record panel's fixture host
 // (property-view-host.mjs) and the polygon's (polygon-host.mjs) keep their own
 // records and layers and call these with them, so the two cannot drift apart
 // on what an answer carries.
@@ -17,6 +18,52 @@ export const HISTORY_LIMIT_MAX = 50;
 export const HISTORY_KINDS = ['create', 'update', 'delete', 'restore', 'publish'];
 
 const ACTORS = ['Игорь Смирнов', 'Анна Петрова', 'Елена Кузнецова'];
+const REASONS = ['Уточнение по договору', 'Исправлена опечатка', 'Данные из заявки клиента'];
+
+// ─── The reason of a change (port 1.23.0) ────────────────────────────────────
+
+/** The longest reason the port lets a host keep, in characters after trimming. */
+export const REASON_MAX_LENGTH = 500;
+const REASON_CONTROL = /[\u0000-\u0009\u000B-\u001F\u007F]/u;
+
+/**
+ * The `change_reason` a record answer carries: how this record takes a
+ * reason, for a host that announces `change-reason`, and nothing for one that
+ * does not -- the card then draws no field and sends no reason.
+ */
+export const changeReasonOf = (capabilities, changeReason) => {
+  if (!capabilities.includes('change-reason')) return null;
+  const given = changeReason ?? {};
+  return {
+    required: Boolean(given.required),
+    ...(Number.isInteger(given.max_length) ? { max_length: given.max_length } : {}),
+    ...(given.hint ? { hint: String(given.hint) } : {}),
+  };
+};
+
+/**
+ * The reason a write carries, read the way the port says a host reads it:
+ * `{reason}` (null when none was given and none is needed), or `{refusal}` --
+ * reason_required when the record asks for one and none came, reason_invalid
+ * when it is too long or holds a control character other than a line feed.
+ * A host without `change-reason` never takes one, so whatever arrives is not
+ * kept.
+ */
+export const readReason = (capabilities, changeReason, payload = {}) => {
+  const rule = changeReasonOf(capabilities, changeReason);
+  if (!rule) return { reason: null };
+  const limit = Math.min(REASON_MAX_LENGTH, rule.max_length ?? REASON_MAX_LENGTH);
+  const text = typeof payload.reason === 'string' ? payload.reason.trim() : '';
+  if (!text) {
+    return rule.required
+      ? { refusal: { answer: 'refused', reason: 'reason_required', message: 'Укажите причину изменения' } }
+      : { reason: null };
+  }
+  if ([...text].length > limit || REASON_CONTROL.test(text)) {
+    return { refusal: { answer: 'refused', reason: 'reason_invalid', message: `Причина — не длиннее ${limit} символов, без служебных знаков` } };
+  }
+  return { reason: text };
+};
 const DAY = 24 * 60 * 60 * 1000;
 const START = Date.UTC(2026, 8, 1, 7, 0, 0);
 
@@ -39,8 +86,10 @@ export const historyChange = (field, before, after, sealed) => (sealed
  * creation at revision 1, then one update per revision up to the current one,
  * each naming one field in turn. Deterministic, so a page read twice is the
  * same page. `fields` is [{key, label, value, sealed}] in the record's order.
+ * With `reasons` (a host that takes them, port 1.23.0) every third update was
+ * made with a reason and every fifth with one this reader may not see.
  */
-export const seedHistory = (revision, fields) => {
+export const seedHistory = (revision, fields, { reasons = false } = {}) => {
   const current = Math.max(1, Number(revision) || 1);
   const events = [{ id: '1', revision: 1, time: timeAt(1), actor: { name: 'Система', system: true }, kind: 'create', changes: [] }];
   const changeable = fields.filter((field) => field.value !== null && field.value !== undefined && field.value !== '');
@@ -53,6 +102,8 @@ export const seedHistory = (revision, fields) => {
       actor: ACTORS[step % ACTORS.length],
       kind: step === current && current > 3 && current % 4 === 0 ? 'publish' : 'update',
       changes: field ? [historyChange(field, null, field.value, field.sealed)] : [],
+      ...(reasons && step % 5 === 0 ? { reason: null, reason_sealed: true }
+        : reasons && step % 3 === 0 ? { reason: REASONS[step % REASONS.length] } : {}),
     });
   }
   return events;
@@ -62,7 +113,8 @@ export const seedHistory = (revision, fields) => {
  * One page of a history, newest first (port 1.21.0): at most `limit` events
  * (20 by default, 50 at most), filtered by `kinds`, older than `cursor` when one
  * is sent. The cursor of the answer is the oldest event's revision on the page,
- * or null on the last page -- never the whole history in one answer.
+ * or null on the last page -- never the whole history in one answer. Each event
+ * carries the revision it wrote (port 1.23.0) and, when it has one, its reason.
  */
 export const historyPage = (events, payload = {}) => {
   const asked = Number(payload.limit ?? HISTORY_LIMIT);
@@ -77,7 +129,7 @@ export const historyPage = (events, payload = {}) => {
   const hasMore = matching.length > page.length;
   return {
     answer: 'applied',
-    events: page.map(({ revision, ...event }) => copy(event)),
+    events: page.map((event) => copy(event)),
     has_more: hasMore,
     cursor: hasMore ? String(page[page.length - 1].revision) : null,
   };

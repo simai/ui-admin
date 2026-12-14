@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
   "id": "smart.admin-shell",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "title": "Admin shell",
-  "summary": "The frame of an admin screen: the alert bar over everything, the admin menu's column, the page head and the content; the document scrolls, the bar, the menu and on a phone a slim top line stay; the skip link first, the menu's room held before it draws, list or reading width.",
+  "summary": "The frame of an admin screen: the alert bar over everything, the admin menu's column, the page head and the content; the document does not scroll: the bar, the menu and on a phone a slim top line are fixed parts and only the work area scrolls, with its own bounce; the skip link first, the menu's room held before it draws, list or reading width.",
   "kind": "smart",
   "reuse_mode": "whole",
   "lifecycle": "experimental",
@@ -292,6 +292,14 @@
         "changes": [
           "On a wide screen a page head with crumbs stands its crumbs row on one d4 line with the menu's top row (a look). Nothing to change for a host."
         ]
+      },
+      {
+        "from": "1.1.1",
+        "to": "1.2.0",
+        "changes": [
+          "The document no longer scrolls around the shell: the work area (main) is the scroll box. A page that listened to the window's scroll or set the document's scroll position listens to and scrolls the work area instead; a shell inside a box of its own gets block-size: 100% on .sf-admin-shell from the page.",
+          "--sf-admin-shell-stick is 0: a data head sticking at inset-block-start: var(--sf-admin-shell-stick) sticks at the work area's top. Nothing else to change for a host."
+        ]
       }
     ]
   },
@@ -301,7 +309,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/admin-shell/index.js",
-        "sha256": "03d1947bed7bb1e94a22eda3249e20680811db4a9188ec16932a3ad6af49e26a"
+        "sha256": "17991af5deee385a75e031f01930016e3d84fbef6346cb863daf61b5d2457753"
       },
       {
         "path": "src/smart/admin-shell/js/templates/default.js",
@@ -309,11 +317,11 @@
       },
       {
         "path": "src/smart/admin-shell/js/templates/default.css",
-        "sha256": "c8b2d8a8888d0f494a896ecd08baee9d925d6b861fbbb00927dd21fd89b3587c"
+        "sha256": "1be5cb0f7f1c785d46a296404b904d7e678bf03699adfac190f665fbbff8533d"
       },
       {
         "path": "src/smart/admin-shell/component.json",
-        "sha256": "31c2173a8a589d25b6bf5291b1697a8326cc1b71b418ae5242af8a435966fc7f"
+        "sha256": "1f2ea5554a0f52db223f3841378a0f5f6a8562f9e4f145228d9cbf64506ebc71"
       },
       {
         "path": "src/smart/admin-shell/lang/en.json",
@@ -329,7 +337,7 @@
   "ai_guidance": {
     "use_when": "Use sf-admin-shell once per admin screen around sf-alert-bar (slot bar), sf-admin-menu (slot menu), sf-header-page (slot head) and the content.",
     "do_not": [
-      "Do not give the work area its own scroll box: the document scrolls",
+      "Do not make the document scroll around the shell or put sticky parts over the work area: the work area is the one scroll box",
       "Do not draw a second skip link or a second main landmark",
       "Do not put the bell or the activity indicator in the content: on a phone they go to slot top-end"
     ],

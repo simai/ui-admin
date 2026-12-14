@@ -9,9 +9,9 @@
   },
   "package_source": {
     "repository": "simai/ui-admin",
-    "revision": "cd3345a160f211ef7ba40856d4b4fd8fe223605b",
+    "revision": "77f637ed3af1455e980a3e1d8666a23602b7d9a4",
     "path": "package",
-    "tree": "6631c87c20ef61bb98643208472f14b04f78b97a"
+    "tree": "4d8db4210a7cce31af58d728a8a55f14cd8beed0"
   },
   "licence": {
     "ref": "PolyForm-Small-Business-1.0.0 OR PolyForm-Noncommercial-1.0.0 OR LicenseRef-SIMAI-Commercial"
@@ -19,9 +19,9 @@
   "framework": {
     "source": {
       "repository": "simai/ui-source",
-      "revision": "397ac67a77a76cb9da97fbc444803bfc740e0599"
+      "revision": "a8449c5d87a5b0ee6d858ce32c3e1fbe3fa54fa6"
     },
-    "release": "ui-23a7f858ed53",
+    "release": "ui-56abd2750024",
     "runtime": {
       "abi": 1,
       "modules": {
@@ -67,16 +67,16 @@
   },
   "builder": {
     "repository": "simai/ui-builder",
-    "revision": "58fc73027f3b40a9f6fcc82f67e89542e4f1fb05",
+    "revision": "8f1692db2b68c023b666cc42254f17533cc8c76c",
     "clean": true
   },
   "node": "v24.21.0",
   "output": {
     "runtime_path": "smart",
     "files_count": 161,
-    "manifest_sha256": "6e062669ccf1a0b1bbd5b5614c9fac277dab5857b6022eb7f42f2706d2abf172",
+    "manifest_sha256": "ae833fe3b775ef5b0a24f2dde15d3beaa8551371ab43a60a2c61f804139c4ab4",
     "archive": "package-admin.tar",
-    "archive_sha256": "b0bb61da112155166d1ca98260c8247c4c90fd6ce026c8794ad1552dcdb15449",
+    "archive_sha256": "98f58edb481dd8618b40f4a980fc0e3178ed93cb6c5d9d055d162b340479ce09",
     "archive_format": "ustar; entries sorted; owner 0:0; mtime 0; modes 0755/0644"
   },
   "required_files": [
@@ -97,8 +97,8 @@
     },
     {
       "path": "smart/admin-menu/js/admin-menu.js",
-      "sha256": "35318a2936d3823b1c5103a39dfd9f56150caee2882d580f14105e26453ebf0d",
-      "size": 484954
+      "sha256": "5fd91b40868f10f1097576c2323baffeae2a02a12fdeb195642101697cf4e687",
+      "size": 501064
     },
     {
       "path": "smart/admin-menu/css/admin-menu.css",
@@ -117,13 +117,13 @@
     },
     {
       "path": "smart/admin-shell/js/admin-shell.js",
-      "sha256": "fbe6072b4d08965c9a959b4e44021a6c028d227141dc7001490bc882e1f5821a",
-      "size": 38676
+      "sha256": "a549ecaff3c698c45ae5f99d9b7233888e86759a56a1f13ffa8fc2d9e1c43af4",
+      "size": 41671
     },
     {
       "path": "smart/admin-shell/css/admin-shell.css",
-      "sha256": "99e66d9e8dde16aa4786180f1fa31a1eed050ec37e07fba9be903e1165647af4",
-      "size": 11862
+      "sha256": "2514a52b30bbd2d199f9113e7e83f2fdb9315fea39bd27c920932a779d911844",
+      "size": 14482
     }
   ],
   "inventory": {
@@ -198,20 +198,20 @@
   },
   "package_reference": {
     "path": "distr/core/contracts/packages/admin.package.json",
-    "release": "ui-23a7f858ed53",
+    "release": "ui-56abd2750024",
     "status": "set-passport"
   },
   "set": {
     "id": "admin",
     "passport": "set.json",
-    "sha256": "994314edeb060423b77aa3af0db65767e3b6dc62ad76bf411c55fd6134079cce",
+    "sha256": "d68789f6c10a63ddeaa94b496fb13dac76ab28b507c1bcb3faa6dd02c43d39af",
     "api": null,
     "families": [
       "admin"
     ],
     "framework": {
       "core_runtime": ">=1.67.0",
-      "source_revision": "397ac67a77a76cb9da97fbc444803bfc740e0599"
+      "source_revision": "a8449c5d87a5b0ee6d858ce32c3e1fbe3fa54fa6"
     },
     "requires_sets": [],
     "registry": {
@@ -222,7 +222,7 @@
   "files": [
     {
       "path": "set.json",
-      "sha256": "994314edeb060423b77aa3af0db65767e3b6dc62ad76bf411c55fd6134079cce",
+      "sha256": "d68789f6c10a63ddeaa94b496fb13dac76ab28b507c1bcb3faa6dd02c43d39af",
       "size": 2116
     },
     {
@@ -457,23 +457,23 @@
     },
     {
       "path": "smart/admin-menu/js/admin-menu.js",
-      "sha256": "35318a2936d3823b1c5103a39dfd9f56150caee2882d580f14105e26453ebf0d",
-      "size": 484954
+      "sha256": "5fd91b40868f10f1097576c2323baffeae2a02a12fdeb195642101697cf4e687",
+      "size": 501064
     },
     {
       "path": "smart/admin-menu/js/admin-menu.js.gz",
-      "sha256": "29b58213df127cec509afa448a7ec2e323c969a11969ebd77c340b354760d966",
-      "size": 130906
+      "sha256": "8b575f53e45fe50111eeb200d06bbca3e887b8ee0df8ab5d3d56f054e27b8a18",
+      "size": 135597
     },
     {
       "path": "smart/admin-menu/js/admin-menu.min.js",
-      "sha256": "c1e24264a326bae630e480c584cbecdccd69239fdcfcb1f543419acc965601a8",
-      "size": 216259
+      "sha256": "46818fd4cca5e5b21c8ca6be337771ae639073554d3f16cb177cd2cb43db64ef",
+      "size": 219074
     },
     {
       "path": "smart/admin-menu/js/admin-menu.min.js.gz",
-      "sha256": "725572dc3741df0bee8db505bcbdea41bd0b1bd10eff4f71361921230a38dd0b",
-      "size": 64080
+      "sha256": "67b0314bae925f9417a63a4e1646dbfd4a0880e4330bebd735ac2e8354c63814",
+      "size": 65248
     },
     {
       "path": "smart/admin-menu/lang/ar.json",
@@ -857,33 +857,33 @@
     },
     {
       "path": "smart/admin-shell/component.json",
-      "sha256": "31c2173a8a589d25b6bf5291b1697a8326cc1b71b418ae5242af8a435966fc7f",
-      "size": 14875
+      "sha256": "1f2ea5554a0f52db223f3841378a0f5f6a8562f9e4f145228d9cbf64506ebc71",
+      "size": 17333
     },
     {
       "path": "smart/admin-shell/component.json.gz",
-      "sha256": "1f88db6cc9edeb73ca5e11b1c8dd4f5bc6f91f90fa418d9ec93e35d3ba7918d6",
-      "size": 5075
+      "sha256": "b617d4ae1c7c2d4042c1e7265c88002dae728e2fc13d4cbfcc7a93d8c067947f",
+      "size": 5790
     },
     {
       "path": "smart/admin-shell/css/admin-shell.css",
-      "sha256": "99e66d9e8dde16aa4786180f1fa31a1eed050ec37e07fba9be903e1165647af4",
-      "size": 11862
+      "sha256": "2514a52b30bbd2d199f9113e7e83f2fdb9315fea39bd27c920932a779d911844",
+      "size": 14482
     },
     {
       "path": "smart/admin-shell/css/admin-shell.css.gz",
-      "sha256": "0d99015d4ac07d02a2cf12539bc6e48989e5e707de8c0527f6fcc1fb70120e70",
-      "size": 2954
+      "sha256": "5192b8eb1ecda6432695bd883ec07f51932a1847b4ae0d08fdabb5a09c168bf0",
+      "size": 3816
     },
     {
       "path": "smart/admin-shell/css/admin-shell.min.css",
-      "sha256": "27db3db8ff937566747a66e4d45b26b66c6994888f16c70a83aa16b9fcbf57ab",
-      "size": 6984
+      "sha256": "9c5bd67a6cf9e36ced5e4dc2248277977abe43ee16231f6d47b564227b807c63",
+      "size": 7467
     },
     {
       "path": "smart/admin-shell/css/admin-shell.min.css.gz",
-      "sha256": "24d0f0b57cef258d33657f6f0f5eda9902826b32586d03094a3c31971b9db201",
-      "size": 1474
+      "sha256": "b3155d08f67b6ca66ee34002a88c78d707a8bfa72d4ec03412441cfeb727acad",
+      "size": 1582
     },
     {
       "path": "smart/admin-shell/examples.json",
@@ -897,23 +897,23 @@
     },
     {
       "path": "smart/admin-shell/js/admin-shell.js",
-      "sha256": "fbe6072b4d08965c9a959b4e44021a6c028d227141dc7001490bc882e1f5821a",
-      "size": 38676
+      "sha256": "a549ecaff3c698c45ae5f99d9b7233888e86759a56a1f13ffa8fc2d9e1c43af4",
+      "size": 41671
     },
     {
       "path": "smart/admin-shell/js/admin-shell.js.gz",
-      "sha256": "bcf15ad46ade68def1ea5c475a3deacf43e67a2f5f04f817762784e93c46d702",
-      "size": 10525
+      "sha256": "ab47420a2ed7c07d79cb8cf2574f0b5ff636c9e1a879fa3e313611995f1240b4",
+      "size": 11465
     },
     {
       "path": "smart/admin-shell/js/admin-shell.min.js",
-      "sha256": "1eb393494c30cdaa53f3f0d4cb651b4cf69a48e0f7fe0671ef693b787c92d9b6",
-      "size": 14892
+      "sha256": "beb4c0cdb81b7fe5d641cba101262bc7c3ce07fd3c854793a3b0dcebac3bed62",
+      "size": 15866
     },
     {
       "path": "smart/admin-shell/js/admin-shell.min.js.gz",
-      "sha256": "7fbc4fed3e22f1eb7883eb72c94e251a813a5b41a2862497bd9bd76177d69ff0",
-      "size": 5110
+      "sha256": "f024f14708250d48b3b3c2f330ab1edb9ef2fc4b66fd15586a4e9b291b436244",
+      "size": 5478
     },
     {
       "path": "smart/admin-shell/lang/en.json",
@@ -947,43 +947,43 @@
     },
     {
       "path": "smart/admin-shell/smart.manifest.json",
-      "sha256": "d2e0e6a6c412585ca2279050303bdeb0cf6daa01294c772f1d3d30b513c1cf54",
-      "size": 10891
+      "sha256": "84ed26b33147205c863581d5e8c6396aa9dc31c368e6174631e4dfd8baccf433",
+      "size": 11612
     },
     {
       "path": "smart/admin-shell/smart.manifest.json.gz",
-      "sha256": "395cd0f0e5a36b549f21ca14b3e4d9715f39da6a2831bd3ba8098f64eceb8139",
-      "size": 3633
+      "sha256": "b09bc044d4e7ad1efc48db6f853f038385d7e8105f9c3df2caeecbc2547cf8c5",
+      "size": 3862
     },
     {
       "path": "smart/admin-shell/static/default/no-menu.html",
-      "sha256": "f8cf15384080d7eeb4ea20c1ef268fac6064473bad57e96bada5418f1d91e79f",
-      "size": 1425
+      "sha256": "924593e0c6611957e8339e4f9770aaf1ef205bcb91ec952c904c82642258a483",
+      "size": 1360
     },
     {
       "path": "smart/admin-shell/static/default/no-menu.html.gz",
-      "sha256": "fbb8d7074a9ac959247e9aa49a4443a83c1d395f240e748ef97c7873f18f0a99",
-      "size": 623
+      "sha256": "7b9c46369ab9baea67580b968c7acf44481c63e00a4c0667dae95d6e662f5473",
+      "size": 604
     },
     {
       "path": "smart/admin-shell/static/default/read.html",
-      "sha256": "bd5bc702363491403181c7d6d941156298875acdba60b924b1f52d4defac68da",
-      "size": 4053
+      "sha256": "b103c73d64e22253047df79cdec98f6775bd62d5b83951814dfbf72be911fd53",
+      "size": 3988
     },
     {
       "path": "smart/admin-shell/static/default/read.html.gz",
-      "sha256": "441440771cd3eb0b0562217dea3e713ee1f6e058eb54776af665476da99276da",
-      "size": 1069
+      "sha256": "36766d101cf1b122b73c13d29d54af4ff609f113f57b37e3453353c998f9179d",
+      "size": 1049
     },
     {
       "path": "smart/admin-shell/static/default/reference.html",
-      "sha256": "803fecee1a0f7963a881a25dfc47680257bd947d3a1e1e8e6cfed896705fb345",
-      "size": 4031
+      "sha256": "743cd16728adf2a0c3b7b0d67ba2ee6ab0840207159b0807968c9f089cc82a20",
+      "size": 3966
     },
     {
       "path": "smart/admin-shell/static/default/reference.html.gz",
-      "sha256": "3f6d05964176dd5c68dd3046ea8c5211bb48e1fd3829cf289c7c8add5cbbc1ca",
-      "size": 1053
+      "sha256": "25372840f4d57a6c77522d899da47b72a5c55dd35c9499ed2f89ae9bb5c393f0",
+      "size": 1029
     },
     {
       "path": "smart/admin-shell/static/sheets.json",
@@ -997,13 +997,13 @@
     },
     {
       "path": "smart/admin-shell/template/default.css",
-      "sha256": "f6f84d8ebaed1e63cf2c618d65a3e6354a2d52affe6fcbb516b3b49491273d62",
-      "size": 10455
+      "sha256": "f53f0231787f749eece239cddba68318fd279c7ef8eebb234147c0907ba895e8",
+      "size": 12923
     },
     {
       "path": "smart/admin-shell/template/default.css.gz",
-      "sha256": "3b08e0d859d9cd54b32310510872a62cf88560b54a04cb2743b4d048efdb17bc",
-      "size": 2780
+      "sha256": "ecfac74bc647c28d858be1912713f7611c09d6b885cfd4854d19ac78781e43bd",
+      "size": 3591
     },
     {
       "path": "smart/admin-shell/template/default.js",

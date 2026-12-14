@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.form",
-  "version": "1.16.0",
+  "version": "1.18.0",
   "title": "Form",
   "summary": "A form drawn from field descriptions: the label row, «*», «?», hint and error around each control the Framework's field renderers draw, groups, one column that pairs fields from 44rem, an errors summary with links from two errors, the buttons under the fields with the main one first, a view mode with «Изменить», and apply submit, instant or answer (a questionnaire answered once, read-only with «Отправлено» after it) in one component.",
   "kind": "smart",
@@ -174,7 +174,17 @@
     "additionalProperties": false
   },
   "item_contract": {},
-  "contracts": {},
+  "contracts": {
+    "slots": {
+      "type": "object",
+      "description": "The named slots the consumer fills.",
+      "properties": {
+        "footer-action": {
+          "description": "One more action of the edit footer, at the far end of the row of «Сохранить» and «Отмена»; drawn only while editing under apply submit."
+        }
+      }
+    }
+  },
   "methods": {
     "checkValidity": {
       "summary": "Checks every field it shows and shows every error, as «Сохранить» does but without submit: applied when right, refused {reason: invalid} otherwise (§17.4). Moves no focus",
@@ -508,15 +518,15 @@
     "source_artifacts": [
       {
         "path": "src/smart/form/index.js",
-        "sha256": "60eb66761e5ac4f7a1bb02c93d025410f2e9606424cbf101ba374ab33b73236c"
+        "sha256": "601077c46afa41fdc288525da66013fb11335fd259d7c51944f7f0ba17f708e2"
       },
       {
         "path": "src/smart/form/js/templates/default.js",
-        "sha256": "becad408ee2a962f29bea64e6b9f8148caa4b1d5fe8149418b0a73123e73767f"
+        "sha256": "2e33452518c78f0d93087ea3a15d3a62f6c2bee13f213a6427827552e1475f0d"
       },
       {
         "path": "src/smart/form/js/choice-list.js",
-        "sha256": "4bdf48c783b9de5260e79e9cf1db76f5e35216a9d2ff0df785e1d3df6c21a089"
+        "sha256": "e9a9356a8e325f59a983842828414dab1b8fdacd1ae0d5c2e8a199d98c7aed27"
       },
       {
         "path": "src/smart/form/rule.js",
@@ -524,7 +534,7 @@
       },
       {
         "path": "src/smart/form/docs.md",
-        "sha256": "42194660be54a037046e8fd0ad58e5efa6ac413a3db4eb778230c60cd32ee4a3"
+        "sha256": "a7723a9829448253d5106373b8c7166a45c20b2454d6ecd14428121c02714d45"
       }
     ],
     "generated_runtime": []

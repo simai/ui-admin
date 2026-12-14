@@ -151,7 +151,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/avatar/smart.manifest.json",
-      "manifest_sha256": "f144e0cd421617ba0c26ae63fdfdb4c1cd98edd6f433a0befa0490ce955df528",
+      "manifest_sha256": "507b63078b5717633376b184f793e842057bf693e225a9a9cc49e2b655b2fac0",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -225,7 +225,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/badge/smart.manifest.json",
-      "manifest_sha256": "b971d4fed4cc9f6dd5762e8ebe9422d1e5252745a12c663b48e6701bf8ff80f8",
+      "manifest_sha256": "5d7442479929f8acbdd795e1acd4510b9170908ab54b9bd60eaecfdda8097fea",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -305,7 +305,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/bulk-actions/smart.manifest.json",
-      "manifest_sha256": "b57bf8f5d3cc1cfc187ea2f7a303da5e37a723177f95059191cd543485571c8e",
+      "manifest_sha256": "0f64930bb6bd52edbd2db2b328e19395e151c0807920308e219f3d27384b3287",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -415,7 +415,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/button/smart.manifest.json",
-      "manifest_sha256": "d43e6985575b6e2691137c9609775d7e2f6602e3d1d83ecdcb62751ed14933fe",
+      "manifest_sha256": "a06f15a7de96b37b25d558f60b0c80faf9c352250ee8bbccf88d840c381477b5",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -450,7 +450,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/button-close/smart.manifest.json",
-      "manifest_sha256": "fe4d61705321ec94ac75c1a07d16286a76f529db48357e731a38ee41cf93791a",
+      "manifest_sha256": "4f67b042913bc39c454caf68cb302756a3c1025f545440247e11e31718e720b0",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -487,7 +487,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/button-copy/smart.manifest.json",
-      "manifest_sha256": "ad73cb8a1d3f359477dbe8dec0f06c9137e4151b70b84b640277dabb9ef8ece1",
+      "manifest_sha256": "9e7692b0071d438c6e16e795124a084f59b45445ac8e6c54d4c4a292112e0955",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -529,7 +529,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/button-icon/smart.manifest.json",
-      "manifest_sha256": "c21734f35147518e3c72c7fcaea0bc64a8778c59e69412a7a4a7ed3e48d37c0f",
+      "manifest_sha256": "1164ee059cf1a6e1fd791b1f9577c21b6a93c88f0bd2849377fbb2bd649efbf0",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -643,7 +643,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/confirm/smart.manifest.json",
-      "manifest_sha256": "17b7b75aaa25b0e4d6307cb43c81ff633eddf8ac7b6258792054f5f800fb9177",
+      "manifest_sha256": "18fcae50fa9dadd511c7073cfb24cf4cec54ec0ea5a4369faaff4b028fb0d0a5",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -682,7 +682,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/confirm-change/smart.manifest.json",
-      "manifest_sha256": "32b7d56cd8ba5bcc717dfe7615151850735222a54d7a1dd84df45abd5663cd60",
+      "manifest_sha256": "ab550859a4ffc200fd5dd60ee0c6d98e103173abd1a326e20598ce19c122a4eb",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -809,7 +809,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/drawer/smart.manifest.json",
-      "manifest_sha256": "647cc224067aa09209f90ed3413ebcb915ea79d2784135b33ecc8022ad31e025",
+      "manifest_sha256": "20f6b60289e53e4e4c86b5135b332b49e9e1e20ffa9fce5e9384b983edcbe49d",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -890,7 +890,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/editor-inline/smart.manifest.json",
-      "manifest_sha256": "d6405e9cbb543dcd12bff26094697907bec30661e9bbfe8d6b311a004a783649",
+      "manifest_sha256": "8730ffd0a107a34e32a9843759dfda61b39194f00e1d644c1de8edb5da4daad6",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -931,7 +931,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/editor-overlay/smart.manifest.json",
-      "manifest_sha256": "0b1402170d825d3ecb907cfb08b8edce2716ea145afd4a88e6fb37407de520b4",
+      "manifest_sha256": "ce8d7162d656a4b932e7e9ce838cceb6b23436cefe59a10fa7b16239e8400956",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -972,7 +972,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/empty-state/smart.manifest.json",
-      "manifest_sha256": "17031c3ed86802ca510813494db0beffe2e01ccc3c161b48e40ceeae1434735a",
+      "manifest_sha256": "6b3dd06803a62721cf0e511ea74ca89fedccd8ab8829e22bee93a453a5cfca58",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -1015,7 +1015,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/file-download/smart.manifest.json",
-      "manifest_sha256": "4aa7ce096823712405281ba3eee66f25d2449134c3303c626289de6eb7b212dd",
+      "manifest_sha256": "8de96749193583eaff17e8f6e7eb7eb5f8610bd4dded139ea3a9ff8e9e28d3e4",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -1057,7 +1057,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/file-preview/smart.manifest.json",
-      "manifest_sha256": "0765e5808c79db73e2f1ec995e41e72de3aae20f80c605feae6156f4214cdc2a",
+      "manifest_sha256": "a696fec49cdad908e91d62a7afe7b9a41643d81d9e24f809ce420ff473ac7ec6",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -1136,7 +1136,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/form/smart.manifest.json",
-      "manifest_sha256": "8628a092c5b771e43fe1fde63d9384960fa0e61c7ede76a94323157b5a0cf2e3",
+      "manifest_sha256": "b801dfa3874bd6c88f27273bc04dcafcb33ec3407acb246dcd48edecc8af3586",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -1167,7 +1167,8 @@
           "component.checkbox",
           "component.figure",
           "smart.button-close",
-          "smart.button-icon"
+          "smart.button-icon",
+          "smart.empty-state"
         ]
       },
       "contract_schema": {
@@ -1179,7 +1180,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/gallery/smart.manifest.json",
-      "manifest_sha256": "f61171e8ea94a599b5045be60b25610301e726be383a24e68393fb79337a58ec",
+      "manifest_sha256": "2eb5455e2a37a62228e224a76ec7823b5d215c54b77e0dc3c864722c373b3949",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -1297,7 +1298,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/help-mark/smart.manifest.json",
-      "manifest_sha256": "6e08f205b748975473972e07c38883aeff5959553d82f0b80ffd4fa9a7032c38",
+      "manifest_sha256": "2aead2a91c9275d8ea0d695da9007855f143c414c68b49566c93c32647abf413",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -1426,7 +1427,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/input/smart.manifest.json",
-      "manifest_sha256": "9dc2eb7e6b6c624cb8ac3b96156a1958cca69de5fa2710523ca2cfd8ce0da9de",
+      "manifest_sha256": "019d782a33a42f89dbb9f55c82233ef62ce485c0cf342aac817d8d53ac9c0a7d",
       "reuse_mode": "both",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -1473,7 +1474,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/input-choice/smart.manifest.json",
-      "manifest_sha256": "4c431337fa451770e3d793285c0ae78f855ee1b51e1ff230c13cf418a753daaa",
+      "manifest_sha256": "a73c57ee770cb5182176db8add2f19c91471f60130523244b89645cc336504ad",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -1580,7 +1581,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/input-color/smart.manifest.json",
-      "manifest_sha256": "3e319fe6343b55ce7e3a80738e86474d65d359a4095e75d8b5796e22e273ef80",
+      "manifest_sha256": "58515f41197adc4741777befaccda0b3103969c428395d112f60b2f429158ff2",
       "reuse_mode": "both",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -1661,7 +1662,7 @@
       "kind": "composite",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/input-date/smart.manifest.json",
-      "manifest_sha256": "e3afc6107d8031b728e2476759b7f0dead500ce72d9f7b7fd056c7d596e760b7",
+      "manifest_sha256": "52fa9d4d6a8e76042f183cb9cc5c8cd4370a317211fbdcd61f64f91e3f98317e",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -1711,7 +1712,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/input-image/smart.manifest.json",
-      "manifest_sha256": "8736a6a67eafb23af0b9f651b4cb1e734279b2f51c9c07bd0ea30b78c188234d",
+      "manifest_sha256": "739e65ac43f34a933616243fe65734d369a4b5ffe46d9dee74dc96aeece6b6ce",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -1764,7 +1765,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/input-lookup/smart.manifest.json",
-      "manifest_sha256": "120c5af2f8511bc280a571f6adf0709bb1703500dfe2214dc30401e902edd87a",
+      "manifest_sha256": "43f367f9095cae84329b4c0c8bf2ed798e921a50bc51b651244f162cd6cd615a",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -1811,7 +1812,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/input-quantity/smart.manifest.json",
-      "manifest_sha256": "5bd91f737ecbbb5946f74ffd7bb1d84e15cc98d0fccdb9c4d90aec29f6c76904",
+      "manifest_sha256": "a8a23576e75e2590a2aba2c5150c011fb1fdc8ed5548358a0ac605545f2c1865",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -1861,7 +1862,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/input-rich/smart.manifest.json",
-      "manifest_sha256": "f4beb41300437edac8d84ce0d7218f04269034f570d5a4b06d5aca544b276069",
+      "manifest_sha256": "6822d79388ed1729083dae90a945fcd399c3ebf8285e79df8c32dcd090c90355",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -1951,13 +1952,13 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/language/smart.manifest.json",
-      "manifest_sha256": "1b790f0eeeb5ef1f522df79222635bec3601d9bff09ff2630e84708f4391ca3b",
+      "manifest_sha256": "60c21b42149429b48641cc92b2dc4c891eee7bcf53ed136c904002a376d543de",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
         "ui_smart_revision": "0000000000000000000000000000000000000000"
       },
-      "summary": "The site's language picker. From two languages a button with the translate glyph, the current code and expand_more («RU ▾», one width whatever is chosen) opens a menu at the C32 panel width, each row the name in itself and its name in the page's language beside it; eight and more the same menu with search, on a phone a sheet at the bottom. A settings page can write mode=\"inline\" for a segmented switch (the arrows move, Enter chooses), a form mode=\"field\" for a dropdown field with its label; an app menu takes SfLanguage.menuEntry() for its «Язык» row. A language without this page stays, marked «нет перевода — откроется главная». One language draws nothing. A choice is a cancellable change; then the element follows the language's href or applies the language to the page (SF.language.use, lang and dir on <html>).",
+      "summary": "The site's language picker. From two languages a button with the translate glyph, the current code and expand_more («RU ▾», one width whatever is chosen) opens a menu as wide as its rows (C449), each row the name in itself and its name in the page's language beside it; eight and more the same menu with search, on a phone a sheet at the bottom. A settings page can write mode=\"inline\" for a segmented switch (the arrows move, Enter chooses), a form mode=\"field\" for a dropdown field with its label; an app menu takes SfLanguage.menuEntry() for its «Язык» row. A language without this page stays, marked «нет перевода — откроется главная». One language draws nothing. published=\"en ru\" with href=\"/{slug}/{path}\" is the switcher of localization standard §6: the registry's order and names, each menu row a real link to this page in that language (hreflang, aria-current on the current one). A choice is a cancellable change; then the element follows the language's href or applies the language to the page (SF.language.use, lang and dir on <html>).",
       "tags": [
         "language",
         "locale",
@@ -2008,7 +2009,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/list/smart.manifest.json",
-      "manifest_sha256": "adbdfd566755f55a90914f3a719acac40ea85dfdd001d2970c95c4632be11d23",
+      "manifest_sha256": "96a277a6d33bff9a11a8ff32478ef725c5f7eb0bd581774978deea35def776a0",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2098,7 +2099,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/list-description/smart.manifest.json",
-      "manifest_sha256": "196c85f0cdd6e27f40c9e071177b51e760f995a42da766ed34151f1d3d98ce3b",
+      "manifest_sha256": "9a5fb97486c24da2a403eae44ca460b496fc01505bd065fc7425b85c5cb7b65a",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2143,7 +2144,7 @@
       "kind": "composite",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/list-feed/smart.manifest.json",
-      "manifest_sha256": "cc4f45a92637079cb2fafbb514a6e1326605fba457fb352112582afabb05cd7b",
+      "manifest_sha256": "8c93609e1a7e58c1566062f0e3353684385800453693973d34fd1b83d6fbe0c8",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2190,7 +2191,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/list-item/smart.manifest.json",
-      "manifest_sha256": "d49d498b7ef15bc690adcb97ddad2312fef84a890ee4963bdf2986b0ef757bdc",
+      "manifest_sha256": "f8ef678124057d1ffb646a851766a7308650d0124f475997b8ca090f5088c8a4",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2232,7 +2233,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/list-timeline/smart.manifest.json",
-      "manifest_sha256": "c31fd0f41f13b486830985d8c8c1ae4feece0c4f380695986debff5e99d7c8b7",
+      "manifest_sha256": "acb5a583bdd95a179ec271abad08fe78de0db578bd83c34e03b9beb1ef17c403",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2270,6 +2271,7 @@
           "component.icon-buttons",
           "component.icons",
           "component.menu",
+          "smart.empty-state",
           "smart.input"
         ]
       },
@@ -2282,7 +2284,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/menu/smart.manifest.json",
-      "manifest_sha256": "4ca9898a1c901eb39b7af9251de6f7a6a563553b7e01a3c353dfcff15fcc9e29",
+      "manifest_sha256": "2da47a6fcafaab070a41a74c853ec52241dbb9935468621c411c4cfebde36fa6",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2327,7 +2329,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/menu-context/smart.manifest.json",
-      "manifest_sha256": "339a8d3e32b0311d3ae8df18e87c827c211df00417fbb764d84aad00cb6fa908",
+      "manifest_sha256": "9e1c519695341475bbead70b6a7b9588ac51b6c3a93e6b4dea503a667d36d36a",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2364,7 +2366,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/modal/smart.manifest.json",
-      "manifest_sha256": "9eb684f0c0061d48ea04ebf07fcc9dd8504af031fce43f5935109e2efebf536e",
+      "manifest_sha256": "b899e8589fee380d1d731717e3fc4b9056936d0cac2668cc0a4a0f7d7b1e5cd4",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2440,6 +2442,7 @@
           "smart.button-icon",
           "smart.checkbox",
           "smart.dropdown",
+          "smart.empty-state",
           "smart.icon",
           "smart.input",
           "smart.list-item",
@@ -2457,7 +2460,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/pagination/smart.manifest.json",
-      "manifest_sha256": "18cbc10fed27abde840bc723aa07c69cc899487a8c163ec96ba30d129c8d69aa",
+      "manifest_sha256": "01b9d95ecf2531711b93273131311bd6152436133d8e8ae627c063a599a46610",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2489,7 +2492,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/popover/smart.manifest.json",
-      "manifest_sha256": "90f0c3091d1ee293df2880666f058f90a276a2c3297cc834853738fb28b81233",
+      "manifest_sha256": "383f6acf0893df634f52df01523d59a327327fd24f31d73c1c2dbcd1c2b281ff",
       "reuse_mode": "both",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2531,7 +2534,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/profile-picker/smart.manifest.json",
-      "manifest_sha256": "2ed5ccadccb2a963955d8457451947b5d7a3e09b37339974c57d98840e0009ce",
+      "manifest_sha256": "9c700a37d06f738e695be1eb0bfad1e8b56a5727e6eb7e026b5f46f7cf03d169",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2570,7 +2573,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/progress-bar/smart.manifest.json",
-      "manifest_sha256": "915f44674170adefe503ce94437bf8962ca7dbc846bfe5040ee11d3690b4a705",
+      "manifest_sha256": "9ca939910e1329898168882fa39c856e1ae8a75d748130e2e0232c9b7533ae5d",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2609,7 +2612,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/progress-ring/smart.manifest.json",
-      "manifest_sha256": "92106bbb5c48d1467bcee7f4ff6e7a5e3c9e9345b8e29aeaafe42de8aeea217b",
+      "manifest_sha256": "50a0255065af3aeb08f9b21b914262188757ec1008dfbee918d0ca800c043176",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2700,7 +2703,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/progress-scale/smart.manifest.json",
-      "manifest_sha256": "c018198d9c5a7755d3c27e127aefb1e4312018f4bae4b8692089ee5ae12fd35f",
+      "manifest_sha256": "2aec472ca36a437cb5d8f6296e83199cffee01f22f1eb7c69a62c811c799431f",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2809,7 +2812,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/resizer/smart.manifest.json",
-      "manifest_sha256": "c61808073780bffbfa21e047c5f9af4dbd84c8bd4834c8bfbfe3d20d420f4610",
+      "manifest_sha256": "fcc9ebffb63ea6da6ed6f1ff5a1cd51059f5a9ff5e0a805119208b378c4f5cd3",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2860,7 +2863,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/search/smart.manifest.json",
-      "manifest_sha256": "2dd453f5bf28947063aff81840004f7b63e7ff554476c3a5294f7ae077ec3385",
+      "manifest_sha256": "40520c85aadb832271330a0944be65a00dddbd7c6a01d294c9bb3b155a282bd4",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2904,7 +2907,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/segmented/smart.manifest.json",
-      "manifest_sha256": "e05b1bef75c32534f269ee33f73bfcc95a292a618c2f6fa1a3b5e136c350ea13",
+      "manifest_sha256": "17db0b7b98c4b2908ace7919c2355d12e352f338c29c2e913514b119f79af439",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2948,7 +2951,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/settings/smart.manifest.json",
-      "manifest_sha256": "80598b0e8c26df19dc5bdfc2266567eb9b72dac24d2d255bd18f4c5b38ded70a",
+      "manifest_sha256": "073297433aff59596435d0d7dcb06b5f55bb02cf6fdbe5aacf39699beabd42b7",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -3060,7 +3063,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/slider-range/smart.manifest.json",
-      "manifest_sha256": "dd557c71a557e399cb71205decb3a0258fee5effdffcbf720026389b3cb68324",
+      "manifest_sha256": "5c58cbbd63e71b7869034728e86228dc254d3b4d93e53066bc785c983e58e390",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -3261,7 +3264,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/tabs/smart.manifest.json",
-      "manifest_sha256": "8f7421e2b9efbbb79561d1f8dcbe7d8c1b1e2db1a414fb961f724061891a1905",
+      "manifest_sha256": "66905dee6104a22c71db3947e0574719618c4f9fde4dd65e66ae69308905f734",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -3304,7 +3307,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/tag/smart.manifest.json",
-      "manifest_sha256": "32468c6fd76f8417c2501a7a4756876a3421ec59a0cfcb3ba3212f261ff75f57",
+      "manifest_sha256": "e807413875dc22cdefd4228ab865a208232f7e0bea0bfd7ef87305684f5c8073",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -3342,7 +3345,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/tag-group/smart.manifest.json",
-      "manifest_sha256": "e4408dc02f1b3fd7f3f8b7ea34a3af45d5372a8d6a08862ab9c78d58cc71bb2f",
+      "manifest_sha256": "42521b808915fdcfb3d1212331805af5e5445ecaf51fba749d91b650d0883368",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -3386,7 +3389,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/theme-generator/smart.manifest.json",
-      "manifest_sha256": "0c4b3a8fd51dc24d8643a8bcb02c5ba633f4dc20e335591f35b75a0d8758a764",
+      "manifest_sha256": "8910f553dc602e4a38d02304d41bf4b08583995ca0ace1333dc76d5b188bc6f6",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -3511,7 +3514,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/toast/smart.manifest.json",
-      "manifest_sha256": "125de036b969643b0c579847b4f621ad392e55d1ae7e53a9bf368d764589f7df",
+      "manifest_sha256": "3ea5422d0c423010795721594dc7d78b398c46b32586b248e19d269581a7b80e",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -3547,7 +3550,7 @@
       "kind": "smart",
       "lifecycle": "released",
       "manifest_path": "src/smart/tooltip/smart.manifest.json",
-      "manifest_sha256": "0897eabc46962b3031961d20d467a0ece521be5fa3848318895de125200f0492",
+      "manifest_sha256": "4b504063ca022c3522f3f0f30dedac2265aa70299af64b3c46607760582250db",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -3578,6 +3581,7 @@
           "component.tooltip",
           "component.tree",
           "component.tree-item",
+          "smart.empty-state",
           "smart.tree-item"
         ]
       },
@@ -3590,7 +3594,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/tree/smart.manifest.json",
-      "manifest_sha256": "cee59b10b3cf6280618401801a9e0a4b096b2f29ee2c579ff2b2f29a08d10c90",
+      "manifest_sha256": "9e76d75861b0479f444d28723c1186df65a5614f4d7631043475c992b316f129",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -3628,7 +3632,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/tree-item/smart.manifest.json",
-      "manifest_sha256": "169a201a2df62acd89ac3644f4f41c16f26bea03616a142d82d3727207b7f8f7",
+      "manifest_sha256": "c52bbc3a4e853ad3615ca19b18b488884e69514434e3198b1d5718c196d375ef",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -3711,7 +3715,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/wizard-step/smart.manifest.json",
-      "manifest_sha256": "66377e30a4552f8cd1713727e4c14b4e8ab44713f7843457b224febc4f65a0a1",
+      "manifest_sha256": "c835064c43653fe6a44f2f1e0ac06f763e16a9365c8450c59804abd0c381cfdd",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",

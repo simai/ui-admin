@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.file-preview",
-  "version": "1.5.6",
+  "version": "1.6.1",
   "title": "File Preview",
   "summary": "Accessible Smart projection of the ordinary File Preview row.",
   "kind": "smart",
@@ -491,11 +491,11 @@
     "source_artifacts": [
       {
         "path": "src/smart/file-preview/index.js",
-        "sha256": "d2d73e912b9c5084f158928d6a82a7570b98424afae408574aed3c93149c7611"
+        "sha256": "612cc5d0caf0ac8d124e425052d607f0a16afc4ab98ddecdcc317979e6a2701b"
       },
       {
         "path": "src/smart/file-preview/js/templates/default.js",
-        "sha256": "f5a206a3adc765e535ce27508033a5b18fb45a9fc59cc8485f75765fb0856a55"
+        "sha256": "569de21a75d2329328917c1fbcda45d637b725987ac824546ff930864b3ee47c"
       }
     ],
     "generated_runtime": []

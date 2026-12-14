@@ -1,24 +1,24 @@
 {
   "schemaVersion": 1,
-  "compatibilityId": "ui-23a7f858ed53",
-  "pairIdentitySha256": "0ebf9a187fa664d8b8c75617bb4209f2c3e74e22df8ccb6df37127eeb05c8da3",
+  "compatibilityId": "ui-56abd2750024",
+  "pairIdentitySha256": "fba11938b829f07f7700305a77db55b991b478f4aaa4bf7b889eb5a769035b72",
   "contractSha256": "f6f01dda6a160d20a44f2ff9e739402a9395276344ce82ddae4176424a025d26",
   "core": {
     "repository": "../ui",
-    "commit": "23a7f858ed53bfdbf42a7a187dc97ccd15d61de0",
+    "commit": "56abd275002491fc84275ecf3e7822abb039a56b",
     "sourceDir": "distr",
     "requiredFiles": [
       {
         "path": "core/css/core.css",
-        "sha256": "f5df9aefbe6b0b9f445e57b0b69a5d8b45b2ec80d7f6340db23bc3bc18366b14"
+        "sha256": "b479b6aca75ee20a4c62a4973d733eb1a7fcf611c1e97fe23cad0d6f434c56eb"
       },
       {
         "path": "core/js/core.js",
-        "sha256": "fba42025a7da3da97feb315a2665a397ce85f61e1a80493389333afb4216dd2b"
+        "sha256": "e300546dd4bcc7ab67379aa950fbf47e227aec940a3b3e521cf9fc978c39e095"
       },
       {
         "path": "core/js/core-loader.js",
-        "sha256": "c023196ce29e73e127de89baf0519d9118fe056680eb7fc114838a828fc32b3e"
+        "sha256": "41760bf5b2fe20b718748202e0652194c005b81a3c0770b389057ca13194ccec"
       },
       {
         "path": "core/contracts/adaptive-sizing.v1.json",
@@ -30,19 +30,19 @@
       },
       {
         "path": "component/admin-menu/js/admin-menu.js",
-        "sha256": "6ebf0fc939fa8ed850538c9ceef0ff0e66b63c93f3c9d394905e062ee3a0592d"
+        "sha256": "bd13d612a4de940c3d690f885c095b47f5193d6d8682ba5148b7b1af7b913a59"
       }
     ]
   },
   "smart": {
     "repository": "../ui",
-    "commit": "23a7f858ed53bfdbf42a7a187dc97ccd15d61de0",
+    "commit": "56abd275002491fc84275ecf3e7822abb039a56b",
     "sourceDir": "distr/smart",
     "targetDir": "smart",
     "requiredFiles": [
       {
         "path": "button-icon/smart.manifest.json",
-        "sha256": "c21734f35147518e3c72c7fcaea0bc64a8778c59e69412a7a4a7ed3e48d37c0f"
+        "sha256": "1164ee059cf1a6e1fd791b1f9577c21b6a93c88f0bd2849377fbb2bd649efbf0"
       },
       {
         "path": "icon-buttons/js/icon-buttons.js",
@@ -50,7 +50,7 @@
       },
       {
         "path": "field-renderers/js/field-renderers.js",
-        "sha256": "555e1fe6e8e5a0c85a9a48639e0a10e22935fbbf8508287671a981668b0c7739"
+        "sha256": "ed02c049dfa8289e3d37886ef36aa614dca63658becbc2ba9ec4cc32f6a4bc04"
       }
     ]
   }

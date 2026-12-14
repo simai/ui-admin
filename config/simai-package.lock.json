@@ -3,13 +3,13 @@
   "package": "pro",
   "source": {
     "repository": "simai/ui-pro",
-    "revision": "87d8a03db9fb2d5fdd1b065802e3b71b2021fdf3",
+    "revision": "e8a7368811bb1a024b545facc98f14f73b3a7750",
     "path": "components",
-    "tree": "27e24b3633f32efc563d8ef8e32ed402346769c4"
+    "tree": "5f0f7e5b37231edc5a08b7beef07249871cf06a1"
   },
   "builder": {
     "repository": "simai/ui-builder",
-    "revision": "58fc73027f3b40a9f6fcc82f67e89542e4f1fb05"
+    "revision": "8f1692db2b68c023b666cc42254f17533cc8c76c"
   },
   "smart": {
     "targetDir": "",
@@ -20,7 +20,7 @@
       },
       {
         "path": "chat-composer/js/chat-composer.js",
-        "sha256": "6d95068d7005a97db2fab02c243d54fd2a7c6dd3a4e662ea8df7c68512c66c5b"
+        "sha256": "ffb28e8d707e715470a4eb6b71caee9527d8ff5680384c2aa2defa1890a3e887"
       },
       {
         "path": "chat-composer/css/chat-composer.css",
@@ -28,7 +28,7 @@
       },
       {
         "path": "chat-interlocutor/js/chat-interlocutor.js",
-        "sha256": "0fa2648baa8879555e34feec273340232fc66637db0d7e6a596caea15cc8032c"
+        "sha256": "7c3b0e07317a2ed23c7928f1401b706153417159080b6f9880c82008595370e2"
       },
       {
         "path": "chat-interlocutor/css/chat-interlocutor.css",
@@ -36,7 +36,7 @@
       },
       {
         "path": "chat-message/js/chat-message.js",
-        "sha256": "80623bc2fca318d7a80c5719839f6cd7e6c3f69d18f7004fa64de282d736e370"
+        "sha256": "37201c79706e6ec6e58bc85c7311fd5d985de1049d50a8a42c3c255b8765ce2f"
       },
       {
         "path": "chat-message/css/chat-message.css",
@@ -44,7 +44,7 @@
       },
       {
         "path": "chat-threads/js/chat-threads.js",
-        "sha256": "7e8f86daf85bce4686e1699f87c11dbaf8120315673864bcf642760f5121c3c4"
+        "sha256": "a6f17a1fb6db19be6d4bcb738bd43f83561136bee65f60dcd6dc6f2b95b91d6f"
       },
       {
         "path": "chat-threads/css/chat-threads.css",
@@ -52,7 +52,7 @@
       },
       {
         "path": "chat-window/js/chat-window.js",
-        "sha256": "7e32b0be7596a107e59c86879840a9ee36ca40014310d110bb61b749968173d5"
+        "sha256": "e657b854c8a6fae02e14be1e94c887f6fd68ba0a39ad2fa814c6692cd1cb1a38"
       },
       {
         "path": "chat-window/css/chat-window.css",
@@ -60,7 +60,7 @@
       },
       {
         "path": "editor-content/js/editor-content.js",
-        "sha256": "024e8bda308f776a8342537d1aefb3ad5af79afaced88f9589c8955ae1cf7268"
+        "sha256": "4456b6fb4d7910d11eaf89718b1955d51c6a129e2ab41f8ddfd060ecd9ea90f8"
       },
       {
         "path": "editor-content/css/editor-content.css",
@@ -68,7 +68,7 @@
       },
       {
         "path": "mail-canvas/js/mail-canvas.js",
-        "sha256": "80cb11a9067af31a75c0c14a082ba5b10c7f1b9ffa18e94fb04b522f33a410bd"
+        "sha256": "545777c7a1942d453db9264bf550afe9189172beb51a3250c9c5dd8893412685"
       },
       {
         "path": "mail-canvas/css/mail-canvas.css",
@@ -76,15 +76,15 @@
       },
       {
         "path": "mail-inspector/js/mail-inspector.js",
-        "sha256": "de6e4399333b3d8fce54f6069528a0ef960511b3449c4381545b84fbd6c1867d"
+        "sha256": "882e9c06f88f344954f7952b8d96a78fe1543c7eacc60b175a452dd4b73af01e"
       },
       {
         "path": "mail-inspector/css/mail-inspector.css",
-        "sha256": "2a1e50102d3827599034affe1158e4519c920ea81ec600723b2821a50aa74e63"
+        "sha256": "24d855e8182d4a833ee3dd4b98843617776e8e612ba98ae795bee412b338ad09"
       },
       {
         "path": "mail-letters/js/mail-letters.js",
-        "sha256": "03f0791aa4c8d0ed8d6bed5a859d362030df71efb358ecd04b5e186944e811f4"
+        "sha256": "89dde6a8b3a3559733901412beeb509d9e8588f18dc995156b51a05a4631a14f"
       },
       {
         "path": "mail-letters/css/mail-letters.css",
@@ -100,7 +100,7 @@
       },
       {
         "path": "mail-structure/js/mail-structure.js",
-        "sha256": "da57285dfeded435bfe296e01cc6c42cc989ff70b858140203057f1c1911f1fb"
+        "sha256": "b35a2f7a1652dcef8206e1ae714bd944e6a16b889f4e26dca611e9065b3c54e6"
       },
       {
         "path": "mail-structure/css/mail-structure.css",
@@ -108,7 +108,7 @@
       },
       {
         "path": "message-log/js/message-log.js",
-        "sha256": "23c8d9fbfb5f1cd259b8d7146d55719e9d5292ed333ea5ad4d826fbe610bfed4"
+        "sha256": "a2068cfbb4414a0ea6817543f88fc7d30053584dfd43e208ceeea0c28b0239dd"
       },
       {
         "path": "message-log/css/message-log.css",
@@ -116,7 +116,7 @@
       },
       {
         "path": "view/js/view.js",
-        "sha256": "9f900c3d9d041cf8ba34e8c53583b75c91793c919944d16742c501bcca90d4c5"
+        "sha256": "e5da3bffeb1d79fc53acb3a856e7be687f342b0ba4c772277505a3b09a6c846a"
       },
       {
         "path": "view/css/view.css",
@@ -124,7 +124,7 @@
       },
       {
         "path": "view-properties/js/view-properties.js",
-        "sha256": "e5a6f31c365313dc393b4d67942ffdb0d466583b8b732d415c7095f77f944bdd"
+        "sha256": "2db974b0f12699864e7b1bd14b04e2d9848654ac8c526d0e02d7baa05ffbc76f"
       },
       {
         "path": "view-properties/css/view-properties.css",
@@ -132,7 +132,7 @@
       },
       {
         "path": "view-table/js/view-table.js",
-        "sha256": "15e558d393a3edb112c657871f49b12512c41462b90052a6cf36b7f1b84544bd"
+        "sha256": "21f604d9f96fc6efc77627e506094ec9dbfb84fee6de855edc8113381e2c0cb2"
       },
       {
         "path": "view-table/css/view-table.css",
@@ -140,10 +140,10 @@
       }
     ]
   },
-  "compatibilityId": "pro-87d8a03db9fb",
+  "compatibilityId": "pro-e8a7368811bb",
   "requires": {
-    "framework": "ui-23a7f858ed53"
+    "framework": "ui-56abd2750024"
   },
-  "archiveSha256": "2e144984fd970daccd2bfcdcf4122e51c7939dd763662bf1625c13e745762862",
-  "distributionIdentitySha256": "8c6fa4c1dee55e9e07158cb7f5fac560862996526d9b935986feeaeca90f6756"
+  "archiveSha256": "e6f5b0861c52d5a58f472a24938ae530f41354eb7191e71d83677fb6f35ca6c3",
+  "distributionIdentitySha256": "7fd6720c1f19ee22df865ee95991ef4d713e58a2c66f5d5a5dd28e157be491cb"
 }

@@ -31,6 +31,7 @@ import { fileURLToPath } from 'node:url';
 import { createPropertyViewHost, RECORD } from '../src/ports/property-view-host.mjs';
 import { newestKit, PORT_ROOT } from './port-kits.mjs';
 import { checkGroupReads } from './group-reads.mjs';
+import { checkChangeReasons } from './change-reasons.mjs';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const runtime = resolve(projectRoot, process.env.SIMAI_RUNTIME_ROOT ?? '.runtime');
@@ -164,6 +165,23 @@ const reaches = [
     undefined, 'view-publish-against-a-newer-shared-layer-is-a-conflict'],
   ['view.lock', 'applied', ALL, { record_id: null, collection: base.collection, profile: 'default', path: 'fields.status.hidden', locked: true, revision: 'v1' },
     undefined, 'view-lock-answers-the-locked-paths'],
+  // Port 1.23.0: the reason a change is made with, behind change-reason. A
+  // save with a reason is applied and names the revision it made; a record
+  // that requires one refuses a save without it, nothing written.
+  ['group.save', 'applied', [...ALL, 'change-reason'], { ...base, section: 'main', group: 'main', values: { title: 'Новое' }, revision: 7, reason: 'Название по договору' },
+    { changeReason: { required: false, max_length: 500, hint: 'Например: условия договора' } }, 'reason-is-sent-only-with-the-capability'],
+  ['group.save', 'refused', [...ALL, 'change-reason'], { ...base, section: 'main', group: 'main', values: { title: 'Новое' }, revision: 7 },
+    { changeReason: { required: true, max_length: 500 } }, 'reason-required-keeps-the-entries'],
+  // The history's events carry their reasons, one of them sealed; a record
+  // that keeps no history says not-offered rather than drawing an empty one.
+  ['record.history', 'applied', [...ALL, 'record-history', 'change-reason'], { ...base, limit: 20 },
+    undefined, 'history-event-carries-its-reason'],
+  ['record.history', 'unavailable', [...ALL, 'record-history'], { ...base, limit: 20 },
+    { historyOffered: false }, 'history-not-offered-hides-the-entry'],
+  // A delete this host confirms first: refused confirm_required, the
+  // summary naming the record.
+  ['record.delete', 'refused', [...ALL, 'change-reason'], { ...base, revision: 7 },
+    { confirms: ['record.delete'] }, 'delete-may-ask-for-a-confirmation'],
 ];
 
 const failures = [];
@@ -210,6 +228,17 @@ if (required.has('group.load|applied')) {
     other: ['main', 'dates', { public: false }],
   });
   failures.push(...groupFailures);
+}
+
+// The values, not only the keys: the reason that goes in with a save is the
+// one the history gives back, a refused save writes nothing, and a delete is
+// confirmed first (port 1.23.0). Only when the pinned kit carries it.
+if (manifest.cases.includes('reason-required-keeps-the-entries')) {
+  failures.push(...await checkChangeReasons((options) => createPropertyViewHost(options), {
+    ...base,
+    capabilities: ALL,
+    save: ['main', 'main', { title: 'Новое' }],
+  }));
 }
 
 const unreached = new Map();

@@ -24,4 +24,6 @@ export declare function createPropertyViewHost(options?: {
   sealed?: string[];
   neighbours?: string[];
   movedRefusal?: boolean;
+  changeReason?: { required: boolean; max_length?: number; hint?: string };
+  historyOffered?: boolean;
 }): PropertyViewHost;

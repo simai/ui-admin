@@ -2,7 +2,9 @@
 // 1.15.0: it reads one group at a time when asked to, behind `group-load`;
 // 1.21.0: the history and the neighbours behind `record-history` and
 // `record-neighbours`, and a save over a moved revision refused
-// `revision_moved`; 1.22.0: view.publish and view.lock).
+// `revision_moved`; 1.22.0: view.publish and view.lock; 1.23.0: the reason a
+// change is made with, behind `change-reason`, a delete confirmed first, and
+// a record that has no history said `not-offered`).
 //
 // This is a reference, so the data is a fixture — but the ANSWERS are the port's
 // own, because that is the only part a consumer can copy. The Framework ships a
@@ -15,7 +17,9 @@
 // Plain JavaScript rather than TypeScript so the page and the conformance
 // runner can import the same module without a build step between them.
 
-import { emptyLayer, historyChange, historyPage, lockPath, neighboursIn, publishLayers, seedHistory } from './property-view-extras.mjs';
+import {
+  changeReasonOf, emptyLayer, historyChange, historyPage, lockPath, neighboursIn, publishLayers, readReason, seedHistory,
+} from './property-view-extras.mjs';
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
 
@@ -87,12 +91,20 @@ export const PROFILES = [
 // order, and `movedRefusal` makes a save over a revision that moved refused
 // `revision_moved` with the current revision, as Larena answers it, instead of
 // `conflict` (port 1.21.0): the component reads both the same way.
+// `changeReason` is how the record takes a reason with a write, for a host
+// that announces `change-reason` (port 1.23.0): {required, max_length, hint}.
+// `historyOffered` false is a record that keeps no history: record.history is
+// answered unavailable `not-offered`, and the card removes its entry.
 export const NEIGHBOURS = ['r-0', 'r-1', 'r-2'];
 export const createPropertyViewHost = ({
   record = RECORD, capabilities = [], profiles = PROFILES, confirms = [],
   sealed = [], neighbours = NEIGHBOURS, movedRefusal = false,
+  changeReason = { required: false }, historyOffered = true,
 } = {}) => {
-  const state = { record: copy(record), views: {}, profiles: copy(profiles), profile: copy(profiles)[0]?.id ?? null, next: 4, locked: [] };
+  const state = {
+    record: copy(record), views: {}, profiles: copy(profiles), profile: copy(profiles)[0]?.id ?? null, next: 4, locked: [],
+    deleted: false,
+  };
   const layer = (kind) => state.views[kind] ?? { revision: 'v1', view: emptyLayer() };
 
   // The record's fields as the history names them, and its history so far.
@@ -101,15 +113,16 @@ export const createPropertyViewHost = ({
       key: field.key, label: field.label, value: field.value,
       sealed: sealed.includes(field.key) || field.propertyType === 'password',
     }))));
-  const history = seedHistory(state.record.revision, historyFields());
-  // A save that wrote something is one event of the record's revision.
-  const remember = (values) => {
+  const history = seedHistory(state.record.revision, historyFields(), { reasons: capabilities.includes('change-reason') });
+  // A save that wrote something is one event of the record's revision, with
+  // the reason it was made with when the person gave one (port 1.23.0).
+  const remember = (values, reason = null, kind = 'update') => {
     const changes = historyFields()
       .filter((field) => Object.prototype.hasOwnProperty.call(values, field.key))
       .map((field) => historyChange(field, field.value, values[field.key], field.sealed));
     return () => history.push({
       id: String(state.record.revision), revision: state.record.revision,
-      time: new Date().toISOString(), actor: 'Вы', kind: 'update', changes,
+      time: new Date().toISOString(), actor: 'Вы', kind, changes, ...(reason ? { reason } : {}),
     });
   };
   // A stale save: conflict, or refused revision_moved by a host that says so.
@@ -121,6 +134,10 @@ export const createPropertyViewHost = ({
   // the one the fixture was written with: the list is the host's.
   const answerRecord = () => {
     const answer = copy(state.record);
+    // How this record takes a reason (port 1.23.0), only from a host that
+    // announces it: the card reads it to draw the field and to ask for it.
+    const rule = changeReasonOf(capabilities, changeReason);
+    if (rule) answer.change_reason = rule;
     answer.view = {
       ...(answer.view ?? {}), profiles: copy(state.profiles), profile: state.profile,
       ...(state.locked.length ? { locked: [...state.locked] } : {}),
@@ -128,6 +145,9 @@ export const createPropertyViewHost = ({
     return answer;
   };
   const asRead = () => ({ answer: 'applied', record: answerRecord() });
+  // A write that was applied names the revision it made (port 1.23.0), beside
+  // the record as it now stands.
+  const asWritten = () => ({ ...asRead(), revision: state.record.revision });
 
   // A save the host asks about first is refused with confirm_required and a
   // digest of exactly what would be written; the same save re-sent with that
@@ -135,29 +155,38 @@ export const createPropertyViewHost = ({
   // confirmation given for one save never applies another, and a stale one is
   // asked again with the new digest rather than applied.
   const digestOf = (intent, payload) => {
-    const text = JSON.stringify([intent, payload.section ?? null, payload.group ?? null, payload.values ?? {}, state.record.revision]);
+    const text = JSON.stringify([intent, payload.record_id ?? null, payload.section ?? null, payload.group ?? null, payload.values ?? {}, state.record.revision]);
     let hash = 0x811c9dc5;
     for (let index = 0; index < text.length; index += 1) {
       hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193) >>> 0;
     }
     return hash.toString(16).padStart(8, '0');
   };
-  const askFirst = (intent, payload) => {
+  const askFirst = (intent, payload, summary = 'Изменения затронут связанные записи. Сохранить?') => {
     if (!confirms.includes(intent)) return null;
     const digest = digestOf(intent, payload);
     if (payload.confirm === digest) return null;
     return {
       answer: 'refused', reason: 'confirm_required',
-      confirm: { digest, summary: 'Изменения затронут связанные записи. Сохранить?' },
+      confirm: { digest, summary },
     };
   };
 
+  // The intents that read or write the record itself: once it is deleted,
+  // each is refused as a record this host no longer knows.
+  const ON_THE_RECORD = new Set(['record.load', 'record.open', 'record.save', 'record.delete', 'group.load', 'group.save', 'record.history']);
+
   return {
-    version: '1.22.0',
+    version: '1.23.0',
     capabilities,
 
     async raise(intent, payload = {}) {
       const recordId = String(payload.record_id ?? '');
+
+      if (state.deleted && recordId === String(state.record.record_id) && ON_THE_RECORD.has(intent)
+          && payload.mode !== 'create') {
+        return { answer: 'refused', reason: 'record-unknown', message: 'Запись удалена' };
+      }
 
       // An empty object of the collection for a create (port 1.12.0): the
       // record's own arrangement, every value empty, no id and no revision --
@@ -201,9 +230,14 @@ export const createPropertyViewHost = ({
         if (Object.prototype.hasOwnProperty.call(values, 'title') && !String(values.title ?? '').trim()) {
           return { answer: 'refused', reason: 'validation', errors: { title: 'Название не может быть пустым' } };
         }
+        // The reason is read before the confirmation: a card asks for it
+        // before it sends (port 1.23.0), so one missing here came from a card
+        // that did not read change_reason, and nothing is written.
+        const given = readReason(capabilities, changeReason, payload);
+        if (given.refusal) return given.refusal;
         const asked = askFirst(intent, payload);
         if (asked) return asked;
-        const write = remember(values);
+        const write = remember(values, given.reason);
         for (const section of state.record.sections ?? []) {
           for (const group of section.groups ?? []) {
             for (const field of group.fields ?? []) {
@@ -213,7 +247,28 @@ export const createPropertyViewHost = ({
         }
         state.record.revision += 1;
         write();
-        return asRead();
+        return asWritten();
+      }
+
+      // Deleting the record (port 1.23.0): a host that confirms it first
+      // refuses the first raise confirm_required, with a summary that names
+      // the record and a digest of it at this revision; the same raise with
+      // the digest -- and the reason, when the record takes one -- deletes it.
+      // A host that never asks deletes on the first raise, as before.
+      if (intent === 'record.delete') {
+        if (FORBIDDEN.test(recordId)) {
+          return { answer: 'refused', reason: 'access-denied', message: 'Нет доступа к записи' };
+        }
+        if (payload.revision != null && String(payload.revision) !== String(state.record.revision)) {
+          return { answer: 'conflict', reason: 'stale-revision', revision: state.record.revision, message: 'Запись изменилась, обновите её' };
+        }
+        const asked = askFirst(intent, payload, `Запись «${state.record.label}» будет удалена.`);
+        if (asked) return asked;
+        const given = readReason(capabilities, changeReason, payload);
+        if (given.refusal) return given.refusal;
+        remember({}, given.reason, 'delete')();
+        state.deleted = true;
+        return { answer: 'applied', record_id: state.record.record_id };
       }
 
       if (intent === 'record.load') {
@@ -303,9 +358,11 @@ export const createPropertyViewHost = ({
         if (Object.prototype.hasOwnProperty.call(values, 'title') && !String(values.title ?? '').trim()) {
           return { answer: 'refused', reason: 'validation', errors: { title: 'Название не может быть пустым' } };
         }
+        const given = readReason(capabilities, changeReason, payload);
+        if (given.refusal) return given.refusal;
         const asked = askFirst(intent, payload);
         if (asked) return asked;
-        const write = remember(values);
+        const write = remember(values, given.reason);
         const group = state.record.sections
           .find((section) => section.key === payload.section)?.groups
           .find((item) => item.key === payload.group);
@@ -314,7 +371,7 @@ export const createPropertyViewHost = ({
         }
         state.record.revision += 1;
         write();
-        return asRead();
+        return asWritten();
       }
 
       // The record's change history, a page at a time (port 1.21.0). Not
@@ -325,11 +382,20 @@ export const createPropertyViewHost = ({
         if (!capabilities.includes(capability)) {
           return { answer: 'unavailable', reason: 'capability-not-provided' };
         }
+        // Since port 1.23.0 the history's refusals have words of their own:
+        // access_denied for a record this person may not read, and
+        // history_unavailable for a read that failed and may be retried.
+        const isHistory = intent === 'record.history';
         if (FORBIDDEN.test(recordId)) {
-          return { answer: 'refused', reason: 'access-denied', message: 'Нет доступа к записи' };
+          return { answer: 'refused', reason: isHistory ? 'access_denied' : 'access-denied', message: 'Нет доступа к записи' };
         }
         if (UNREACHABLE.test(recordId)) {
-          return { answer: 'unavailable', reason: 'host-down', message: 'Источник данных недоступен' };
+          return { answer: 'unavailable', reason: isHistory ? 'history_unavailable' : 'host-down', message: 'Источник данных недоступен' };
+        }
+        // A record that keeps no history is not an empty one: the card
+        // removes the entry and closes an open history (port 1.23.0).
+        if (isHistory && !historyOffered) {
+          return { answer: 'unavailable', reason: 'not-offered', message: 'У этой записи нет истории изменений' };
         }
         // The neighbours over the view the record was opened from: this
         // fixture's view is the `neighbours` list, archived records not in it.

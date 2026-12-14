@@ -17,7 +17,9 @@
 //
 // Plain JavaScript so the page, the conformance runner and the checks import the
 // same module with no build step between them.
-import { historyChange, historyPage, lockPath, neighboursIn, publishLayers, seedHistory } from './property-view-extras.mjs';
+import {
+  changeReasonOf, historyChange, historyPage, lockPath, neighboursIn, publishLayers, readReason, seedHistory,
+} from './property-view-extras.mjs';
 
 const copy = (value) => (value === undefined ? value : JSON.parse(JSON.stringify(value)));
 
@@ -694,6 +696,11 @@ export const createPolygonHost = ({
     // `conflict`; the component reads the two the same way.
     sealed = [],
     movedRefusal = false,
+    // Port 1.23.0: how a record takes a reason with a write, for a panel
+    // stood up with `change-reason` ({required, max_length, hint}), and a
+    // panel whose records keep no history (record.history `not-offered`).
+    changeReason = { required: false },
+    historyOffered = true,
     } = {}) {
       // `profiles` is here so a caller can stand the panel up with a list of
       // its own -- one shared view, say, which is the state in which removing it
@@ -733,19 +740,22 @@ export const createPolygonHost = ({
         })));
       const historyOf = (found) => {
         if (!panel.history.has(found.record_id)) {
-          panel.history.set(found.record_id, seedHistory(found.revision, historyFields(found)));
+          panel.history.set(found.record_id, seedHistory(found.revision, historyFields(found), {
+            reasons: panelCapabilities.includes('change-reason'),
+          }));
         }
         return panel.history.get(found.record_id);
       };
-      // A save that wrote something is one event, at the revision it made.
-      const remember = (found, values) => {
+      // A save that wrote something is one event, at the revision it made,
+      // with the reason it was made with when the person gave one (1.23.0).
+      const remember = (found, values, reason = null) => {
         const events = historyOf(found);
         const changes = historyFields(found)
           .filter((field) => Object.prototype.hasOwnProperty.call(values, field.key))
           .map((field) => historyChange(field, field.value, values[field.key], field.sealed));
         return () => events.push({
           id: String(found.revision), revision: Number(found.revision),
-          time: new Date().toISOString(), actor: 'Вы', kind: 'update', changes,
+          time: new Date().toISOString(), actor: 'Вы', kind: 'update', changes, ...(reason ? { reason } : {}),
         });
       };
       const stale = (found) => (movedRefusal
@@ -834,8 +844,14 @@ export const createPolygonHost = ({
           profile: panel.profile,
           ...(panel.locked.length ? { locked: [...panel.locked] } : {}),
         };
+        // How this record takes a reason (port 1.23.0), only from a panel
+        // that announces change-reason.
+        const rule = changeReasonOf(panelCapabilities, changeReason);
+        if (rule) record.change_reason = rule;
         return { answer: 'applied', record };
       };
+      // A write that was applied names the revision it made (port 1.23.0).
+      const written = (found) => ({ ...answerFor(found), revision: found.revision });
 
       // The fields a write may not leave empty, and the integers it may not
       // break: the same rules for a group, a whole object and a new one.
@@ -857,7 +873,7 @@ export const createPolygonHost = ({
       };
 
       return {
-        version: '1.15.0',
+        version: '1.23.0',
         capabilities: panelCapabilities,
         formatFieldValue,
 
@@ -895,14 +911,17 @@ export const createPolygonHost = ({
           // so the host asks first -- refused with confirm_required and a
           // digest of exactly that save; the same save re-sent with the digest
           // is applied, and a stale digest is asked again with a new one.
-          const askFirst = (found, values) => {
-            if (!Object.prototype.hasOwnProperty.call(values, 'licence')) return null;
+          const digestOf = (found, values) => {
             const text = JSON.stringify([intent, found.record_id, found.revision, payload.section ?? null, payload.group ?? null, values]);
             let hash = 0x811c9dc5;
             for (let index = 0; index < text.length; index += 1) {
               hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193) >>> 0;
             }
-            const digest = hash.toString(16).padStart(8, '0');
+            return hash.toString(16).padStart(8, '0');
+          };
+          const askFirst = (found, values) => {
+            if (!Object.prototype.hasOwnProperty.call(values, 'licence')) return null;
+            const digest = digestOf(found, values);
             if (payload.confirm === digest) return null;
             const label = values.licence?.label ?? 'без лицензии';
             return { answer: 'refused', reason: 'confirm_required',
@@ -919,23 +938,32 @@ export const createPolygonHost = ({
             const values = payload.values ?? {};
             const errors = validate(values);
             if (Object.keys(errors).length) return { answer: 'refused', reason: 'validation', errors };
+            // The reason before the confirmation: the card asks for it before
+            // it sends (port 1.23.0); a missing one writes nothing.
+            const given = readReason(panelCapabilities, changeReason, payload);
+            if (given.refusal) return given.refusal;
             const asked = askFirst(found, values);
             if (asked) return asked;
-            const write = remember(found, values);
+            const write = remember(found, values, given.reason);
             for (const [key, value] of Object.entries(values)) {
               if (fields.has(key)) found.values[key] = copy(value);
             }
             if (Object.prototype.hasOwnProperty.call(values, 'title')) found.label = String(values.title ?? found.label);
             found.revision = Number(found.revision) + 1;
             write();
-            return answerFor(found);
+            return written(found);
           }
 
           // Port 1.15.0 record.delete: the panel raises it only when the
           // record's actions name it (this polygon names none, so no Delete is
           // drawn), but a host that leaves it to `unknown-intent` answers a
           // listed act with a hole (simai/ui-admin#1). A record that moved on
-          // is a conflict; a locked one is refused; else it is gone.
+          // is a conflict; a locked one is refused. Since port 1.23.0 the
+          // delete is confirmed first, as the list's own delete is and as
+          // Larena's host does: refused confirm_required with a summary naming
+          // the record and a digest of it at this revision; raised again with
+          // the digest -- and the reason, when the record takes one -- it is
+          // gone.
           if (intent === 'record.delete') {
             const found = record(id);
             if (!found) return { answer: 'refused', reason: 'record-unknown', message: 'Запись не найдена' };
@@ -945,6 +973,14 @@ export const createPolygonHost = ({
             if (payload.revision != null && String(payload.revision) !== String(found.revision)) {
               return { answer: 'conflict', reason: 'stale-revision', revision: found.revision, message: 'Запись изменилась, обновите её' };
             }
+            const digest = digestOf(found, {});
+            if (payload.confirm !== digest) {
+              const label = found.label ?? found.values?.title ?? found.record_id;
+              return { answer: 'refused', reason: 'confirm_required',
+                confirm: { digest, summary: `Запись «${label}» будет удалена.` } };
+            }
+            const given = readReason(panelCapabilities, changeReason, payload);
+            if (given.refusal) return given.refusal;
             state.records = state.records.filter((item) => item !== found);
             return { answer: 'applied', record_id: found.record_id };
           }
@@ -1043,10 +1079,12 @@ export const createPolygonHost = ({
               }
             }
             if (Object.keys(errors).length) return { answer: 'refused', reason: 'validation', errors };
+            const given = readReason(panelCapabilities, changeReason, payload);
+            if (given.refusal) return given.refusal;
             const asked = askFirst(found, values);
             if (asked) return asked;
 
-            const write = remember(found, values);
+            const write = remember(found, values, given.reason);
             for (const [key, value] of Object.entries(values)) {
               if (fields.has(key)) found.values[key] = copy(value);
             }
@@ -1055,7 +1093,7 @@ export const createPolygonHost = ({
             }
             found.revision = Number(found.revision) + 1;
             write();
-            return answerFor(found);
+            return written(found);
           }
 
           // The history a page at a time and the neighbours over the view the
@@ -1067,12 +1105,19 @@ export const createPolygonHost = ({
             if (!panelCapabilities.includes(capability)) {
               return { answer: 'unavailable', reason: 'capability-not-provided' };
             }
+            // Since port 1.23.0 the history's refusals have words of their
+            // own (record_unknown, access_denied), and a record that keeps no
+            // history says not-offered rather than drawing an empty one.
+            const isHistory = intent === 'record.history';
             const found = record(id);
-            if (!found) return { answer: 'refused', reason: 'record-unknown', message: 'Запись не найдена' };
+            if (!found) return { answer: 'refused', reason: isHistory ? 'record_unknown' : 'record-unknown', message: 'Запись не найдена' };
             if (found.editable === false && scenario === 'forbidden') {
-              return { answer: 'refused', reason: 'access-denied', message: 'Нет доступа к записи' };
+              return { answer: 'refused', reason: isHistory ? 'access_denied' : 'access-denied', message: 'Нет доступа к записи' };
             }
-            if (intent === 'record.history') return historyPage(historyOf(found), payload);
+            if (isHistory && !historyOffered) {
+              return { answer: 'unavailable', reason: 'not-offered', message: 'У этой записи нет истории изменений' };
+            }
+            if (isHistory) return historyPage(historyOf(found), payload);
             // The list's own query -- filters, search, sort -- over every page
             // of it. The polygon archives nothing, so include_archived changes
             // nothing here.

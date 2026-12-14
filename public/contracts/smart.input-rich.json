@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.input-rich",
-  "version": "1.11.1",
+  "version": "1.11.3",
   "title": "Rich text",
   "summary": "A form field for formatted text: paragraphs, headings 2 to 4, bold, italic, links, bulleted and numbered lists and quotes, with a toolbar, undo and redo. Its value is HTML of that subset and nothing else: the value it is given, every paste and drop and every edit are cleaned to it.",
   "kind": "smart",
@@ -349,7 +349,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/input-rich/index.js",
-        "sha256": "c5e79b0c024ef3c4e200ca84eddb015734190bec01738d57426c0ce7aa848566"
+        "sha256": "4e29cbc4c06f7016e0ed5aacbdc6fd0947bf9a06c5d990b494977c66eb337c8d"
       },
       {
         "path": "src/smart/input-rich/js/templates/default.js",
@@ -361,7 +361,7 @@
       },
       {
         "path": "src/core/js/composition/html-subset.mjs",
-        "sha256": "39c5d4f3595e02a959d389a0663c4648b3c87cc96bc8113d2b0902397a07b3aa"
+        "sha256": "6b5a06f5e1419ec1e67c66f68d1894be131d5ac13324930aeceb22945f0ec8ad"
       },
       {
         "path": "src/smart/input-rich/scss/_smart__rich_text.scss",

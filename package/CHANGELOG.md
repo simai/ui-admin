@@ -1,10 +1,18 @@
 # Changelog of the set `admin` (@simai-studio/admin)
 
-## Unreleased (candidate fix/sticky-content-scroll)
+## 1.3.2 (2026-12-14)
+
+Built against ui-56abd2750024 (SIMAI Framework pair of group build 34,
+npm `@simai-studio/ui@5.20261214.139`, ui-source `a8449c5d87a5`, core.runtime
+1.91.0). Requires Core runtime `>=1.67.0` and no other set. `sf-admin-shell`
+1.2.0 (a minor: the scroll rule a host sees); `sf-admin-menu` 1.18.1,
+`sf-admin-notifications` 1.0.0 and `sf-admin-activity` 1.0.0 unchanged. The
+top row of 1.3.1 holds under the new scroll rule: a head with crumbs gives up
+the head's top margin, which is now the work area's top inset.
 
 The admin frame no longer scrolls the document (owner decision
 q-e7f8dcdc10, 2026-12-12, which replaces C420's «the document scrolls»;
-reference: the LiteLLM admin). Versions are the release train's to set.
+reference: the LiteLLM admin).
 
 - `sf-admin-shell`: the shell that holds the window marks the root
   `data-sf-admin-shell`; the root is `overflow: hidden` and
